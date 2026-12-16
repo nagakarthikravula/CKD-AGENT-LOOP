@@ -1,0 +1,62 @@
+
+# Python virtual environments
+.venv/
+venv/
+env/
+
+# Python generated files
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Local environment and credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Local datasets
+data/
+datasets/
+*.csv
+*.parquet
+*.zip
+
+# Restricted evaluation data
+restricted/
+final_test/
+
+# Trained model artifacts
+artifacts/
+models/
+*.joblib
+*.pkl
+*.pickle
+*.ubj
+
+# MLflow local tracking
+mlruns/
+mlartifacts/
+mlflow.db
+*.sqlite
+*.sqlite3
+
+# Temporary outputs
+logs/
+outputs/
+*.log
+
+# IDE and operating system
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Notebook checkpoints
+.ipynb_checkpoints/
