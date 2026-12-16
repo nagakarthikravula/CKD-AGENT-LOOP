@@ -1,0 +1,158 @@
+{
+    "audit_scope": "Structural and schema-level leakage verification on authorized handover files only.",
+    "independent_checks": {
+        "zero_patient_overlap": {
+            "passed": true,
+            "observed": 0,
+            "expected": 0
+        },
+        "zero_landmark_overlap": {
+            "passed": true,
+            "observed": 0,
+            "expected": 0
+        },
+        "zero_duplicate_landmarks": {
+            "passed": true,
+            "observed": {
+                "train": 0,
+                "validation": 0
+            },
+            "expected": 0
+        },
+        "zero_duplicate_patient_month_pairs": {
+            "passed": true,
+            "observed": {
+                "train": 0,
+                "validation": 0
+            },
+            "expected": 0
+        },
+        "no_target_columns_in_predictors": {
+            "passed": true,
+            "observed_overlap": []
+        },
+        "no_future_outcome_columns_in_predictors": {
+            "passed": true,
+            "observed_overlap": []
+        },
+        "no_metadata_or_id_columns_in_predictors": {
+            "passed": true,
+            "observed_overlap": []
+        },
+        "no_unauthorized_columns_in_primary_datasets": {
+            "passed": true,
+            "observed": {
+                "train": [],
+                "validation": []
+            }
+        },
+        "historical_missingness_consistent_with_prediction_month": {
+            "passed": true,
+            "train": {
+                "month_0_rows": 7000,
+                "month_6_rows": 7000,
+                "month_12_rows": 7000,
+                "month_0_history_features_100pct_missing": true,
+                "month_0_only_expected_5_missing": true,
+                "month_0_unexpected_missing": [],
+                "month_0_unexpected_present": [],
+                "month_6_12m_change_100pct_missing": true,
+                "month_6_only_egfr_change_12m_missing": true,
+                "month_6_6m_history_0pct_missing": true,
+                "month_6_unexpected_missing": [],
+                "month_6_unexpected_present": [],
+                "month_12_no_missing_predictors": true,
+                "month_12_unexpected_missing": []
+            },
+            "validation": {
+                "month_0_rows": 1500,
+                "month_6_rows": 1500,
+                "month_12_rows": 1500,
+                "month_0_history_features_100pct_missing": true,
+                "month_0_only_expected_5_missing": true,
+                "month_0_unexpected_missing": [],
+                "month_0_unexpected_present": [],
+                "month_6_12m_change_100pct_missing": true,
+                "month_6_only_egfr_change_12m_missing": true,
+                "month_6_6m_history_0pct_missing": true,
+                "month_6_unexpected_missing": [],
+                "month_6_unexpected_present": [],
+                "month_12_no_missing_predictors": true,
+                "month_12_unexpected_missing": []
+            }
+        },
+        "no_target_equivalent_predictor_columns": {
+            "passed": true,
+            "observed": {
+                "train": [],
+                "validation": []
+            }
+        },
+        "optional_targets_separate_and_aligned": {
+            "passed": true
+        }
+    },
+    "inherited_data_engineering_claims": {
+        "source_file": "reports/leakage_summary.json",
+        "reported_values": {
+            "dataset_checks": 9,
+            "dataset_checks_passed": 9,
+            "replay_cases": 300,
+            "replay_cases_passed": 300,
+            "red_team_attacks": 5,
+            "red_team_attacks_detected": 5,
+            "availability_assumed": true,
+            "scope": "Synthetic timeline POC",
+            "status": "PASS"
+        },
+        "independently_reproduced_in_phase1": {
+            "dataset_checks": "Partially checked structurally (11 structural checks run in Phase 1; original 9-check implementation code is not in handover).",
+            "replay_cases": false,
+            "red_team_attacks": false
+        },
+        "reason_not_independently_reproduced": "Raw longitudinal patient visit timelines, truncation replay scripts, and red-team leakage test suites are not included in CKD_ML_Handover_V2."
+    },
+    "inherited_dataset_summary_comparison": {
+        "source_file": "reports/dataset_summary.json",
+        "reported_values": {
+            "created_at": "2026-12-15T12:41:00.360365+00:00",
+            "training_rows": 21000,
+            "validation_rows": 4500,
+            "training_patients": 7000,
+            "validation_patients": 1500,
+            "training_positive_count": 5305,
+            "validation_positive_count": 1081,
+            "training_positive_rate": 0.25261904761904763,
+            "validation_positive_rate": 0.24022222222222223
+        },
+        "observed_values": {
+            "training_rows": 21000,
+            "validation_rows": 4500,
+            "training_patients": 7000,
+            "validation_patients": 1500,
+            "training_positive_count": 5305,
+            "validation_positive_count": 1081
+        },
+        "verified_against_csvs": {
+            "training_rows_match": true,
+            "validation_rows_match": true,
+            "training_patients_match": true,
+            "validation_patients_match": true,
+            "training_positive_count_match": true,
+            "validation_positive_count_match": true,
+            "training_positive_rate_match": true,
+            "validation_positive_rate_match": true
+        },
+        "mismatches": {},
+        "passed": true
+    },
+    "residual_risks": [
+        "Structural checks cannot verify temporal feature computation against raw visit timestamps.",
+        "Availability month is simulated and assumed per LIMITATIONS.md and leakage_summary.json.",
+        "Splits are patient-disjoint rather than strictly chronological.",
+        "Future preprocessing (imputation, scaling, feature selection) must fit strictly on training data within patient-grouped CV folds."
+    ],
+    "generated_at_utc": "2026-12-16T04:02:38.173997+00:00",
+    "critical_validation_failures": [],
+    "overall_status": "PASS"
+}

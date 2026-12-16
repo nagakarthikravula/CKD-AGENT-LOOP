@@ -1,0 +1,154 @@
+{
+    "generated_at_utc": "2026-12-16T03:52:32.318498+00:00",
+    "confirmed_adversarial_scenarios_count": 6,
+    "confirmed_adversarial_all_rejected": true,
+    "additional_hardening_scenarios_count": 7,
+    "additional_hardening_all_rejected": true,
+    "confirmed_adversarial_scenarios": [
+        {
+            "scenario": "A_incorrect_feature_schema_version",
+            "before_phase1_1_behavior": "PASS (exit 0; discrepancy recorded only)",
+            "after_phase1_1_exit_code": 1,
+            "rejected_as_expected": true,
+            "critical_failures": [
+                "Feature schema version mismatch: observed '1.0', expected '2.0'."
+            ]
+        },
+        {
+            "scenario": "B_incorrect_prediction_horizon",
+            "before_phase1_1_behavior": "PASS (exit 0; not enforced)",
+            "after_phase1_1_exit_code": 1,
+            "rejected_as_expected": true,
+            "critical_failures": [
+                "Schema validation failed: target_horizon_is_12_months"
+            ]
+        },
+        {
+            "scenario": "C_incorrect_feature_dictionary_missing_count",
+            "before_phase1_1_behavior": "PASS (exit 0; only int parse checked)",
+            "after_phase1_1_exit_code": 1,
+            "rejected_as_expected": true,
+            "critical_failures": [
+                "Feature dictionary train_missing_count mismatch for 'age_years': documented=3, observed=0."
+            ]
+        },
+        {
+            "scenario": "D_unexpected_handover_file",
+            "before_phase1_1_behavior": "PASS (exit 0; listed in JSON without failing)",
+            "after_phase1_1_exit_code": 1,
+            "rejected_as_expected": true,
+            "critical_failures": [
+                "Unexpected file(s) present in authorized data directory (not inspected): ['unexpected_extra.bin']"
+            ]
+        },
+        {
+            "scenario": "E_incorrect_dataset_summary_count",
+            "before_phase1_1_behavior": "PASS (exit 0; recorded False without failing)",
+            "after_phase1_1_exit_code": 1,
+            "rejected_as_expected": true,
+            "critical_failures": [
+                "dataset_summary.json mismatch for 'training_positive_count': reported=999, observed=2."
+            ]
+        },
+        {
+            "scenario": "F_unexpected_missing_predictor_at_month_0",
+            "before_phase1_1_behavior": "PASS (exit 0; only 5 history cols checked)",
+            "after_phase1_1_exit_code": 1,
+            "rejected_as_expected": true,
+            "critical_failures": [
+                "Feature dictionary train_missing_count mismatch for 'age_years': documented=0, observed=1.",
+                "train prediction_month=0: unexpected missing predictor(s): ['age_years'].",
+                "Leakage audit check failed: historical_missingness_consistent_with_prediction_month"
+            ]
+        }
+    ],
+    "additional_hardening_scenarios": [
+        {
+            "scenario": "H1_incorrect_dataset_version",
+            "before_phase1_1_behavior": "PASS (exit 0; discrepancy recorded only)",
+            "after_phase1_1_exit_code": 1,
+            "rejected_as_expected": true,
+            "critical_failures": [
+                "Dataset version mismatch: observed 'V1', expected 'V2'."
+            ]
+        },
+        {
+            "scenario": "H2_invalid_target_classes_and_clinical_validation",
+            "before_phase1_1_behavior": "PASS (exit 0; not enforced)",
+            "after_phase1_1_exit_code": 1,
+            "rejected_as_expected": true,
+            "critical_failures": [
+                "Schema validation failed: target_classes_are_1_and_0",
+                "Schema validation failed: target_clinical_validation_is_false"
+            ]
+        },
+        {
+            "scenario": "H3_duplicate_schema_list_entries",
+            "before_phase1_1_behavior": "PASS (exit 0; not checked across all schema lists)",
+            "after_phase1_1_exit_code": 1,
+            "rejected_as_expected": true,
+            "critical_failures": [
+                "Duplicate entries in schema list(s): {'excluded_from_model': ['patient_id']}."
+            ]
+        },
+        {
+            "scenario": "H4_integer_predictor_float_value",
+            "before_phase1_1_behavior": "PASS (exit 0; visit_count parsed as float)",
+            "after_phase1_1_exit_code": 1,
+            "rejected_as_expected": true,
+            "critical_failures": [
+                "train.csv: integer dtype violations in int64 column(s): {'visit_count': 1}"
+            ]
+        },
+        {
+            "scenario": "H5_malformed_csv_quotation_syntax",
+            "before_phase1_1_behavior": "Non-strict quote handling ignored unclosed quotes",
+            "after_phase1_1_exit_code": 1,
+            "rejected_as_expected": true,
+            "critical_failures": [
+                "Inventory check failed for datasets/train.csv: Error: unexpected end of data"
+            ]
+        },
+        {
+            "scenario": "H6_empty_primary_dataset",
+            "before_phase1_1_behavior": "No explicit empty-dataset guard",
+            "after_phase1_1_exit_code": 1,
+            "rejected_as_expected": true,
+            "critical_failures": [
+                "train.csv: primary dataset is empty (0 data rows).",
+                "train.csv: prediction_month=0 has 0 records.",
+                "train.csv: prediction_month=6 has 0 records.",
+                "train.csv: prediction_month=12 has 0 records.",
+                "Feature dictionary train_missing_count out of range [0, 0] for 'egfr_change_12m': documented=4, observed=0.",
+                "Feature dictionary train_missing_count mismatch for 'egfr_change_12m': documented=4, observed=0.",
+                "Feature dictionary train_missing_count out of range [0, 0] for 'egfr_change_6m': documented=2, observed=0.",
+                "Feature dictionary train_missing_count mismatch for 'egfr_change_6m': documented=2, observed=0.",
+                "Feature dictionary train_missing_count out of range [0, 0] for 'egfr_slope_per_year': documented=2, observed=0.",
+                "Feature dictionary train_missing_count mismatch for 'egfr_slope_per_year': documented=2, observed=0.",
+                "Feature dictionary train_missing_count out of range [0, 0] for 'egfr_std': documented=2, observed=0.",
+                "Feature dictionary train_missing_count mismatch for 'egfr_std': documented=2, observed=0.",
+                "Feature dictionary train_missing_count out of range [0, 0] for 'uacr_slope_per_year': documented=2, observed=0.",
+                "Feature dictionary train_missing_count mismatch for 'uacr_slope_per_year': documented=2, observed=0.",
+                "train_optional_targets.csv: landmark alignment mismatch (missing_in_optional=0, extra_in_optional=6, duplicates=0).",
+                "train: prediction_month=0 has 0 rows.",
+                "train: prediction_month=6 has 0 rows.",
+                "train: prediction_month=12 has 0 rows.",
+                "Leakage audit check failed: historical_missingness_consistent_with_prediction_month",
+                "Leakage audit check failed: no_target_equivalent_predictor_columns",
+                "Leakage audit check failed: optional_targets_separate_and_aligned",
+                "dataset_summary.json mismatch for 'training_rows': reported=6, observed=0.",
+                "dataset_summary.json mismatch for 'training_patients': reported=2, observed=0.",
+                "dataset_summary.json mismatch for 'training_positive_count': reported=2, observed=0."
+            ]
+        },
+        {
+            "scenario": "H7_unsafe_output_dir_inside_data_dir",
+            "before_phase1_1_behavior": "Wrote reports directly inside data_dir",
+            "after_phase1_1_exit_code": 1,
+            "rejected_as_expected": true,
+            "critical_failures": [
+                "Unsafe output directory 'data/nested_reports': output_dir must not be located inside or equal to source data_dir 'data'."
+            ]
+        }
+    ]
+}

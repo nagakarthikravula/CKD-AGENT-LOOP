@@ -1,0 +1,123 @@
+{
+    "generated_at_utc": "2026-12-16T04:02:38.173997+00:00",
+    "overall_status": "PASS",
+    "critical_validation_failures": [],
+    "data_directory": "data",
+    "source_immutability_verified_during_run": true,
+    "expected_file_count": 11,
+    "present_file_count": 11,
+    "valid_file_count": 11,
+    "unexpected_files": [],
+    "files": [
+        {
+            "relative_path": "LIMITATIONS.md",
+            "file_type": "markdown",
+            "exists": true,
+            "size_bytes": 461,
+            "sha256": "dc4ac2856110d43060f548807608222e94629fd0a45c09a55cd1799680ab88e2",
+            "readable": true,
+            "valid_format": true,
+            "error": null
+        },
+        {
+            "relative_path": "README.md",
+            "file_type": "markdown",
+            "exists": true,
+            "size_bytes": 918,
+            "sha256": "bc3231236e1b67a17cc95a83124af26216fafdabbaa9018a6fa36af637f147ad",
+            "readable": true,
+            "valid_format": true,
+            "error": null
+        },
+        {
+            "relative_path": "datasets/train.csv",
+            "file_type": "csv",
+            "exists": true,
+            "size_bytes": 8887715,
+            "sha256": "f461473d00e445685f4ed1f90346feb860cfb2a73f41bf1be2ba453eb546a66b",
+            "readable": true,
+            "valid_format": true,
+            "error": null
+        },
+        {
+            "relative_path": "datasets/train_optional_targets.csv",
+            "file_type": "csv",
+            "exists": true,
+            "size_bytes": 1309723,
+            "sha256": "f70e7927b0a0e5c1a2419da6061016eb66aea6d22c5e35b0282b2ad3351ab026",
+            "readable": true,
+            "valid_format": true,
+            "error": null
+        },
+        {
+            "relative_path": "datasets/validation.csv",
+            "file_type": "csv",
+            "exists": true,
+            "size_bytes": 1927725,
+            "sha256": "8f8ee448e98d70779efba5b1e143de19dfe71c1d09061c253994e2c5c6a253a6",
+            "readable": true,
+            "valid_format": true,
+            "error": null
+        },
+        {
+            "relative_path": "datasets/validation_optional_targets.csv",
+            "file_type": "csv",
+            "exists": true,
+            "size_bytes": 303120,
+            "sha256": "d85a22981d39bd2433478052d76b49983e49f6f632b1a6badf02bea30801339b",
+            "readable": true,
+            "valid_format": true,
+            "error": null
+        },
+        {
+            "relative_path": "reports/dataset_summary.json",
+            "file_type": "json",
+            "exists": true,
+            "size_bytes": 367,
+            "sha256": "38eadc5c10b9aa918ad206c1d8a10204125d2b801690ebc3455be29375c8c046",
+            "readable": true,
+            "valid_format": true,
+            "error": null
+        },
+        {
+            "relative_path": "reports/leakage_summary.json",
+            "file_type": "json",
+            "exists": true,
+            "size_bytes": 284,
+            "sha256": "62238ef2d40b5ffdbc04c6c7e8a13b0484fd0c54c4ab95021b0a28d5e895e1d8",
+            "readable": true,
+            "valid_format": true,
+            "error": null
+        },
+        {
+            "relative_path": "schema/feature_dictionary.csv",
+            "file_type": "csv",
+            "exists": true,
+            "size_bytes": 1376,
+            "sha256": "0ca04b1b95d917d113ed516325aaa1cbf9e28229f4825b12bd82fb43065127d4",
+            "readable": true,
+            "valid_format": true,
+            "error": null
+        },
+        {
+            "relative_path": "schema/feature_schema.json",
+            "file_type": "json",
+            "exists": true,
+            "size_bytes": 2685,
+            "sha256": "6e94d7224a434ef8e10ff0f6058842e1788f0a197d83481c5e346b3df0c3b179",
+            "readable": true,
+            "valid_format": true,
+            "error": null
+        },
+        {
+            "relative_path": "schema/target_schema.json",
+            "file_type": "json",
+            "exists": true,
+            "size_bytes": 536,
+            "sha256": "168ebcac8b0d6da9d7e0238b2ed23486074faa106e28bb8b8596f8d08c43f5a6",
+            "readable": true,
+            "valid_format": true,
+            "error": null
+        }
+    ]
+}
