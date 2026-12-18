@@ -1,0 +1,29 @@
+{
+  "mounts": [
+    {
+      "Type": "bind",
+      "Destination": "/workspace/input/synthetic_train.csv",
+      "RW": false
+    },
+    {
+      "Type": "bind",
+      "Destination": "/workspace/configs/ml/development.yaml",
+      "RW": false
+    },
+    {
+      "Type": "bind",
+      "Destination": "/workspace/data/schema/feature_dictionary.csv",
+      "RW": false
+    },
+    {
+      "Type": "bind",
+      "Destination": "/workspace/data/schema/feature_schema.json",
+      "RW": false
+    },
+    {
+      "Type": "bind",
+      "Destination": "/workspace/data/schema/target_schema.json",
+      "RW": false
+    }
+  ]
+}

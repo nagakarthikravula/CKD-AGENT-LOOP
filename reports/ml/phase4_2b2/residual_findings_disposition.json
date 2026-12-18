@@ -1,0 +1,49 @@
+{
+  "findings": [
+    {
+      "finding_id": "M1-P4-019",
+      "severity": "HIGH",
+      "reproduction": "CONFIRMED",
+      "root_cause": "Caller could supply synthetic_input_file/approved_synthetic_root/expected_sha256",
+      "corrected_source": "ml/runtime_boundary.py, scripts/launch_development_verification.py, approved_synthetic_sources.json",
+      "tests": "test_phase4_2b2_residual_remediation.py::test_s01_to_s05_source_authority",
+      "recommendation": "CORRECTED_PENDING_INDEPENDENT_REVIEW"
+    },
+    {
+      "finding_id": "M1-P4-020",
+      "severity": "HIGH",
+      "reproduction": "CONFIRMED",
+      "root_cause": "build_context_manifest_sha256 and source_inventory_sha256 not verified in load_and_verify_approved_execution_record",
+      "corrected_source": "ml/runtime_boundary.py, approved_synthetic_execution.json",
+      "tests": "test_phase4_2b2_residual_remediation.py::test_s06_to_s10_complete_approval_bindings",
+      "recommendation": "CORRECTED_PENDING_INDEPENDENT_REVIEW"
+    },
+    {
+      "finding_id": "M1-P4-021",
+      "severity": "MEDIUM",
+      "reproduction": "CONFIRMED",
+      "root_cause": "insp_rc != 0 treated as removal even on daemon offline / transport error",
+      "corrected_source": "ml/runtime_boundary.py, scripts/launch_development_verification.py",
+      "tests": "test_phase4_2b2_residual_remediation.py::test_s11_to_s15_cleanup_state_verification",
+      "recommendation": "CORRECTED_PENDING_INDEPENDENT_REVIEW"
+    },
+    {
+      "finding_id": "M1-P4-022",
+      "severity": "MEDIUM",
+      "reproduction": "CONFIRMED",
+      "root_cause": "compute_file_sha256_bounded read bytes before validate_host_mount_source checked st_nlink > 1",
+      "corrected_source": "ml/runtime_boundary.py",
+      "tests": "test_phase4_2b2_residual_remediation.py::test_s16_to_s20_pre_read_file_identity",
+      "recommendation": "CORRECTED_PENDING_INDEPENDENT_REVIEW"
+    },
+    {
+      "finding_id": "M1-P4-023",
+      "severity": "MEDIUM",
+      "reproduction": "CONFIRMED",
+      "root_cause": "proc.returncode or 0 converted None->0 and ignored unfinished/error reader threads",
+      "corrected_source": "scripts/launch_development_verification.py",
+      "tests": "test_phase4_2b2_residual_remediation.py::test_s21_to_s25_subprocess_completion_guarantees",
+      "recommendation": "CORRECTED_PENDING_INDEPENDENT_REVIEW"
+    }
+  ]
+}

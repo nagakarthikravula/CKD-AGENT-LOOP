@@ -1,0 +1,17 @@
+{
+  "M1-P4-024": {
+    "disposition": "CONFIRMED",
+    "v3_source": "ml/runtime_boundary.py::load_and_verify_approved_execution_record (lines 566-588)",
+    "reproduction": "Controlled hook mutated synthetic approved_synthetic_sources.json canonical fingerprint to ffff...ffff and build manifest payload_count to 99999 between compute_file_sha256_bounded() and .read_text(); V3 accepted swapped fingerprint ffff...ffff."
+  },
+  "M1-P4-025": {
+    "disposition": "CONFIRMED",
+    "v3_source": "ml/runtime_boundary.py::parse_and_validate_collector_output (lines 962-1025)",
+    "reproduction": "Supplied PASS payload with expected_aggregates matching (9,3,4,5) while synthetic_canonical_fingerprint='2'*64 and permitted_canary.raw_sha256='1'*64; V3 returned PASS without rejecting mismatched identities."
+  },
+  "M1-P4-026": {
+    "disposition": "CONFIRMED",
+    "v3_source": "tests/test_phase4_2b1_effective_isolation.py & reports/ml/phase4_2b2/r01_r64_actual_coverage_audit.json",
+    "reproduction": "Inspected V3 R01-R64 audit and test_phase4_2b1_effective_isolation.py: R50 created fake proc files without invoking _verify_local_network_isolation(); R54/R55 lacked direct test assertions; R56 only checked checked_paths_count==7; audit used generic strings."
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "passed": true,
+  "uid": 10001,
+  "gid": 10001,
+  "cap_eff": "0000000000000000",
+  "no_new_privs": "1",
+  "seccomp": "2",
+  "root_write_denied": true,
+  "root_mount_readonly": true,
+  "input_write_denied": true,
+  "input_mount_readonly": true,
+  "tmp_writable": true,
+  "tmpfs_mounted": true,
+  "tmpfs_noexec_verified": true,
+  "tmpfs_nosuid_verified": true,
+  "tmpfs_nodev_verified": true,
+  "network_isolated_local": true,
+  "local_net_interfaces": [
+    "lo"
+  ],
+  "non_loopback_interfaces_absent": true,
+  "docker_socket_absent": true,
+  "cgroup_version": "v2",
+  "pids_limit_observed": 128,
+  "memory_limit_observed_bytes": 2147483648,
+  "cpu_quota_observed": "200000 100000"
+}

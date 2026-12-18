@@ -1,0 +1,10 @@
+{
+  "passed": true,
+  "row_count": 9,
+  "patient_count": 3,
+  "positive_count": 4,
+  "negative_count": 5,
+  "feature_count": 37,
+  "source_category": "SYNTHETIC_FIXTURE",
+  "production_lineage_eligible": false
+}

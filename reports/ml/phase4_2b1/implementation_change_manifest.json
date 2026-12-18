@@ -1,0 +1,60 @@
+{
+  "changes": [
+    {
+      "relative_path": "ml/runtime_boundary.py",
+      "original_sha256": "2058d84ed09c7d2cd1eb29e0b5c17ddb249f377a2ea1ebe9baea72b98a1b91dd",
+      "corrected_sha256": "c752ecc862fccf752162403dfc13f9f53e71b504ed2b3695f8714bdcc792fa16",
+      "change_category": "SECURITY_REMEDIATION_MODIFIED",
+      "finding_id": "M1-P4-011..014, M1-P4-016, M1-P4-018",
+      "technical_justification": "Strict policy/approval/output schemas, mount identity/hardlink/pre-resolution checks, arbitrary reader removed."
+    },
+    {
+      "relative_path": "scripts/launch_development_verification.py",
+      "original_sha256": "a463ec41bbd9dbaeeed209c1937bb8a3315e7235798b6abc193b909cc426d226",
+      "corrected_sha256": "97c167dfde4028807385b6bf9f9b5f39b24b27776adc92bf3f16f5db7f49f271",
+      "change_category": "SECURITY_REMEDIATION_MODIFIED",
+      "finding_id": "M1-P4-011, M1-P4-012, M1-P4-015",
+      "technical_justification": "Operator approval record lookup, bounded Popen drainer, timeout & cleanup verification, non-zero exit rejection."
+    },
+    {
+      "relative_path": "scripts/verify_development_runtime.py",
+      "original_sha256": "c52854b4c1987139733a943422c01970e1879d8df1a59d919eba0b8eebc4d4d1",
+      "corrected_sha256": "417dd23163c4d97139083af16cd4a3952c4baddde931e93a6eeb1e888ec99fa5",
+      "change_category": "SECURITY_REMEDIATION_MODIFIED",
+      "finding_id": "M1-P4-013, M1-P4-014, M1-P4-017",
+      "technical_justification": "Removed 1.1.1.1 probe, added local network/mountinfo/tmpfs-exec/cgroup checks and pos/neg count fields."
+    },
+    {
+      "relative_path": "scripts/prepare_development_build_context.py",
+      "original_sha256": "7807eca37c56e123bb967ac008ef050e325e8a27e859d32f1829e839de4c065c",
+      "corrected_sha256": "1245f9aff71c60cdb8d1a050068fec0b32e980af7fbc37687caf882f1a54c29d",
+      "change_category": "SECURITY_REMEDIATION_MODIFIED",
+      "finding_id": "M1-P4-018",
+      "technical_justification": "Added pre-resolution ancestor reparse, hardlink st_nlink==1, and root containment checks."
+    },
+    {
+      "relative_path": "runtime/development/runtime_policy.json",
+      "original_sha256": "249d175110269ec325083cb0a4f0a09e7d0ec134a1a6be8c3471061c2603c66c",
+      "corrected_sha256": "409a38499067cc90ee94c49b8eb4464b254d941b0f5ee081b1b387cf3aec5caa",
+      "change_category": "SECURITY_REMEDIATION_MODIFIED",
+      "finding_id": "M1-P4-016",
+      "technical_justification": "Upgraded policy schema v4.2.1 with cmd, working_dir, default env values, tmpfs exact flags, log drivers, budgets."
+    },
+    {
+      "relative_path": "runtime/development/build_context_allowlist.json",
+      "original_sha256": "709b9ef87dbdba389c8552e87d25d170b8b0418facede43552feb85f5c0bbfb1",
+      "corrected_sha256": "475053efe2532f1828f816e8196aed4eb99da6d82d6d5f23e2367b61480ae17f",
+      "change_category": "SECURITY_REMEDIATION_MODIFIED",
+      "finding_id": "M1-A09-B06",
+      "technical_justification": "Added container-resident test_phase4_2b1_*.py files cleanly."
+    },
+    {
+      "relative_path": "runtime/development/approved_synthetic_execution.json",
+      "original_sha256": "ABSENT_IN_V1",
+      "corrected_sha256": "7592d938b391c5b47a0665c77638c6ff3e3940f1b3d2a8d73706bdd58ab8b11a",
+      "change_category": "NEW_OPERATOR_APPROVAL_RECORD",
+      "finding_id": "M1-P4-011",
+      "technical_justification": "Operator-controlled approval record binding immutable image ID and policy/lockfile SHA-256 hashes."
+    }
+  ]
+}

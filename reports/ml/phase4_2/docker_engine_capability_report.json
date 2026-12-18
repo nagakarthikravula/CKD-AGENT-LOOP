@@ -1,0 +1,13 @@
+{
+  "client_version": "29.9.2",
+  "server_version": "29.9.2",
+  "api_version": "1.56",
+  "os_type": "linux",
+  "architecture": "x86_64",
+  "kernel_version": "6.18.58.1-microsoft-standard-WSL2",
+  "cgroup_version": "2",
+  "security_options": [
+    "name=seccomp,profile=builtin",
+    "name=cgroupns"
+  ]
+}

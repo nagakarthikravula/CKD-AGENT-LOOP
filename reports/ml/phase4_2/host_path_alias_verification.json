@@ -1,0 +1,16 @@
+{
+  "symlinks_rejected": true,
+  "windows_reparse_points_rejected": true,
+  "directory_mounts_rejected": true,
+  "broad_drive_mounts_rejected": true,
+  "prohibited_csv_tokens_rejected": [
+    "validation.csv",
+    "validation_optional_targets.csv",
+    "train_optional_targets.csv",
+    "final_test.csv",
+    "restricted",
+    "docker.sock",
+    ".git",
+    ".venv"
+  ]
+}

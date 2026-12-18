@@ -1,0 +1,107 @@
+{
+  "policy_id": "m1-dev-restricted-runtime-policy",
+  "policy_version": "4.2.3",
+  "stage": "STAGE_4_2B3_SYNTHETIC_VERIFICATION",
+  "approved_engine": {
+    "context_name": "desktop-linux",
+    "endpoint": "npipe:////./pipe/dockerDesktopLinuxEngine",
+    "os_type": "linux",
+    "architecture": "x86_64"
+  },
+  "base_image": {
+    "repository": "docker.io/library/python",
+    "tag": "3.11.9-slim-bookworm",
+    "digest": "python@sha256:8fb099199b9f2d70342674bd9dbccd3ed03a258f26bbd1d556822c6dfc60c317"
+  },
+  "workload_security": {
+    "user": "10001:10001",
+    "working_dir": "/app",
+    "read_only_rootfs": true,
+    "network_mode": "none",
+    "cap_drop": ["ALL"],
+    "cap_add": [],
+    "security_opt": ["no-new-privileges:true"],
+    "seccomp_unconfined_forbidden": true,
+    "privileged": false,
+    "host_pid": false,
+    "host_ipc": false,
+    "allow_docker_socket": false,
+    "devices_forbidden": true,
+    "device_requests_forbidden": true,
+    "pids_limit": 128,
+    "memory_limit": "2g",
+    "memory_bytes": 2147483648,
+    "cpus_limit": "2.0",
+    "nano_cpus": 2000000000,
+    "restart_policy": "no",
+    "allowed_log_drivers": ["local", "json-file"],
+    "tmpfs_mounts": {
+      "/tmp": "rw,noexec,nosuid,nodev,size=256m"
+    },
+    "base_image_env_defaults": {
+      "PATH": "/usr/local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+      "LANG": "C.UTF-8",
+      "GPG_KEY": "A035C8C19219BA821ECEA86B64E628F8D684696D",
+      "PYTHON_VERSION": "3.11.9",
+      "PYTHON_PIP_VERSION": "24.0",
+      "PYTHON_SETUPTOOLS_VERSION": "65.5.1",
+      "PYTHON_GET_PIP_URL": "https://github.com/pypa/get-pip/raw/def4aec84b261b939137dd1c69eff0aabb4a7bf4/public/get-pip.py",
+      "PYTHON_GET_PIP_SHA256": "bc37786ec99618416cc0a0ca32833da447f4d91ab51d2c138dd15b7af21e8e9a",
+      "PYTHONUNBUFFERED": "1"
+    },
+    "allowed_env_keys": [
+      "PYTHONNOUSERSITE",
+      "PYTHONDONTWRITEBYTECODE",
+      "PYTHONHASHSEED",
+      "CKD_RUNTIME_MODE",
+      "CKD_EXPECTED_SYNTHETIC_SHA256"
+    ],
+    "expected_env_values": {
+      "PYTHONNOUSERSITE": "1",
+      "PYTHONDONTWRITEBYTECODE": "1",
+      "PYTHONHASHSEED": "0",
+      "CKD_RUNTIME_MODE": "synthetic_container_verify"
+    },
+    "fixed_entrypoint": ["python", "/app/scripts/verify_development_runtime.py"],
+    "fixed_cmd": []
+  },
+  "mount_policy": {
+    "require_single_file_readonly": true,
+    "allow_directory_mounts": false,
+    "allow_writable_host_mounts": false,
+    "reject_hardlinks": true,
+    "allowed_mount_propagations": ["", "rprivate", "private"],
+    "allowed_destinations": [
+      "/workspace/input/synthetic_train.csv",
+      "/workspace/data/schema/feature_schema.json",
+      "/workspace/data/schema/feature_dictionary.csv",
+      "/workspace/data/schema/target_schema.json",
+      "/workspace/configs/ml/development.yaml"
+    ],
+    "allowed_mount_basenames": {
+      "/workspace/input/synthetic_train.csv": "synthetic_train.csv",
+      "/workspace/data/schema/feature_schema.json": "feature_schema.json",
+      "/workspace/data/schema/feature_dictionary.csv": "feature_dictionary.csv",
+      "/workspace/data/schema/target_schema.json": "target_schema.json",
+      "/workspace/configs/ml/development.yaml": "development.yaml"
+    },
+    "prohibited_host_substrings": [
+      "validation.csv",
+      "validation_optional_targets.csv",
+      "train_optional_targets.csv",
+      "final_test.csv",
+      "restricted",
+      "docker.sock",
+      ".git",
+      ".venv"
+    ]
+  },
+  "execution_budgets": {
+    "max_stdout_bytes": 65536,
+    "max_stderr_bytes": 8192,
+    "workload_timeout_seconds": 120.0,
+    "inspect_timeout_seconds": 30.0,
+    "cleanup_timeout_seconds": 30.0
+  },
+  "actual_data_execution_enabled": false
+}

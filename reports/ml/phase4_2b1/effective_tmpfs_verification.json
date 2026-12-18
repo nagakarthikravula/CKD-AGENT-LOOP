@@ -1,0 +1,7 @@
+{
+  "tmpfs_mounted": true,
+  "tmp_writable": true,
+  "tmpfs_noexec_verified": true,
+  "tmpfs_nosuid_verified": true,
+  "tmpfs_nodev_verified": true
+}

@@ -1,0 +1,5 @@
+# Trusted Image and Policy Authority (`M1-P4-011`, `M1-P4-016`)
+
+- **Independent Approval Record**: [`runtime/development/approved_synthetic_execution.json`](file:///E:/CKD_AGENT_LOOP/runtime/development/approved_synthetic_execution.json) lives outside workload request paths and binds `assignment_id=M1-A09-ADD-02`, `execution_scope=STAGE_4_2B1_SYNTHETIC_VERIFICATION`, `approved_image_id=sha256:ea1de01dc53db6c8097ed85da1579229096713bd4e8a197689714491f944f817`, `base_image_digest`, `runtime_policy_sha256`, `build_context_manifest_sha256`, `entrypoint`, and Linux lockfile hashes.
+- Caller-selected `image_ref` or external `approval_record_path` / `policy_path` cannot override authority (`DATA_ACCESS_DENIED`).
+- **Complete Policy Matching**: Strict Pydantic v2 `RuntimeSecurityPolicy` (`extra='forbid'`, `strict=True`) and `verify_inspected_container_against_policy` verify `WorkingDir`, `Cmd`, `Entrypoint`, exact default + explicit `Env` values, normalized `/tmp` tmpfs options, `SecurityOpt` set equality, `DeviceRequests`, `LogConfig`, `RestartPolicy`, and resource limits.

@@ -1,0 +1,4 @@
+{
+  "schema": "RuntimeSecurityPolicy(strict=True, extra='forbid')",
+  "status": "PASS"
+}

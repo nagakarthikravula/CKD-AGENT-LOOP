@@ -1,0 +1,6 @@
+{
+  "status": "RUNNING",
+  "context": "desktop-linux",
+  "endpoint": "npipe:////./pipe/dockerDesktopLinuxEngine",
+  "wsl_status_text": "NAME              STATE           VERSION\n* Ubuntu            Running         2\n  docker-desktop    Running         2"
+}

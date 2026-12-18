@@ -1,0 +1,11 @@
+{
+  "archive_path": "E:\\CKD_Contract_Review\\M1_Phase4_2B_Isolation_Review_V3.zip",
+  "size_bytes": 341061,
+  "sha256": "e374440ed2066b4f17437a5bccccfe80db5d7bfeb1983e722d47be3555d88a5a",
+  "entry_count": 152,
+  "manifest_payload_count": 151,
+  "crc_status": "PASS",
+  "exact_manifest_coverage": true,
+  "duplicates_or_case_collisions": false,
+  "symlinks_or_unsafe_paths": false
+}

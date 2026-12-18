@@ -1,0 +1,132 @@
+{
+  "changes": [
+    {
+      "relative_path": "ml/runtime_boundary.py",
+      "v3_sha256": "39985487119ffdac8d44e66ebc5be8b781c04f483cc6cb9884523e2ca0a02cb9",
+      "v4_sha256": "dff852f994ed1a36cdfe9110dbf1326c31a83fd27554974400e23a02b4f503de",
+      "v4_size_bytes": 60877,
+      "finding_id": "M1-P4-024, M1-P4-025",
+      "technical_justification": "Unified single-snapshot bounded verification read_verified_file_snapshot_bounded (NO hash-then-reopen), BuildContextManifestSchema & strict inventory invariant checks, mandatory expected_canonical_fingerprint / expected_raw_sha256 / expected_fingerprint_protocol / 5-key aggregates for PASS collector outputs, Stage 4.2.B.3 schema bounds."
+    },
+    {
+      "relative_path": "scripts/launch_development_verification.py",
+      "v3_sha256": "197fe6e9baa538c6004376292b8abc6580e02c5d4fc071d08a687c1e5eabe0b7",
+      "v4_sha256": "5ed1e8c15676f33c8e661f2c9d80da40bb30044c5fcd227fb614f1fe979460a0",
+      "v4_size_bytes": 22780,
+      "finding_id": "M1-P4-025",
+      "technical_justification": "Forwarded verified source_inv.expected_canonical_fingerprint, syn_sha, and m1-dataset-fingerprint-v1 to parse_and_validate_collector_output and updated Stage 4.2.B.3 container label/naming."
+    },
+    {
+      "relative_path": "scripts/verify_development_runtime.py",
+      "v3_sha256": "417dd23163c4d97139083af16cd4a3952c4baddde931e93a6eeb1e888ec99fa5",
+      "v4_sha256": "0adfc3dc4f46635c9ede48689e0457c5e1cf02794b7a9b3faddb0dfcfaccc660",
+      "v4_size_bytes": 12685,
+      "finding_id": "M1-P4-026",
+      "technical_justification": "Enforced cg_ver=='v2' and cpu_obs=='200000 100000' in _verify_effective_runtime(), strengthened _verify_forbidden_canaries() with individual open() denial checks, Stage 4.2.B.3 blocked message."
+    },
+    {
+      "relative_path": "runtime/development/runtime_policy.json",
+      "v3_sha256": "16039303eea99207d72c26f5a774ffe1f3b85560b11422cf1a447fc7a6377ff2",
+      "v4_sha256": "7a271b6804c367be53af7e0b38727ad00e7f1e4320cbd5207ac4696a15c8c61d",
+      "v4_size_bytes": 3725,
+      "finding_id": "M1-P4-024",
+      "technical_justification": "Bumped policy_version='4.2.3' and stage='STAGE_4_2B3_SYNTHETIC_VERIFICATION'."
+    },
+    {
+      "relative_path": "runtime/development/approved_synthetic_sources.json",
+      "v3_sha256": "54bba62d93cf030c7f16de92ecc9f09915d24a78fbb389c80d31c19cca6cd087",
+      "v4_sha256": "921c203eab42b56078e1405b7e2b906070e14d8e12a379c3ec863eb540934627",
+      "v4_size_bytes": 2529,
+      "finding_id": "M1-P4-024, M1-P4-025",
+      "technical_justification": "Bumped inventory_version='4.2.3' and execution_scope='STAGE_4_2B3_SYNTHETIC_VERIFICATION'."
+    },
+    {
+      "relative_path": "runtime/development/build_context_allowlist.json",
+      "v3_sha256": "475053efe2532f1828f816e8196aed4eb99da6d82d6d5f23e2367b61480ae17f",
+      "v4_sha256": "17b67957c234e17bdbb0accb6ff36f16f05843659c74c8a1d351b0ea8a791ccf",
+      "v4_size_bytes": 2352,
+      "finding_id": "M1-P4-026",
+      "technical_justification": "Added tests/test_phase4_2b3_remediation.py to restricted container build allowlist."
+    },
+    {
+      "relative_path": "runtime/development/approved_build_context_manifest.json",
+      "v3_sha256": "b171016c9d8bb61958c37cc985b593a904acbc0fd3ac9f24cfd19b91a94dbd2c",
+      "v4_sha256": "8da39b83c28498863596efdccf51ad783f6b10ba328f47fe28d4f59477bce616",
+      "v4_size_bytes": 9791,
+      "finding_id": "M1-P4-024",
+      "technical_justification": "Updated Stage 4.2.B.3 53-payload manifest bound in execution approval."
+    },
+    {
+      "relative_path": "runtime/development/approved_synthetic_execution.json",
+      "v3_sha256": "121df2dff9f06c3a382c71f632403fdbaddcdea79a56df65758f68ea208a1637",
+      "v4_sha256": "a0434c11323296f7a1f4202cac8028aa31bca37877b6c23609c5643d7a6df3dc",
+      "v4_size_bytes": 1260,
+      "finding_id": "M1-P4-024",
+      "technical_justification": "Bound immutable ckd-m1-dev-runtime:stage4_2b3 image ID and Stage 4.2.B.3 SHA-256 digests."
+    },
+    {
+      "relative_path": "tests/test_phase4_2b1_effective_isolation.py",
+      "v3_sha256": "455338843403d797e216a88d200999c11742d3cfe23a74a29d39cadc5d8c6f23",
+      "v4_sha256": "e9b9e6ef4355719d6313b06620aafca697fb71ab11082405020f50f83cb3e113",
+      "v4_size_bytes": 9850,
+      "finding_id": "M1-P4-026",
+      "technical_justification": "Replaced uninvoked network setup and count-only canary assert with direct _verify_local_network_isolation, _verify_effective_runtime noexec/cgroup/RO denials, and per-path R56 checks."
+    },
+    {
+      "relative_path": "tests/test_phase4_2b1_bounded_execution.py",
+      "v3_sha256": "d4506bf6773bbdfaebab74bfa7f2afc44e5ce1639b80e3ed8c5b3af03a62cd00",
+      "v4_sha256": "ca119144329fdd353e72b15b2f1ba5a1d1b6427f8fee7b05b40766c77257f6de",
+      "v4_size_bytes": 7688,
+      "finding_id": "Section 22",
+      "technical_justification": "Used python -I for R38 concurrent draining subprocess so inherited host warning envs do not inject startup stderr while keeping collector stderr rejection intact."
+    },
+    {
+      "relative_path": "tests/test_phase4_2b1_image_authority.py",
+      "v3_sha256": "d72167bbd2d3e113774967158fdd3e5ae95d8ece008c9a9964b21f5ee604dc47",
+      "v4_sha256": "bb33138b828a59df79865e60dc321ff82ee8d5a92f3bf8c3a6306f3273fac191",
+      "v4_size_bytes": 7884,
+      "finding_id": "M1-P4-024",
+      "technical_justification": "Updated test fixture approval metadata helper to 4.2.3 / M1-A09-ADD-04 / STAGE_4_2B3_SYNTHETIC_VERIFICATION."
+    },
+    {
+      "relative_path": "tests/test_phase4_2b1_output_schema.py",
+      "v3_sha256": "15ccb4e0f3befbf139b277984972225d7f5e7da6f1ae40d9ec71fa864574c257",
+      "v4_sha256": "01ab9d09cf1ddc16496b62840f7a0b6c75800f02dd1a259942bd61b57f0914aa",
+      "v4_size_bytes": 6157,
+      "finding_id": "M1-P4-025",
+      "technical_justification": "Updated R32 and mismatch test calls to provide complete expected identity parameters for PASS payloads."
+    },
+    {
+      "relative_path": "tests/test_phase4_2_runtime_launcher.py",
+      "v3_sha256": "a3411da1d54d1a9e5eed758720ac4e36f29d878f3e709b5a4e2038b6c1101a30",
+      "v4_sha256": "7fbffd33d3ce279b1589c481c0cc6b4aa8339df0a0e8fd79d036e4331a0267e4",
+      "v4_size_bytes": 10385,
+      "finding_id": "M1-P4-025",
+      "technical_justification": "Updated PASS validation unit test call to provide expected identity parameters."
+    },
+    {
+      "relative_path": "tests/test_phase4_2b2_residual_remediation.py",
+      "v3_sha256": "896ffe780afd2d164789b31ef510e46fe986f2ea097b90d8f5506a8ade8870d5",
+      "v4_sha256": "c11763fcb081c8b9a93de1c5e4a972bd608ca49c99f53b9a7e5fe1ca88751c8a",
+      "v4_size_bytes": 23801,
+      "finding_id": "M1-P4-024",
+      "technical_justification": "Updated _make_full_fixtures helper to 4.2.3 / M1-A09-ADD-04 / STAGE_4_2B3_SYNTHETIC_VERIFICATION."
+    },
+    {
+      "relative_path": "tests/test_phase4_2b3_remediation.py",
+      "v3_sha256": "ABSENT_IN_V3",
+      "v4_sha256": "3f77884bcdd7419f24b09d9e57589f3c260582f20d3a6c3928305f7d674bd0d6",
+      "v4_size_bytes": 19044,
+      "finding_id": "M1-P4-024..026",
+      "technical_justification": "New focused T02-T14 & Section 22 verification probes."
+    },
+    {
+      "relative_path": "tests/test_phase4_2b3_launcher_remediation.py",
+      "v3_sha256": "ABSENT_IN_V3",
+      "v4_sha256": "e31424c1fdf700a68ed25a22274e07fcd22364f137b40ee3b3f5bbd7dff61604",
+      "v4_size_bytes": 5221,
+      "finding_id": "M1-P4-025",
+      "technical_justification": "New focused T15 end-to-end launcher identity binding probe."
+    }
+  ]
+}

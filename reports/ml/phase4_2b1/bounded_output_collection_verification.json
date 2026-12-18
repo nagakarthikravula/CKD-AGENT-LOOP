@@ -1,0 +1,5 @@
+{
+  "max_stdout_bytes": 65536,
+  "max_stderr_bytes": 8192,
+  "concurrent_thread_drain": true
+}

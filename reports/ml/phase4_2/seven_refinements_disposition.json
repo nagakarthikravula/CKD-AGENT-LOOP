@@ -1,0 +1,53 @@
+{
+  "refinements": [
+    {
+      "refinement_id": "M1-A09-B01",
+      "requirement": "Linux manylinux wheel compatibility & hash-pinned lockfiles",
+      "source_ref": "requirements-container*-lock.txt, Dockerfile",
+      "test_ref": "test_phase4_2_runtime_policy.py + pip check",
+      "disposition": "SATISFIED"
+    },
+    {
+      "refinement_id": "M1-A09-B02",
+      "requirement": "Verified immutable base image @sha256 digest",
+      "source_ref": "Dockerfile, runtime_policy.json",
+      "test_ref": "test_phase4_2_runtime_policy.py",
+      "disposition": "SATISFIED"
+    },
+    {
+      "refinement_id": "M1-A09-B03",
+      "requirement": "Controlled sanitized JSON output boundary",
+      "source_ref": "ml/runtime_boundary.py",
+      "test_ref": "test_phase4_2_runtime_launcher.py, B-C27..B-C33",
+      "disposition": "SATISFIED_WITH_LIMITATIONS"
+    },
+    {
+      "refinement_id": "M1-A09-B04",
+      "requirement": "Independently enforced host launcher authority",
+      "source_ref": "scripts/launch_development_verification.py",
+      "test_ref": "test_phase4_2_runtime_launcher.py",
+      "disposition": "SATISFIED_WITH_LIMITATIONS"
+    },
+    {
+      "refinement_id": "M1-A09-B05",
+      "requirement": "Effective single-file read-only bind mount & reparse verification",
+      "source_ref": "ml/runtime_boundary.py",
+      "test_ref": "test_phase4_2_mount_boundary.py, B-C16..B-C25",
+      "disposition": "SATISFIED"
+    },
+    {
+      "refinement_id": "M1-A09-B06",
+      "requirement": "Complete repository preservation & manifest-verified build context",
+      "source_ref": "scripts/prepare_development_build_context.py, build_context_allowlist.json",
+      "test_ref": "test_phase4_2_mount_boundary.py, B-C26",
+      "disposition": "SATISFIED"
+    },
+    {
+      "refinement_id": "M1-A09-B07",
+      "requirement": "Strict synthetic-only container ingestion & actual-data denial",
+      "source_ref": "ml/runtime_boundary.py, scripts/verify_development_runtime.py",
+      "test_ref": "test_phase4_2_trusted_ingestion.py, test_phase4_2_actual_provenance.py",
+      "disposition": "SATISFIED"
+    }
+  ]
+}

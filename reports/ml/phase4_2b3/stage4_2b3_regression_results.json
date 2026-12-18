@@ -1,0 +1,43 @@
+{
+  "host_stage4_2b3": {
+    "command": "E:\\CKD_AGENT_LOOP\\.venv\\Scripts\\python.exe -m pytest tests/test_phase4_2b3_remediation.py tests/test_phase4_2b3_launcher_remediation.py -q",
+    "returncode": 0,
+    "duration_seconds": 2.2,
+    "passed": 4,
+    "skipped": 0,
+    "failed": 0,
+    "errors": 0,
+    "warnings": 0,
+    "summary": "4 passed in 1.32s",
+    "stdout_tail": "....                                                                     [100%]\n4 passed in 1.32s\n",
+    "stderr_tail": ""
+  },
+  "host_combined": {
+    "interpreter": "E:\\CKD_AGENT_LOOP\\.venv\\Scripts\\python.exe",
+    "command": "E:\\CKD_AGENT_LOOP\\.venv\\Scripts\\python.exe -m pytest -q",
+    "returncode": 0,
+    "duration_seconds": 37.89,
+    "passed": 417,
+    "skipped": 1,
+    "failed": 0,
+    "errors": 0,
+    "warnings": 2,
+    "summary": "417 passed, 1 skipped, 2 warnings in 36.43s",
+    "stdout_tail": "......................................               [100%]\n============================== warnings summary ===============================\ntests/test_phase3_environment.py::test_required_packages_importable_and_no_model_fitting\n  E:\\CKD_AGENT_LOOP\\.venv\\Lib\\site-packages\\mlflow\\utils\\pydantic_utils.py:33: PydanticDeprecatedSince212: Using `@model_validator` with mode='after' on a classmethod is deprecated. Instead, use an instance method. See the documentation at https://pydantic.dev/docs/validation/2.14/concepts/validators/#model-after-validator. Deprecated in Pydantic V2.12 to be removed in V3.0.\n    return pydantic_model_validator(mode=mode)(func)\n\ntests/test_phase3_environment.py::test_required_packages_importable_and_no_model_fitting\n  E:\\CKD_AGENT_LOOP\\.venv\\Lib\\site-packages\\mlflow\\gateway\\config.py:454: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/\n    class Route(ConfigModel):\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n417 passed, 1 skipped, 2 warnings in 36.43s\n",
+    "stderr_tail": ""
+  },
+  "clean_windows_combined": {
+    "interpreter": "C:\\Users\\nagak\\AppData\\Local\\Temp\\ckd_phase3_clean_venv\\Scripts\\python.exe",
+    "command": "C:\\Users\\nagak\\AppData\\Local\\Temp\\ckd_phase3_clean_venv\\Scripts\\python.exe -m pytest -q",
+    "returncode": 0,
+    "duration_seconds": 38.05,
+    "passed": 417,
+    "skipped": 1,
+    "failed": 0,
+    "errors": 0,
+    "warnings": 2,
+    "summary": "417 passed, 1 skipped, 2 warnings in 36.22s",
+    "stdout_tail": "========================== warnings summary ===============================\ntests/test_phase3_environment.py::test_required_packages_importable_and_no_model_fitting\n  C:\\Users\\nagak\\AppData\\Local\\Temp\\ckd_phase3_clean_venv\\Lib\\site-packages\\mlflow\\utils\\pydantic_utils.py:33: PydanticDeprecatedSince212: Using `@model_validator` with mode='after' on a classmethod is deprecated. Instead, use an instance method. See the documentation at https://pydantic.dev/docs/validation/2.14/concepts/validators/#model-after-validator. Deprecated in Pydantic V2.12 to be removed in V3.0.\n    return pydantic_model_validator(mode=mode)(func)\n\ntests/test_phase3_environment.py::test_required_packages_importable_and_no_model_fitting\n  C:\\Users\\nagak\\AppData\\Local\\Temp\\ckd_phase3_clean_venv\\Lib\\site-packages\\mlflow\\gateway\\config.py:454: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/\n    class Route(ConfigModel):\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n417 passed, 1 skipped, 2 warnings in 36.22s\n",
+    "stderr_tail": ""
+  }
+}

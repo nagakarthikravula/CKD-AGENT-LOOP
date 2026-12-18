@@ -1,0 +1,32 @@
+{
+  "modified_tests": [
+    {
+      "node_id": "tests/test_phase4_2_runtime_policy.py::test_runtime_policy_rejects_weakened_controls[base_image.digest]",
+      "old": "DATA_ACCESS_CONTEXT_INVALID",
+      "new": "DATA_ACCESS_DENIED",
+      "finding": "M1-P4-011/016",
+      "reason": "Strict Pydantic security policy treats mutable base image digest as access denial."
+    },
+    {
+      "node_id": "tests/test_phase4_2_mount_boundary.py::test_host_mount_boundary_accepts_synthetic_file_and_rejects_prohibited_targets",
+      "old": "returned Path",
+      "new": "returns ValidatedMountSpec + requires approved_root",
+      "finding": "M1-P4-012/018",
+      "reason": "Mount validator returns structured file identity record."
+    },
+    {
+      "node_id": "tests/test_phase4_2_runtime_launcher.py",
+      "old": "minimal inspect/payload mocks & subprocess.run patch",
+      "new": "complete inspect/recursive payload & run_bounded_subprocess patch + approved_synthetic_root",
+      "finding": "M1-P4-012/014/015/016",
+      "reason": "Upgraded runtime launcher enforces streaming Popen, full policy fields, and recursive result schema."
+    },
+    {
+      "node_id": "tests/test_phase4_2_trusted_ingestion.py & adversarial B-C40",
+      "old": "called execute_restricted_synthetic_snapshot_ingestion(input_path=...)",
+      "new": "verifies arbitrary reader fails closed with DATA_ACCESS_DENIED and tests pure ingest_verified_synthetic_bytes",
+      "finding": "M1-P4-013",
+      "reason": "Arbitrary file-reading pathway was removed."
+    }
+  ]
+}

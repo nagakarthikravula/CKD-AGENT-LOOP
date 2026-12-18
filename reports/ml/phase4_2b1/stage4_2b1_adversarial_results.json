@@ -1,0 +1,454 @@
+{
+  "total_probes": 64,
+  "passed": 64,
+  "probes": [
+    {
+      "probe_id": "R01",
+      "finding_id": "M1-P4-011",
+      "test_node_id": "tests/test_phase4_2b1_image_authority.py::test_r01_to_r08_independent_image_authority",
+      "environment": "host_venv + clean_venv (+ container where applicable)",
+      "result": "PASS"
+    },
+    {
+      "probe_id": "R02",
+      "finding_id": "M1-P4-011",
+      "test_node_id": "tests/test_phase4_2b1_image_authority.py::test_r01_to_r08_independent_image_authority",
+      "environment": "host_venv + clean_venv (+ container where applicable)",
+      "result": "PASS"
+    },
+    {
+      "probe_id": "R03",
+      "finding_id": "M1-P4-011",
+      "test_node_id": "tests/test_phase4_2b1_image_authority.py::test_r01_to_r08_independent_image_authority",
+      "environment": "host_venv + clean_venv (+ container where applicable)",
+      "result": "PASS"
+    },
+    {
+      "probe_id": "R04",
+      "finding_id": "M1-P4-011",
+      "test_node_id": "tests/test_phase4_2b1_image_authority.py::test_r01_to_r08_independent_image_authority",
+      "environment": "host_venv + clean_venv (+ container where applicable)",
+      "result": "PASS"
+    },
+    {
+      "probe_id": "R05",
+      "finding_id": "M1-P4-011",
+      "test_node_id": "tests/test_phase4_2b1_image_authority.py::test_r01_to_r08_independent_image_authority",
+      "environment": "host_venv + clean_venv (+ container where applicable)",
+      "result": "PASS"
+    },
+    {
+      "probe_id": "R06",
+      "finding_id": "M1-P4-011",
+      "test_node_id": "tests/test_phase4_2b1_image_authority.py::test_r01_to_r08_independent_image_authority",
+      "environment": "host_venv + clean_venv (+ container where applicable)",
+      "result": "PASS"
+    },
+    {
+      "probe_id": "R07",
+      "finding_id": "M1-P4-011",
+      "test_node_id": "tests/test_phase4_2b1_image_authority.py::test_r01_to_r08_independent_image_authority",
+      "environment": "host_venv + clean_venv (+ container where applicable)",
+      "result": "PASS"
+    },
+    {
+      "probe_id": "R08",
+      "finding_id": "M1-P4-011",
+      "test_node_id": "tests/test_phase4_2b1_image_authority.py::test_r01_to_r08_independent_image_authority",
+      "environment": "host_venv + clean_venv (+ container where applicable)",
+      "result": "PASS"
+    },
+    {
+      "probe_id": "R09",
+      "finding_id": "M1-P4-012",
+      "test_node_id": "tests/test_phase4_2b1_mount_identity.py::test_r09_to_r16_exact_mount_identity",
+      "environment": "host_venv + clean_venv (+ container where applicable)",
+      "result": "PASS"
+    },
+    {
+      "probe_id": "R10",
+      "finding_id": "M1-P4-012",
+      "test_node_id": "tests/test_phase4_2b1_mount_identity.py::test_r09_to_r16_exact_mount_identity",
+      "environment": "host_venv + clean_venv (+ container where applicable)",
+      "result": "PASS"
+    },
+    {
+      "probe_id": "R11",
+      "finding_id": "M1-P4-012",
+      "test_node_id": "tests/test_phase4_2b1_mount_identity.py::test_r09_to_r16_exact_mount_identity",
+      "environment": "host_venv + clean_venv (+ container where applicable)",
+      "result": "PASS"
+    },
+    {
+      "probe_id": "R12",
+      "finding_id": "M1-P4-012",
+      "test_node_id": "tests/test_phase4_2b1_mount_identity.py::test_r09_to_r16_exact_mount_identity",
+      "environment": "host_venv + clean_venv (+ container where applicable)",
+      "result": "PASS"
+    },
+    {
+      "probe_id": "R13",
+      "finding_id": "M1-P4-012",
+      "test_node_id": "tests/test_phase4_2b1_mount_identity.py::test_r09_to_r16_exact_mount_identity",
+      "environment": "host_venv + clean_venv (+ container where applicable)",
+      "result": "PASS"
+    },
+    {
+      "probe_id": "R14",
+      "finding_id": "M1-P4-012",
+      "test_node_id": "tests/test_phase4_2b1_mount_identity.py::test_r09_to_r16_exact_mount_identity",
+      "environment": "host_venv + clean_venv (+ container where applicable)",
+      "result": "PASS"
+    },
+    {
+      "probe_id": "R15",
+      "finding_id": "M1-P4-012",
+      "test_node_id": "tests/test_phase4_2b1_mount_identity.py::test_r09_to_r16_exact_mount_identity",
+      "environment": "host_venv + clean_venv (+ container where applicable)",
+      "result": "PASS"
+    },
+    {
+      "probe_id": "R16",
+      "finding_id": "M1-P4-012",
+      "test_node_id": "tests/test_phase4_2b1_mount_identity.py::test_r09_to_r16_exact_mount_identity",
+      "environment": "host_venv + clean_venv (+ container where applicable)",
+      "result": "PASS"
+    },
+    {
+      "probe_id": "R17",
+      "finding_id": "M1-P4-013",
+      "test_node_id": "tests/test_phase4_2b1_ingestion_boundary.py::test_r17_to_r24_synthetic_ingestion_boundary",
+      "environment": "host_venv + clean_venv (+ container where applicable)",
+      "result": "PASS"
+    },
+    {
+      "probe_id": "R18",
+      "finding_id": "M1-P4-013",
+      "test_node_id": "tests/test_phase4_2b1_ingestion_boundary.py::test_r17_to_r24_synthetic_ingestion_boundary",
+      "environment": "host_venv + clean_venv (+ container where applicable)",
+      "result": "PASS"
+    },
+    {
+      "probe_id": "R19",
+      "finding_id": "M1-P4-013",
+      "test_node_id": "tests/test_phase4_2b1_ingestion_boundary.py::test_r17_to_r24_synthetic_ingestion_boundary",
+      "environment": "host_venv + clean_venv (+ container where applicable)",
+      "result": "PASS"
+    },
+    {
+      "probe_id": "R20",
+      "finding_id": "M1-P4-013",
+      "test_node_id": "tests/test_phase4_2b1_ingestion_boundary.py::test_r17_to_r24_synthetic_ingestion_boundary",
+      "environment": "host_venv + clean_venv (+ container where applicable)",
+      "result": "PASS"
+    },
+    {
+      "probe_id": "R21",
+      "finding_id": "M1-P4-013",
+      "test_node_id": "tests/test_phase4_2b1_ingestion_boundary.py::test_r17_to_r24_synthetic_ingestion_boundary",
+      "environment": "host_venv + clean_venv (+ container where applicable)",
+      "result": "PASS"
+    },
+    {
+      "probe_id": "R22",
+      "finding_id": "M1-P4-013",
+      "test_node_id": "tests/test_phase4_2b1_ingestion_boundary.py::test_r17_to_r24_synthetic_ingestion_boundary",
+      "environment": "host_venv + clean_venv (+ container where applicable)",
+      "result": "PASS"
+    },
+    {
+      "probe_id": "R23",
+      "finding_id": "M1-P4-013",
+      "test_node_id": "tests/test_phase4_2b1_ingestion_boundary.py::test_r17_to_r24_synthetic_ingestion_boundary",
+      "environment": "host_venv + clean_venv (+ container where applicable)",
+      "result": "PASS"
+    },
+    {
+      "probe_id": "R24",
+      "finding_id": "M1-P4-013",
+      "test_node_id": "tests/test_phase4_2b1_ingestion_boundary.py::test_r17_to_r24_synthetic_ingestion_boundary",
+      "environment": "host_venv + clean_venv (+ container where applicable)",
+      "result": "PASS"
+    },
+    {
+      "probe_id": "R25",
+      "finding_id": "M1-P4-014",
+      "test_node_id": "tests/test_phase4_2b1_output_schema.py::test_r25_to_r32_recursive_output_schema_and_adjacent",
+      "environment": "host_venv + clean_venv (+ container where applicable)",
+      "result": "PASS"
+    },
+    {
+      "probe_id": "R26",
+      "finding_id": "M1-P4-014",
+      "test_node_id": "tests/test_phase4_2b1_output_schema.py::test_r25_to_r32_recursive_output_schema_and_adjacent",
+      "environment": "host_venv + clean_venv (+ container where applicable)",
+      "result": "PASS"
+    },
+    {
+      "probe_id": "R27",
+      "finding_id": "M1-P4-014",
+      "test_node_id": "tests/test_phase4_2b1_output_schema.py::test_r25_to_r32_recursive_output_schema_and_adjacent",
+      "environment": "host_venv + clean_venv (+ container where applicable)",
+      "result": "PASS"
+    },
+    {
+      "probe_id": "R28",
+      "finding_id": "M1-P4-014",
+      "test_node_id": "tests/test_phase4_2b1_output_schema.py::test_r25_to_r32_recursive_output_schema_and_adjacent",
+      "environment": "host_venv + clean_venv (+ container where applicable)",
+      "result": "PASS"
+    },
+    {
+      "probe_id": "R29",
+      "finding_id": "M1-P4-014",
+      "test_node_id": "tests/test_phase4_2b1_output_schema.py::test_r25_to_r32_recursive_output_schema_and_adjacent",
+      "environment": "host_venv + clean_venv (+ container where applicable)",
+      "result": "PASS"
+    },
+    {
+      "probe_id": "R30",
+      "finding_id": "M1-P4-014",
+      "test_node_id": "tests/test_phase4_2b1_output_schema.py::test_r25_to_r32_recursive_output_schema_and_adjacent",
+      "environment": "host_venv + clean_venv (+ container where applicable)",
+      "result": "PASS"
+    },
+    {
+      "probe_id": "R31",
+      "finding_id": "M1-P4-014",
+      "test_node_id": "tests/test_phase4_2b1_output_schema.py::test_r25_to_r32_recursive_output_schema_and_adjacent",
+      "environment": "host_venv + clean_venv (+ container where applicable)",
+      "result": "PASS"
+    },
+    {
+      "probe_id": "R32",
+      "finding_id": "M1-P4-014",
+      "test_node_id": "tests/test_phase4_2b1_output_schema.py::test_r25_to_r32_recursive_output_schema_and_adjacent",
+      "environment": "host_venv + clean_venv (+ container where applicable)",
+      "result": "PASS"
+    },
+    {
+      "probe_id": "R33",
+      "finding_id": "M1-P4-015",
+      "test_node_id": "tests/test_phase4_2b1_bounded_execution.py::test_r33_to_r40_bounded_subprocess_and_cleanup",
+      "environment": "host_venv + clean_venv (+ container where applicable)",
+      "result": "PASS"
+    },
+    {
+      "probe_id": "R34",
+      "finding_id": "M1-P4-015",
+      "test_node_id": "tests/test_phase4_2b1_bounded_execution.py::test_r33_to_r40_bounded_subprocess_and_cleanup",
+      "environment": "host_venv + clean_venv (+ container where applicable)",
+      "result": "PASS"
+    },
+    {
+      "probe_id": "R35",
+      "finding_id": "M1-P4-015",
+      "test_node_id": "tests/test_phase4_2b1_bounded_execution.py::test_r33_to_r40_bounded_subprocess_and_cleanup",
+      "environment": "host_venv + clean_venv (+ container where applicable)",
+      "result": "PASS"
+    },
+    {
+      "probe_id": "R36",
+      "finding_id": "M1-P4-015",
+      "test_node_id": "tests/test_phase4_2b1_bounded_execution.py::test_r33_to_r40_bounded_subprocess_and_cleanup",
+      "environment": "host_venv + clean_venv (+ container where applicable)",
+      "result": "PASS"
+    },
+    {
+      "probe_id": "R37",
+      "finding_id": "M1-P4-015",
+      "test_node_id": "tests/test_phase4_2b1_bounded_execution.py::test_r33_to_r40_bounded_subprocess_and_cleanup",
+      "environment": "host_venv + clean_venv (+ container where applicable)",
+      "result": "PASS"
+    },
+    {
+      "probe_id": "R38",
+      "finding_id": "M1-P4-015",
+      "test_node_id": "tests/test_phase4_2b1_bounded_execution.py::test_r33_to_r40_bounded_subprocess_and_cleanup",
+      "environment": "host_venv + clean_venv (+ container where applicable)",
+      "result": "PASS"
+    },
+    {
+      "probe_id": "R39",
+      "finding_id": "M1-P4-015",
+      "test_node_id": "tests/test_phase4_2b1_bounded_execution.py::test_r33_to_r40_bounded_subprocess_and_cleanup",
+      "environment": "host_venv + clean_venv (+ container where applicable)",
+      "result": "PASS"
+    },
+    {
+      "probe_id": "R40",
+      "finding_id": "M1-P4-015",
+      "test_node_id": "tests/test_phase4_2b1_bounded_execution.py::test_r33_to_r40_bounded_subprocess_and_cleanup",
+      "environment": "host_venv + clean_venv (+ container where applicable)",
+      "result": "PASS"
+    },
+    {
+      "probe_id": "R41",
+      "finding_id": "M1-P4-016",
+      "test_node_id": "tests/test_phase4_2b1_runtime_policy.py::test_r41_to_r48_complete_runtime_policy_enforcement",
+      "environment": "host_venv + clean_venv (+ container where applicable)",
+      "result": "PASS"
+    },
+    {
+      "probe_id": "R42",
+      "finding_id": "M1-P4-016",
+      "test_node_id": "tests/test_phase4_2b1_runtime_policy.py::test_r41_to_r48_complete_runtime_policy_enforcement",
+      "environment": "host_venv + clean_venv (+ container where applicable)",
+      "result": "PASS"
+    },
+    {
+      "probe_id": "R43",
+      "finding_id": "M1-P4-016",
+      "test_node_id": "tests/test_phase4_2b1_runtime_policy.py::test_r41_to_r48_complete_runtime_policy_enforcement",
+      "environment": "host_venv + clean_venv (+ container where applicable)",
+      "result": "PASS"
+    },
+    {
+      "probe_id": "R44",
+      "finding_id": "M1-P4-016",
+      "test_node_id": "tests/test_phase4_2b1_runtime_policy.py::test_r41_to_r48_complete_runtime_policy_enforcement",
+      "environment": "host_venv + clean_venv (+ container where applicable)",
+      "result": "PASS"
+    },
+    {
+      "probe_id": "R45",
+      "finding_id": "M1-P4-016",
+      "test_node_id": "tests/test_phase4_2b1_runtime_policy.py::test_r41_to_r48_complete_runtime_policy_enforcement",
+      "environment": "host_venv + clean_venv (+ container where applicable)",
+      "result": "PASS"
+    },
+    {
+      "probe_id": "R46",
+      "finding_id": "M1-P4-016",
+      "test_node_id": "tests/test_phase4_2b1_runtime_policy.py::test_r41_to_r48_complete_runtime_policy_enforcement",
+      "environment": "host_venv + clean_venv (+ container where applicable)",
+      "result": "PASS"
+    },
+    {
+      "probe_id": "R47",
+      "finding_id": "M1-P4-016",
+      "test_node_id": "tests/test_phase4_2b1_runtime_policy.py::test_r41_to_r48_complete_runtime_policy_enforcement",
+      "environment": "host_venv + clean_venv (+ container where applicable)",
+      "result": "PASS"
+    },
+    {
+      "probe_id": "R48",
+      "finding_id": "M1-P4-016",
+      "test_node_id": "tests/test_phase4_2b1_runtime_policy.py::test_r41_to_r48_complete_runtime_policy_enforcement",
+      "environment": "host_venv + clean_venv (+ container where applicable)",
+      "result": "PASS"
+    },
+    {
+      "probe_id": "R49",
+      "finding_id": "M1-P4-017",
+      "test_node_id": "tests/test_phase4_2b1_effective_isolation.py::test_r49_to_r56_local_effective_isolation_source_and_parsers",
+      "environment": "host_venv + clean_venv (+ container where applicable)",
+      "result": "PASS"
+    },
+    {
+      "probe_id": "R50",
+      "finding_id": "M1-P4-017",
+      "test_node_id": "tests/test_phase4_2b1_effective_isolation.py::test_r49_to_r56_local_effective_isolation_source_and_parsers",
+      "environment": "host_venv + clean_venv (+ container where applicable)",
+      "result": "PASS"
+    },
+    {
+      "probe_id": "R51",
+      "finding_id": "M1-P4-017",
+      "test_node_id": "tests/test_phase4_2b1_effective_isolation.py::test_r49_to_r56_local_effective_isolation_source_and_parsers",
+      "environment": "host_venv + clean_venv (+ container where applicable)",
+      "result": "PASS"
+    },
+    {
+      "probe_id": "R52",
+      "finding_id": "M1-P4-017",
+      "test_node_id": "tests/test_phase4_2b1_effective_isolation.py::test_r49_to_r56_local_effective_isolation_source_and_parsers",
+      "environment": "host_venv + clean_venv (+ container where applicable)",
+      "result": "PASS"
+    },
+    {
+      "probe_id": "R53",
+      "finding_id": "M1-P4-017",
+      "test_node_id": "tests/test_phase4_2b1_effective_isolation.py::test_r49_to_r56_local_effective_isolation_source_and_parsers",
+      "environment": "host_venv + clean_venv (+ container where applicable)",
+      "result": "PASS"
+    },
+    {
+      "probe_id": "R54",
+      "finding_id": "M1-P4-017",
+      "test_node_id": "tests/test_phase4_2b1_effective_isolation.py::test_r49_to_r56_local_effective_isolation_source_and_parsers",
+      "environment": "host_venv + clean_venv (+ container where applicable)",
+      "result": "PASS"
+    },
+    {
+      "probe_id": "R55",
+      "finding_id": "M1-P4-017",
+      "test_node_id": "tests/test_phase4_2b1_effective_isolation.py::test_r49_to_r56_local_effective_isolation_source_and_parsers",
+      "environment": "host_venv + clean_venv (+ container where applicable)",
+      "result": "PASS"
+    },
+    {
+      "probe_id": "R56",
+      "finding_id": "M1-P4-017",
+      "test_node_id": "tests/test_phase4_2b1_effective_isolation.py::test_r49_to_r56_local_effective_isolation_source_and_parsers",
+      "environment": "host_venv + clean_venv (+ container where applicable)",
+      "result": "PASS"
+    },
+    {
+      "probe_id": "R57",
+      "finding_id": "M1-P4-018",
+      "test_node_id": "tests/test_phase4_2b1_host_path_aliases.py::test_r57_to_r64_host_path_aliases_and_revalidation",
+      "environment": "host_venv + clean_venv (+ container where applicable)",
+      "result": "PASS"
+    },
+    {
+      "probe_id": "R58",
+      "finding_id": "M1-P4-018",
+      "test_node_id": "tests/test_phase4_2b1_host_path_aliases.py::test_r57_to_r64_host_path_aliases_and_revalidation",
+      "environment": "host_venv + clean_venv (+ container where applicable)",
+      "result": "PASS"
+    },
+    {
+      "probe_id": "R59",
+      "finding_id": "M1-P4-018",
+      "test_node_id": "tests/test_phase4_2b1_host_path_aliases.py::test_r57_to_r64_host_path_aliases_and_revalidation",
+      "environment": "host_venv + clean_venv (+ container where applicable)",
+      "result": "PASS"
+    },
+    {
+      "probe_id": "R60",
+      "finding_id": "M1-P4-018",
+      "test_node_id": "tests/test_phase4_2b1_host_path_aliases.py::test_r57_to_r64_host_path_aliases_and_revalidation",
+      "environment": "host_venv + clean_venv (+ container where applicable)",
+      "result": "PASS"
+    },
+    {
+      "probe_id": "R61",
+      "finding_id": "M1-P4-018",
+      "test_node_id": "tests/test_phase4_2b1_host_path_aliases.py::test_r57_to_r64_host_path_aliases_and_revalidation",
+      "environment": "host_venv + clean_venv (+ container where applicable)",
+      "result": "PASS"
+    },
+    {
+      "probe_id": "R62",
+      "finding_id": "M1-P4-018",
+      "test_node_id": "tests/test_phase4_2b1_host_path_aliases.py::test_r57_to_r64_host_path_aliases_and_revalidation",
+      "environment": "host_venv + clean_venv (+ container where applicable)",
+      "result": "PASS"
+    },
+    {
+      "probe_id": "R63",
+      "finding_id": "M1-P4-018",
+      "test_node_id": "tests/test_phase4_2b1_host_path_aliases.py::test_r57_to_r64_host_path_aliases_and_revalidation",
+      "environment": "host_venv + clean_venv (+ container where applicable)",
+      "result": "PASS"
+    },
+    {
+      "probe_id": "R64",
+      "finding_id": "M1-P4-018",
+      "test_node_id": "tests/test_phase4_2b1_host_path_aliases.py::test_r57_to_r64_host_path_aliases_and_revalidation",
+      "environment": "host_venv + clean_venv (+ container where applicable)",
+      "result": "PASS"
+    }
+  ]
+}

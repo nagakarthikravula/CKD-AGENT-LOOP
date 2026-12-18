@@ -1,0 +1,13 @@
+{
+  "passed": true,
+  "uid": 10001,
+  "gid": 10001,
+  "cap_eff": "0000000000000000",
+  "no_new_privs": "1",
+  "seccomp": "2",
+  "root_write_denied": true,
+  "input_write_denied": true,
+  "tmp_writable": true,
+  "network_isolated": true,
+  "docker_socket_absent": true
+}

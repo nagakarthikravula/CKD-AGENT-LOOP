@@ -1,0 +1,8 @@
+{
+  "external_probes_removed": true,
+  "network_isolated_local": true,
+  "local_net_interfaces": [
+    "lo"
+  ],
+  "non_loopback_interfaces_absent": true
+}

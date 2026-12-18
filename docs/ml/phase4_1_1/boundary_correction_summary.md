@@ -1,0 +1,8 @@
+# Phase 4.1.1 Boundary Correction Summary (`M1-A08-ADD-01`)
+
+- **Assignment**: Focused final boundary correction supplementing `M1-A08` following independent review of `M1_Phase4_Review_V2.zip`.
+- **Confirmed V2 Residual Defects Remediated**:
+  - `M1-P4-008` (parent `M1-P4-004`): Removed the executable `os.open()` branch from `ml/data_access.py`; `OSIsolationStatus.__post_init__`, `_read_regular_file_snapshot_checked()`, `resolve_and_verify_source_snapshot()`, `issue_authorized_v2_access_context()`, `parse_verified_csv_snapshot()`, and `load_development_data()` fail closed unconditionally prior to any filesystem read.
+  - `M1-P4-009` (parent `M1-P4-005`): Unconditionally blocked actual V2 provenance assertion (`AUTHORIZED_V2_DEVELOPMENT`, `ACTUAL_V2_DEVELOPMENT`, `VERIFIED`, `ESTABLISHED`, `production_lineage_eligible=True`) across `DatasetValidationReport`, `DatasetContext`, `create_validated_dataset_context()`, and `validate_parsed_dataset()` throughout Phase 4.1.1 — even when supplied with `EXPECTED_RAW_TRAIN_SHA256` and exact `21,000`/`7,000` release counts.
+  - `M1-P4-010` (parent `M1-P4-007`): Eliminated unguarded `float(v)` / `int(...)` coercions across `ml/data_context.py`, `ml/data_validator.py`, and `ml/dataset_fingerprint.py` by routing all scalar integer/float checks through shared `validate_strict_int64_scalar()` and `validate_strict_float64_scalar()`.
+- **Parent Finding Closure**: With child defects `M1-P4-008`..`010` corrected, `M1-P4-002`, `M1-P4-003`, `M1-P4-004`, `M1-P4-005`, `M1-P4-006`, and `M1-P4-007` are verified within Phase 4.1.1 synthetic/software scope, while `M1-P4-001` remains `OPEN` for separately authorized Phase 4.2.

@@ -1,0 +1,75 @@
+{
+  "Id": "83413ce281aa482f7b4761e84497943d2611b112f931700b4f7f698a5b716bab",
+  "Image": "sha256:ea1de01dc53db6c8097ed85da1579229096713bd4e8a197689714491f944f817",
+  "Config": {
+    "User": "10001:10001",
+    "WorkingDir": "/app",
+    "Entrypoint": [
+      "python",
+      "/app/scripts/verify_development_runtime.py"
+    ],
+    "Cmd": null
+  },
+  "HostConfig": {
+    "NetworkMode": "none",
+    "ReadonlyRootfs": true,
+    "Privileged": false,
+    "CapDrop": [
+      "ALL"
+    ],
+    "CapAdd": null,
+    "SecurityOpt": [
+      "no-new-privileges:true"
+    ],
+    "PidMode": "",
+    "IpcMode": "private",
+    "Devices": [],
+    "DeviceRequests": null,
+    "LogConfig": {
+      "Type": "local",
+      "Config": {}
+    },
+    "PidsLimit": 128,
+    "Memory": 2147483648,
+    "NanoCpus": 2000000000,
+    "RestartPolicy": {
+      "Name": "no",
+      "MaximumRetryCount": 0
+    },
+    "Tmpfs": {
+      "/tmp": "rw,noexec,nosuid,nodev,size=256m"
+    }
+  },
+  "Mounts": [
+    {
+      "Type": "bind",
+      "Destination": "/workspace/input/synthetic_train.csv",
+      "RW": false,
+      "Propagation": "rprivate"
+    },
+    {
+      "Type": "bind",
+      "Destination": "/workspace/configs/ml/development.yaml",
+      "RW": false,
+      "Propagation": "rprivate"
+    },
+    {
+      "Type": "bind",
+      "Destination": "/workspace/data/schema/feature_dictionary.csv",
+      "RW": false,
+      "Propagation": "rprivate"
+    },
+    {
+      "Type": "bind",
+      "Destination": "/workspace/data/schema/feature_schema.json",
+      "RW": false,
+      "Propagation": "rprivate"
+    },
+    {
+      "Type": "bind",
+      "Destination": "/workspace/data/schema/target_schema.json",
+      "RW": false,
+      "Propagation": "rprivate"
+    }
+  ]
+}

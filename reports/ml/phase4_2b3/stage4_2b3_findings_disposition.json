@@ -1,0 +1,45 @@
+{
+  "M1-P4-001": {
+    "disposition": "OPEN",
+    "note": "Environmental OS isolation baseline pending Stage C acceptance and Stage D execution."
+  },
+  "M1-P4-024": {
+    "severity": "MEDIUM",
+    "original_concern": "Hash-then-reopen TOCTOU gap in load_and_verify_approved_execution_record on authority documents.",
+    "original_source_reference": "ml/runtime_boundary.py::load_and_verify_approved_execution_record (V3)",
+    "reproduction_disposition": "CONFIRMED",
+    "actual_original_observation": "Swapped canonical fingerprint ffff...ffff after compute_file_sha256_bounded was accepted by V3.",
+    "root_cause": "Separate compute_file_sha256_bounded() followed by Path.read_text() reopened the file.",
+    "corrected_source_reference": "ml/runtime_boundary.py::read_verified_file_snapshot_bounded & load_and_verify_approved_execution_record",
+    "corrected_observation": "Single bounded fd snapshot computes SHA-256 over retained bytes, compares digest before parsing, parses ONLY verified bytes via strict JSON decoder.",
+    "test_evidence": "T01..T07 PASS in tests/test_phase4_2b3_remediation.py",
+    "remaining_limitation": "Same-host single-OS operator files remain host-filesystem objects rather than hardware-backed signing.",
+    "coding_agent_recommendation": "CORRECTED_PENDING_INDEPENDENT_REVIEW"
+  },
+  "M1-P4-025": {
+    "severity": "MEDIUM",
+    "original_concern": "PASS collector outputs only checked aggregate row/patient/class counts when provided, without binding canonical fingerprint or raw SHA-256.",
+    "original_source_reference": "ml/runtime_boundary.py::parse_and_validate_collector_output & scripts/launch_development_verification.py (V3)",
+    "reproduction_disposition": "CONFIRMED",
+    "actual_original_observation": "Supplied fingerprint '2'*64 and raw_sha256 '1'*64 with matching (9,3,4,5) counts accepted as PASS.",
+    "root_cause": "Expected fingerprint/raw_sha256/protocol parameters were absent from parse_and_validate_collector_output and unpassed by launcher.",
+    "corrected_source_reference": "ml/runtime_boundary.py::parse_and_validate_collector_output & scripts/launch_development_verification.py::run_restricted_synthetic_verification",
+    "corrected_observation": "PASS requires explicit expected_aggregates (incl. feature_count), expected_canonical_fingerprint, expected_raw_sha256, and expected_fingerprint_protocol sourced from verified ApprovedSyntheticSourceInventory.",
+    "test_evidence": "T08..T16 PASS in tests/test_phase4_2b3_remediation.py, tests/test_phase4_2b3_launcher_remediation.py, and live stage4_2b3 run",
+    "remaining_limitation": "Synthetic-only execution until Stage D authorizes actual V2 source inventory.",
+    "coding_agent_recommendation": "CORRECTED_PENDING_INDEPENDENT_REVIEW"
+  },
+  "M1-P4-026": {
+    "severity": "MEDIUM",
+    "original_concern": "Overstated R01-R64 probe coverage assertions (R50 uninvoked, R54/R55 untested, R56 count-only, generic descriptions).",
+    "original_source_reference": "tests/test_phase4_2b1_effective_isolation.py & reports/ml/phase4_2b2/r01_r64_actual_coverage_audit.json (V3)",
+    "reproduction_disposition": "CONFIRMED",
+    "actual_original_observation": "Inspected V3 test_phase4_2b1_effective_isolation.py and audit JSON confirming generic assertions and missing invocations.",
+    "root_cause": "Audit script summarized probe families generically and test_r49_to_r56 omitted direct helper invocations for R50/R54/R55 and per-path checks for R56.",
+    "corrected_source_reference": "tests/test_phase4_2b1_effective_isolation.py, scripts/verify_development_runtime.py, reports/ml/phase4_2b3/r01_r64_assertion_coverage_audit.{json,csv}",
+    "corrected_observation": "All 64 R01-R64 probes traced to exact assertions/live container checks (62 FULLY_COVERED, 2 honestly PARTIALLY_COVERED for R52 nosuid & R53 nodev).",
+    "test_evidence": "tests/test_phase4_2b1_effective_isolation.py PASS in host, clean venv, and restricted container (94 passed) plus live stage4_2b3 container run.",
+    "remaining_limitation": "R52 (nosuid) and R53 (nodev) remain verified by live kernel mountinfo and non-root/no-new-privileges flags without creating unsafe setuid/mknod artifacts.",
+    "coding_agent_recommendation": "CORRECTED_PENDING_INDEPENDENT_REVIEW"
+  }
+}

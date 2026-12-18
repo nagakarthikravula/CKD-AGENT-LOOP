@@ -1,0 +1,5 @@
+{
+  "pre_open_lstat_nlink_checked": true,
+  "pre_read_fstat_ino_checked": true,
+  "hardlink_bytes_read": 0
+}

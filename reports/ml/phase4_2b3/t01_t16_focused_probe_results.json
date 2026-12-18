@@ -1,0 +1,117 @@
+{
+  "total": 16,
+  "probes": [
+    {
+      "probe_id": "T01",
+      "required_behavior": "Original V3 inventory substitution reproduction",
+      "evidence_source": "original_v3_findings_reproduction.json (_disposable_v3_extract)",
+      "result": "REPRODUCED_CONFIRMED",
+      "details": "V3 accepted swapped ffff...ffff canonical fingerprint and payload_count=99999 after hash check."
+    },
+    {
+      "probe_id": "T02",
+      "required_behavior": "Corrected inventory parses only verified bytes",
+      "evidence_source": "tests/test_phase4_2b3_remediation.py::test_t02_to_t07_authority_snapshot_consistency",
+      "result": "PASS",
+      "details": "Replacement after snapshot verification leaves parsed inventory matching verified bytes; single os.open, zero builtins.open."
+    },
+    {
+      "probe_id": "T03",
+      "required_behavior": "Corrected build manifest parses only verified bytes",
+      "evidence_source": "tests/test_phase4_2b3_remediation.py::test_t02_to_t07_authority_snapshot_consistency",
+      "result": "PASS",
+      "details": "Replacement of approved_build_context_manifest.json after snapshot read cannot inject prohibited_datasets_included=True; single os.open."
+    },
+    {
+      "probe_id": "T04",
+      "required_behavior": "Incorrect authority checksum rejected before parsing",
+      "evidence_source": "tests/test_phase4_2b3_remediation.py::test_t02_to_t07_authority_snapshot_consistency",
+      "result": "PASS",
+      "details": "Corrupted unparseable bytes with mismatched SHA-256 raise DATA_ACCESS_DENIED on hash comparison before JSON decoding."
+    },
+    {
+      "probe_id": "T05",
+      "required_behavior": "Oversized authority snapshot rejected",
+      "evidence_source": "tests/test_phase4_2b3_remediation.py::test_t02_to_t07_authority_snapshot_consistency",
+      "result": "PASS",
+      "details": "Authority document exceeding MAX_AUTHORITY_DOC_BYTES (1048576) fails with DATA_SOURCE_TOO_LARGE."
+    },
+    {
+      "probe_id": "T06",
+      "required_behavior": "Malformed or duplicate-key authority JSON rejected",
+      "evidence_source": "tests/test_phase4_2b3_remediation.py::test_t02_to_t07_authority_snapshot_consistency",
+      "result": "PASS",
+      "details": "Duplicate keys, non-finite NaN constant, and hardlinked authority file rejected strictly."
+    },
+    {
+      "probe_id": "T07",
+      "required_behavior": "Valid approved authority snapshot accepted",
+      "evidence_source": "tests/test_phase4_2b3_remediation.py::test_t02_to_t07_authority_snapshot_consistency",
+      "result": "PASS",
+      "details": "Stage 4.2.B.3 authority bundle loads and validates all schemas from verified bytes."
+    },
+    {
+      "probe_id": "T08",
+      "required_behavior": "Incorrect canonical fingerprint rejected",
+      "evidence_source": "tests/test_phase4_2b3_remediation.py::test_t08_to_t14_collector_result_identity_binding",
+      "result": "PASS",
+      "details": "synthetic_canonical_fingerprint='2'*64 raises DATA_SOURCE_IDENTITY_MISMATCH."
+    },
+    {
+      "probe_id": "T09",
+      "required_behavior": "Incorrect raw source SHA-256 rejected",
+      "evidence_source": "tests/test_phase4_2b3_remediation.py::test_t08_to_t14_collector_result_identity_binding",
+      "result": "PASS",
+      "details": "permitted_canary.raw_sha256='1'*64 raises DATA_SOURCE_IDENTITY_MISMATCH."
+    },
+    {
+      "probe_id": "T10",
+      "required_behavior": "Both incorrect identities rejected",
+      "evidence_source": "tests/test_phase4_2b3_remediation.py::test_t08_to_t14_collector_result_identity_binding",
+      "result": "PASS",
+      "details": "Combined swapped canonical fingerprint and raw_sha256 raises DATA_SOURCE_IDENTITY_MISMATCH."
+    },
+    {
+      "probe_id": "T11",
+      "required_behavior": "Missing expected canonical fingerprint rejected",
+      "evidence_source": "tests/test_phase4_2b3_remediation.py::test_t08_to_t14_collector_result_identity_binding",
+      "result": "PASS",
+      "details": "Omitting expected_canonical_fingerprint for PASS validation fails closed with DATA_CONTEXT_INVALID."
+    },
+    {
+      "probe_id": "T12",
+      "required_behavior": "Missing expected raw SHA-256 rejected",
+      "evidence_source": "tests/test_phase4_2b3_remediation.py::test_t08_to_t14_collector_result_identity_binding",
+      "result": "PASS",
+      "details": "Omitting expected_raw_sha256 for PASS validation fails closed with DATA_CONTEXT_INVALID."
+    },
+    {
+      "probe_id": "T13",
+      "required_behavior": "Matching counts cannot override identity mismatch",
+      "evidence_source": "tests/test_phase4_2b3_remediation.py::test_t08_to_t14_collector_result_identity_binding",
+      "result": "PASS",
+      "details": "Matching (9,3,4,5,37) does not prevent rejection on mismatched fingerprint or raw SHA-256."
+    },
+    {
+      "probe_id": "T14",
+      "required_behavior": "Exact approved identities and aggregates accepted",
+      "evidence_source": "tests/test_phase4_2b3_remediation.py::test_t08_to_t14_collector_result_identity_binding",
+      "result": "PASS",
+      "details": "Exact match on counts, protocol, canonical fingerprint, and raw_sha256 returns validated PASS."
+    },
+    {
+      "probe_id": "T15",
+      "required_behavior": "Launcher passes expected identities from verified trusted inventory",
+      "evidence_source": "tests/test_phase4_2b3_launcher_remediation.py::test_t15_launcher_passes_verified_identities_and_rejects_mismatch",
+      "result": "PASS",
+      "details": "run_restricted_synthetic_verification forwards verified inventory identities and fails closed when container stdout alters fingerprint or raw_sha256."
+    },
+    {
+      "probe_id": "T16",
+      "required_behavior": "Genuine restricted synthetic execution returns and verifies exact approved identities",
+      "evidence_source": "scripts/launch_development_verification.py (live stage4_2b3 container)",
+      "result": "PASS",
+      "details": "Live container cid=7e620263c568 exited 0, PASS verified, cleanup REMOVED_VERIFIED."
+    }
+  ]
+}

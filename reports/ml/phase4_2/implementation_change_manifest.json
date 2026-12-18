@@ -1,0 +1,15 @@
+{
+  "added_source_files": [
+    "runtime/development/Dockerfile",
+    "runtime/development/runtime_policy.json",
+    "runtime/development/build_context_allowlist.json",
+    "runtime/development/README.md",
+    "ml/runtime_boundary.py",
+    "scripts/prepare_development_build_context.py",
+    "scripts/verify_development_runtime.py",
+    "scripts/launch_development_verification.py",
+    "requirements-container-lock.txt",
+    "requirements-container-dev-lock.txt"
+  ],
+  "modified_protected_files": []
+}

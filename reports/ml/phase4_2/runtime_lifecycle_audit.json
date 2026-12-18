@@ -1,0 +1,6 @@
+{
+  "image_preserved": "ckd-m1-dev-runtime:stage4_2b",
+  "verification_containers_cleaned_up": true,
+  "docker_system_prune_executed": false,
+  "wsl_reconfigured": false
+}

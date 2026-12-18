@@ -1,0 +1,8 @@
+{
+  "max_stdout_bytes": 65536,
+  "stderr_rejected": true,
+  "duplicate_json_keys_rejected": true,
+  "nonfinite_rejected": true,
+  "prohibited_nested_keys_rejected": true,
+  "covert_channel_disclosure_documented": true
+}

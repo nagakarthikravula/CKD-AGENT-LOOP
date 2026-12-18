@@ -1,0 +1,48 @@
+{
+  "schema_version": "2.0.0",
+  "run_id": "synthetic-example-run-001",
+  "experiment_id": "exp-synthetic-logreg-0001",
+  "artifact_id": "art-synthetic-logreg-0001",
+  "verdict": "PASS",
+  "eligible_for_champion_selection": true,
+  "failed_gates": [],
+  "warnings": [
+    "SYNTHETIC_EXAMPLE_PAYLOAD: Verdict and independently verified metrics are artificial examples only."
+  ],
+  "independently_verified_metrics": {
+    "evaluation_scope": "official_validation_holdout",
+    "evaluation_protocol_version": "v2-sgkf5-dev-1.0",
+    "fold_index": null,
+    "sample_count": 4500,
+    "positive_count": 1081,
+    "negative_count": 3419,
+    "decision_threshold": 0.5,
+    "auroc": 0.74,
+    "average_precision": 0.50,
+    "accuracy": 0.71,
+    "precision": 0.428389,
+    "recall": 0.619796,
+    "f1": 0.506616,
+    "specificity": 0.738520,
+    "brier_score": 0.195,
+    "confusion_matrix": {
+      "tn": 2525,
+      "fp": 894,
+      "fn": 411,
+      "tp": 670
+    },
+    "calibration_summary": {
+      "method": "none",
+      "num_bins": 10,
+      "expected_calibration_error": 0.085,
+      "maximum_calibration_error": 0.15,
+      "calibration_slope": 0.90,
+      "calibration_intercept": -0.06
+    },
+    "undefined_metric_reasons": {}
+  },
+  "feedback_codes": [
+    "ALL_PROPOSED_GATES_PASSED"
+  ],
+  "feedback_message": "SYNTHETIC EXAMPLE PAYLOAD: Candidate artifact integrity, provenance, and development evaluation protocol checks passed."
+}

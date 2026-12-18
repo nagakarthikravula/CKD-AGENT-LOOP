@@ -1,0 +1,13 @@
+{
+  "helper": "ml.runtime_boundary.read_verified_file_snapshot_bounded",
+  "max_authority_doc_bytes": 1048576,
+  "verified_guarantees": [
+    "Pre-open os.lstat symlink/reparse/hardlink/size bounds check",
+    "Single os.open(O_RDONLY|O_BINARY|O_NOFOLLOW) per authority document",
+    "Pre-read and post-read os.fstat descriptor consistency checks",
+    "Single bounded read computing SHA-256 over exact retained bytes",
+    "Checksum compared BEFORE parsing verified bytes; ZERO reopen via builtins.open or Path.read_text",
+    "Strict UTF-8 + duplicate-key + non-finite JSON rejection"
+  ],
+  "status": "PASS"
+}

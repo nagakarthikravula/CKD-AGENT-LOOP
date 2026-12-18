@@ -1,0 +1,20 @@
+{
+  "runtime_lockfile": {
+    "path": "E:\\CKD_AGENT_LOOP\\requirements-container-lock.txt",
+    "size_bytes": 12175,
+    "sha256": "79e646e1a6b9ed4514cf1b1edb7336dcff513c326b51413c313324c6a7a3dc18"
+  },
+  "dev_lockfile": {
+    "path": "E:\\CKD_AGENT_LOOP\\requirements-container-dev-lock.txt",
+    "size_bytes": 12732,
+    "sha256": "57431f2dec27fa007f650199b43e09498846942d5b2ed29797b8124765f5b7ce"
+  },
+  "runtime_package_count": 76,
+  "dev_package_count": 80,
+  "container_installed_distributions": 83,
+  "base_image_preinstalled": [
+    "pip==24.0",
+    "setuptools==65.5.1",
+    "wheel==0.44.0"
+  ]
+}

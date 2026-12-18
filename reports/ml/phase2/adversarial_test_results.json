@@ -1,0 +1,111 @@
+{
+  "phase": "Phase 2.1",
+  "contract_module": "ml/contracts_proposal.py",
+  "overall_status": "PASS",
+  "scenarios": [
+    {
+      "id": "A1",
+      "category": "Model-specific hyperparameter validation",
+      "scenario": "LogisticRegression with penalty='elasticnet', solver='saga', missing l1_ratio (plus incompatible penalty=None with solver='liblinear')",
+      "before_phase2_1": "ACCEPTED",
+      "after_phase2_1": "REJECTED (ValidationError)",
+      "regression_test": "tests/test_phase2_contracts.py::test_adv_a1_logistic_elasticnet_requires_non_null_l1_ratio_and_valid_solver_combo",
+      "root_cause": "elasticnet validator only checked l1_ratio when the key was present and non-null, and allowed penalty=None with liblinear."
+    },
+    {
+      "id": "A2",
+      "category": "Model-specific hyperparameter validation",
+      "scenario": "RandomForest / XGBoost with n_jobs='bad' (plus bool, float, 0, -1, None, unbounded values)",
+      "before_phase2_1": "ACCEPTED",
+      "after_phase2_1": "REJECTED (ValidationError)",
+      "regression_test": "tests/test_phase2_contracts.py::test_adv_a2_invalid_n_jobs_rejected_for_tree_models",
+      "root_cause": "n_jobs was listed in allowed hyperparameter keys without type or range validation."
+    },
+    {
+      "id": "B1",
+      "category": "Strict identifier validation",
+      "scenario": "experiment_id='valid-id\\n' (and carriage return, tab, space, trailing period)",
+      "before_phase2_1": "ACCEPTED",
+      "after_phase2_1": "REJECTED (ValidationError)",
+      "regression_test": "tests/test_phase2_contracts.py::test_adv_b1_identifier_whitespace_newline_trailing_dot_rejected",
+      "root_cause": "ConfigDict(str_strip_whitespace=True) silently stripped trailing newlines before field validators, and re.match(...$) allows trailing newline."
+    },
+    {
+      "id": "B2",
+      "category": "Strict digest validation",
+      "scenario": "dataset_fingerprint=('a'*64)+'\\n' (and CR/LF, trailing space, leading tab)",
+      "before_phase2_1": "ACCEPTED",
+      "after_phase2_1": "REJECTED (ValidationError)",
+      "regression_test": "tests/test_phase2_contracts.py::test_adv_b2_sha256_whitespace_and_newline_rejected",
+      "root_cause": "ConfigDict(str_strip_whitespace=True) silently stripped whitespace before validation, and $ in _SHA256_PATTERN matched before trailing newline."
+    },
+    {
+      "id": "C",
+      "category": "Evaluation protocol compatibility",
+      "scenario": "ExperimentRequest / MetricsReport / ArtifactManifest / TrainingRuntimeContext with evaluation_protocol_version='unknown'",
+      "before_phase2_1": "ACCEPTED",
+      "after_phase2_1": "REJECTED (ValidationError)",
+      "regression_test": "tests/test_phase2_contracts.py::test_adv_c_evaluation_protocol_compatibility_enforced",
+      "root_cause": "evaluation_protocol_version only checked min/max string length without checking supported protocol version registry."
+    },
+    {
+      "id": "D1",
+      "category": "Artifact URI safety",
+      "scenario": "artifact_uri='mlflow-artifacts://etc/exp-synthetic-logreg-0001/pipeline.joblib'",
+      "before_phase2_1": "ACCEPTED",
+      "after_phase2_1": "REJECTED (ValidationError)",
+      "regression_test": "tests/test_phase2_contracts.py::test_adv_d1_d2_artifact_uri_authority_and_cross_run_binding_rejected",
+      "root_cause": "startswith('mlflow-artifacts:/') matched double-slash authority URI 'mlflow-artifacts://etc/...'."
+    },
+    {
+      "id": "D2",
+      "category": "Artifact run identity binding",
+      "scenario": "CandidateResult (run_id='synthetic-example-run-001') referencing artifact_uri='artifacts/wrong-run/exp-synthetic-logreg-0001/pipeline.joblib'",
+      "before_phase2_1": "ACCEPTED",
+      "after_phase2_1": "REJECTED (ValidationError)",
+      "regression_test": "tests/test_phase2_contracts.py::test_adv_d1_d2_artifact_uri_authority_and_cross_run_binding_rejected",
+      "root_cause": "ArtifactManifest lacked run_id and _validate_portable_artifact_uri only verified that experiment_id appeared in path parts."
+    },
+    {
+      "id": "E",
+      "category": "Metric mathematical consistency",
+      "scenario": "MetricsReport with TN=11672, FP=4023, FN=1857, TP=3448, N=21000 and accuracy=1.0 (plus fabricated precision/recall/f1/specificity and zero-denominator/single-class metrics)",
+      "before_phase2_1": "ACCEPTED",
+      "after_phase2_1": "REJECTED (ValidationError)",
+      "regression_test": "tests/test_phase2_contracts.py::test_adv_e_metric_mathematical_consistency_and_undefined_checks",
+      "root_cause": "MetricsReport checked confusion-matrix count sums and [0,1] ranges without checking derived rates against confusion matrix formulas or zero-denominator rules."
+    }
+  ],
+  "additional_hardening_checks": [
+    {
+      "id": "H-REQ-RES",
+      "name": "Request-to-result binding (exact equality vs requested subset + resolved defaults)",
+      "status": "PASS",
+      "test": "tests/test_phase2_contracts.py::test_hardening_request_to_result_binding"
+    },
+    {
+      "id": "H-CAND-JUDGE",
+      "name": "Candidate-to-Judge binding and DummyClassifier champion exclusion",
+      "status": "PASS",
+      "test": "tests/test_phase2_contracts.py::test_hardening_candidate_to_judge_binding_and_dummy_exclusion"
+    },
+    {
+      "id": "H-PROVENANCE",
+      "name": "ArtifactProvenance schema and ArtifactManifest provenance_uri/provenance_sha256 linkage",
+      "status": "PASS",
+      "test": "tests/test_phase2_contracts.py::test_31_json_serialization_and_deserialization_round_trip"
+    },
+    {
+      "id": "H-IMMUTABILITY",
+      "name": "Post-validation attribute immutability (frozen=True)",
+      "status": "PASS",
+      "test": "tests/test_phase2_contracts.py::test_hardening_frozen_contract_immutability"
+    },
+    {
+      "id": "H-MATRIX-COUNTS",
+      "name": "Decision matrix and team coordination blocking-count consistency (16 blocking / 20 total)",
+      "status": "PASS",
+      "test": "tests/test_phase2_contracts.py::test_coordination_decision_matrix_counts_consistent"
+    }
+  ]
+}

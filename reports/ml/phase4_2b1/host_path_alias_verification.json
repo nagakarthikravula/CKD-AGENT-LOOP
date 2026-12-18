@@ -1,0 +1,8 @@
+{
+  "pre_resolution_ancestor_check": true,
+  "post_resolution_check": true,
+  "hardlink_rejected": true,
+  "ads_rejected": true,
+  "unc_rejected": true,
+  "reparse_rejected": true
+}

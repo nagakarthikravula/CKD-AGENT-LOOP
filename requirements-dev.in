@@ -1,0 +1,5 @@
+# Member 1 ML Pipeline Development & Verification Direct Dependencies (Phase 3)
+# Includes runtime dependencies plus verification tooling.
+
+-r requirements.in
+pytest>=8.4.2,<9.0

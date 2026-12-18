@@ -1,0 +1,7 @@
+{
+  "tag": "ckd-m1-dev-runtime:stage4_2b",
+  "image_id": "sha256:437e508585c02a3dc080085b36794a5b408098786abc38651eb4791ed7ef2c68",
+  "created_utc": "2026-12-18T03:10:50.965778395Z",
+  "layers_count": 16,
+  "base_image_digest": "sha256:8fb099199b9f2d70342674bd9dbccd3ed03a258f26bbd1d556822c6dfc60c317"
+}

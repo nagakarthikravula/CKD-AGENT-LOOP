@@ -1,0 +1,15 @@
+{
+  "image_tag": "ckd-m1-dev-runtime:stage4_2b3",
+  "image_id": "sha256:8d808bf05a3538736a4bc338afb72347c648274e8cb99b81d8552cf9451d28a7",
+  "repo_digests": [
+    "ckd-m1-dev-runtime@sha256:8d808bf05a3538736a4bc338afb72347c648274e8cb99b81d8552cf9451d28a7"
+  ],
+  "base_image_digest": "python@sha256:8fb099199b9f2d70342674bd9dbccd3ed03a258f26bbd1d556822c6dfc60c317",
+  "os": "linux",
+  "architecture": "amd64",
+  "preserved_prior_images": [
+    "ckd-m1-dev-runtime:stage4_2b",
+    "ckd-m1-dev-runtime:stage4_2b1",
+    "ckd-m1-dev-runtime:stage4_2b2"
+  ]
+}

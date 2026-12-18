@@ -1,0 +1,22 @@
+{
+  "captured_at_utc": "2026-12-17T19:27:39.879321+00:00",
+  "overall_disposition": "BLOCKED_PENDING_INPUT",
+  "synthetic_implementation_readiness": "PASS",
+  "real_v2_verification_status": "NOT_EXECUTED_OS_ISOLATION_UNAVAILABLE",
+  "venv_suites": {
+    "phase1": "============================= 45 passed in 2.36s ==============================",
+    "phase2": "============================= 120 passed in 0.24s =============================",
+    "phase3_original": "================== 61 passed, 1 skipped, 2 warnings in 8.77s ==================",
+    "phase3_1_hardening": "============================= 38 passed in 4.76s ==============================",
+    "phase4": "============================= 32 passed in 6.57s ==============================",
+    "phase4_adversarial": "============================== 3 passed in 1.24s =============================="
+  },
+  "clean_venv_suites": {
+    "phase1": "============================= 45 passed in 2.10s ==============================",
+    "phase2": "============================= 120 passed in 0.23s =============================",
+    "phase3_original": "================= 61 passed, 1 skipped, 2 warnings in 10.17s ==================",
+    "phase3_1_hardening": "============================= 38 passed in 5.18s ==============================",
+    "phase4": "============================= 32 passed in 6.82s ==============================",
+    "phase4_adversarial": "============================== 3 passed in 1.27s =============================="
+  }
+}

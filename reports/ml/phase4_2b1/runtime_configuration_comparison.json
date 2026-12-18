@@ -1,0 +1,13 @@
+{
+  "status": "MATCH",
+  "inspect_summary": {
+    "verified": true,
+    "container_id": "83413ce281aa482f7b4761e84497943d2611b112f931700b4f7f698a5b716bab",
+    "image_id": "sha256:ea1de01dc53db6c8097ed85da1579229096713bd4e8a197689714491f944f817",
+    "user": "10001:10001",
+    "working_dir": "/app",
+    "network_mode": "none",
+    "readonly_rootfs": true,
+    "mount_count": 5
+  }
+}

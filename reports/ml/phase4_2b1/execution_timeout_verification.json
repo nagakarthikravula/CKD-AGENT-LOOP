@@ -1,0 +1,5 @@
+{
+  "workload_timeout_seconds": 120.0,
+  "inspect_timeout_seconds": 30.0,
+  "enforced": true
+}

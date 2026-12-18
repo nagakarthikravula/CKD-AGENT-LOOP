@@ -1,0 +1,5 @@
+{
+  "open_flags": "O_RDONLY | O_NOFOLLOW",
+  "toctou_revalidated": true,
+  "sha256_verified": true
+}

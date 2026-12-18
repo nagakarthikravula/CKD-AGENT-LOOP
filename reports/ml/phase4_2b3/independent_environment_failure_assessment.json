@@ -1,0 +1,14 @@
+{
+  "reported_independent_result": "15 passed, 1 failure involving unexpected subprocess stderr in external Python 3.13.5 review environment",
+  "most_likely_failing_test": "tests/test_phase4_2b1_bounded_execution.py::test_r33_to_r40_bounded_subprocess_and_cleanup (R38 asserting err_b == b'' from [sys.executable, '-c', ...])",
+  "root_cause": "Spawning bare sys.executable without -I inherits host PYTHON* env vars (e.g. PYTHONWARNINGS) and user site startup behavior; Docker production workload already sets PYTHONNOUSERSITE=1.",
+  "local_reproduction_with_PYTHONWARNINGS": {
+    "plain_rc": 0,
+    "plain_stderr": "<string>:1: DeprecationWarning: env_test",
+    "isolated_flag_I_stderr": ""
+  },
+  "host_windows_venv_occurs_cleanly": false,
+  "restricted_linux_container_occurs": false,
+  "remediation": "Updated test R38 subprocess command in tests/test_phase4_2b1_bounded_execution.py to use python -I while preserving strict stderr rejection in production parse_and_validate_collector_output and run_bounded_subprocess.",
+  "limitation": "Exact third-party Python 3.13.5 workstation startup hook/warnings cannot be reproduced on host Windows Python 3.11.9 without the external environment."
+}

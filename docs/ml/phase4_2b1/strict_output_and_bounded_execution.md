@@ -1,0 +1,4 @@
+# Strict Output Schema & Bounded Execution (`M1-P4-014`, `M1-P4-015`)
+
+- [`RestrictedRuntimeResultSchema`](file:///E:/CKD_AGENT_LOOP/ml/runtime_boundary.py) uses Pydantic v2 (`extra='forbid'`, `strict=True`) prohibiting unknown nested fields, bool-for-int substitutions, nonfinite floats, sentinel prefixes (`PAT-`, `LM-`), invalid arithmetic (`positive_count + negative_count != row_count`), and mismatched aggregate fixture counts.
+- [`run_bounded_subprocess`](file:///E:/CKD_AGENT_LOOP/scripts/launch_development_verification.py) drains stdout/stderr concurrently via daemon reader threads enforcing `65,536` B stdout / `8,192` B stderr during streaming, monotonic deadlines (`120s` workload, `30s` inspect/cleanup), zero-exit requirement, and verified single-container removal (`_cleanup_container_verified`).

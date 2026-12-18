@@ -1,0 +1,216 @@
+{
+  "phase": "Phase 2.1",
+  "team_approval_status": "PENDING",
+  "note": "No team-wide approval is claimed or fabricated for proposed decisions. Only Phase 1 V2 dataset invariants are marked APPROVED.",
+  "summary": {
+    "total_decisions": 20,
+    "approved_count": 1,
+    "proposed_count": 19,
+    "conflict_count": 0,
+    "blocked_count": 0,
+    "blocking_count": 16,
+    "non_blocking_count": 4
+  },
+  "decisions": [
+    {
+      "decision_id": "DEC-01",
+      "proposed_decision": "Canonical shared schemas live in shared/schemas.py, promoted from ml/contracts_proposal.py after team approval.",
+      "responsible_owner": "Joint (M1, M2, M3)",
+      "members_affected": ["Member 1", "Member 2", "Member 3"],
+      "existing_evidence": "Local proposal in ml/contracts_proposal.py (uncommitted); no shared/ exists on GitHub",
+      "approval_status": "PROPOSED",
+      "blocking": true,
+      "required_resolution": "M2 and M3 review and approve shared/schemas.py ownership and promotion PR."
+    },
+    {
+      "decision_id": "DEC-02",
+      "proposed_decision": "Contract schema version '2.0.0' with extra='forbid', allow_inf_nan=False, str_strip_whitespace=False, and frozen=True.",
+      "responsible_owner": "Member 1 (proposal)",
+      "members_affected": ["Member 1", "Member 2", "Member 3"],
+      "existing_evidence": "docs/ml/phase2/shared_contract_specification.md",
+      "approval_status": "PROPOSED",
+      "blocking": true,
+      "required_resolution": "M2 and M3 confirm schema versioning, immutability, and strict field rejection."
+    },
+    {
+      "decision_id": "DEC-03",
+      "proposed_decision": "ExperimentRequest structure with TrainingRuntimeContext separated for host paths, protocol registry, and max_allowed_n_jobs.",
+      "responsible_owner": "Member 1 & Member 2",
+      "members_affected": ["Member 1", "Member 2", "Member 3"],
+      "existing_evidence": "ml/contracts_proposal.py; origin/feature/2-agent-loop locks pydantic==2.14.4",
+      "approval_status": "PROPOSED",
+      "blocking": true,
+      "required_resolution": "M2 confirms ExperimentRequest covers Optuna trial dispatch fields and parallelism caps."
+    },
+    {
+      "decision_id": "DEC-04",
+      "proposed_decision": "CandidateResult structure enforcing SUCCESS artifact/metric completeness and FAILED StructuredError with zero fabricated metrics.",
+      "responsible_owner": "Member 1",
+      "members_affected": ["Member 1", "Member 2", "Member 3"],
+      "existing_evidence": "ml/contracts_proposal.py",
+      "approval_status": "PROPOSED",
+      "blocking": true,
+      "required_resolution": "M2 and M3 confirm required response fields, subset-vs-resolved hyperparameters, and error semantics."
+    },
+    {
+      "decision_id": "DEC-05",
+      "proposed_decision": "JudgeFeedback structure with PASS/FAIL/INCONCLUSIVE verdicts and eligible_for_champion_selection gate.",
+      "responsible_owner": "Member 3 (proposed by Member 1)",
+      "members_affected": ["Member 1", "Member 2", "Member 3"],
+      "existing_evidence": "ml/contracts_proposal.py; no Member 3 branch exists on GitHub yet",
+      "approval_status": "PROPOSED",
+      "blocking": true,
+      "required_resolution": "M3 owns and approves final JudgeFeedback schema, gate codes, and verdict semantics."
+    },
+    {
+      "decision_id": "DEC-06",
+      "proposed_decision": "Strict portable identifier pattern [A-Za-z0-9][A-Za-z0-9._-]{1,127} (no whitespace/newlines/trailing periods/OS reserved names) with unique experiment_id per attempt.",
+      "responsible_owner": "Member 1 & Member 2",
+      "members_affected": ["Member 1", "Member 2", "Member 3"],
+      "existing_evidence": "docs/ml/phase2/artifact_and_mlflow_protocol.md",
+      "approval_status": "PROPOSED",
+      "blocking": true,
+      "required_resolution": "M2 confirms ID generation guarantees uniqueness across Optuna trials and retry attempts."
+    },
+    {
+      "decision_id": "DEC-07",
+      "proposed_decision": "Dataset fingerprint computed deterministically as SHA-256 over the canonical 11-file handover SHA-256 inventory manifest.",
+      "responsible_owner": "Member 1",
+      "members_affected": ["Member 1", "Member 2", "Member 3"],
+      "existing_evidence": "reports/ml/phase1/dataset_inventory.json",
+      "approval_status": "PROPOSED",
+      "blocking": true,
+      "required_resolution": "M1, M2, and M3 agree on exact canonical dataset fingerprint formula."
+    },
+    {
+      "decision_id": "DEC-08",
+      "proposed_decision": "Development CV uses StratifiedGroupKFold(n_splits=5, shuffle=True, random_state=42) grouped by patient_id on train.csv.",
+      "responsible_owner": "Member 1",
+      "members_affected": ["Member 1", "Member 2", "Member 3"],
+      "existing_evidence": "Phase 1 confirmed 7,000 train patients x 3 landmarks {0, 6, 12}",
+      "approval_status": "PROPOSED",
+      "blocking": true,
+      "required_resolution": "M2 and M3 approve 5-fold grouped CV and seed 42; Phase 5 confirms fold feasibility."
+    },
+    {
+      "decision_id": "DEC-09",
+      "proposed_decision": "Primary candidate ranking metric is AUROC computed on pooled development_cv_oof predictions.",
+      "responsible_owner": "Member 1 & Member 2",
+      "members_affected": ["Member 1", "Member 2", "Member 3"],
+      "existing_evidence": "data/README.md, docs/ml/phase2/metric_definitions.md",
+      "approval_status": "PROPOSED",
+      "blocking": true,
+      "required_resolution": "M2 confirms Optuna objective; M3 confirms ranking vs acceptance gate rules."
+    },
+    {
+      "decision_id": "DEC-10",
+      "proposed_decision": "Use sklearn.metrics.average_precision_score ('average_precision') rather than trapezoidal auc(recall, precision) for PR summary.",
+      "responsible_owner": "Member 1 & Member 3",
+      "members_affected": ["Member 1", "Member 2", "Member 3"],
+      "existing_evidence": "data/README.md cites AUPRC; MetricsReport uses average_precision",
+      "approval_status": "PROPOSED",
+      "blocking": true,
+      "required_resolution": "M1, M2, and M3 confirm exact PR-AUC calculation and field name."
+    },
+    {
+      "decision_id": "DEC-11",
+      "proposed_decision": "Repeated hyperparameter optimization uses training CV OOF only; validation.csv scoring is gated via allow_validation_holdout_scoring.",
+      "responsible_owner": "Joint (M1, M2, M3)",
+      "members_affected": ["Member 1", "Member 2", "Member 3"],
+      "existing_evidence": "data/README.md; docs/ml/phase2/dataset_and_evaluation_protocol.md",
+      "approval_status": "PROPOSED",
+      "blocking": true,
+      "required_resolution": "M2 and M3 agree on validation.csv access frequency and gate policy."
+    },
+    {
+      "decision_id": "DEC-12",
+      "proposed_decision": "Default decision threshold is 0.5 for thresholded metrics.",
+      "responsible_owner": "Member 1",
+      "members_affected": ["Member 1", "Member 2", "Member 3"],
+      "existing_evidence": "docs/ml/phase2/metric_definitions.md",
+      "approval_status": "PROPOSED",
+      "blocking": false,
+      "required_resolution": "Confirm 0.5 default and whether Agent may tune thresholds on dev CV only."
+    },
+    {
+      "decision_id": "DEC-13",
+      "proposed_decision": "Probability calibration (none, sigmoid, isotonic) fitted strictly inside outer training folds; ECE/MCE computed with 10 bins.",
+      "responsible_owner": "Member 1",
+      "members_affected": ["Member 1", "Member 2", "Member 3"],
+      "existing_evidence": "docs/ml/phase2/metric_definitions.md",
+      "approval_status": "PROPOSED",
+      "blocking": false,
+      "required_resolution": "Confirm internal grouped calibration CV fold count and bin count."
+    },
+    {
+      "decision_id": "DEC-14",
+      "proposed_decision": "Enforce canonical local artifact URI artifacts/<run_id>/<experiment_id>/pipeline.joblib (deferring mlflow-artifacts:/ URIs until cross-member storage is approved) and require ArtifactManifest.run_id + provenance_sha256.",
+      "responsible_owner": "Joint (M1, M2, M3)",
+      "members_affected": ["Member 1", "Member 2", "Member 3"],
+      "existing_evidence": "docs/ml/phase2/artifact_and_mlflow_protocol.md, ml/contracts_proposal.py",
+      "approval_status": "PROPOSED",
+      "blocking": true,
+      "required_resolution": "M1, M2, and M3 approve ArtifactManifest.run_id + provenance linkage and cross-member artifact transfer mechanism."
+    },
+    {
+      "decision_id": "DEC-15",
+      "proposed_decision": "MLflow lifecycle: M2 owns parent agent run, M1 logs candidate child runs tagged with ckd.run_id (and optional mlflow_parent_run_id).",
+      "responsible_owner": "Member 1 & Member 2",
+      "members_affected": ["Member 1", "Member 2", "Member 3"],
+      "existing_evidence": "origin/feature/2-agent-loop locks mlflow==2.22.5",
+      "approval_status": "PROPOSED",
+      "blocking": true,
+      "required_resolution": "M1 and M2 agree on cross-process parent-child run coordination and shared/mlflow_logger.py."
+    },
+    {
+      "decision_id": "DEC-16",
+      "proposed_decision": "StructuredError categories and retryable boolean guide Agent retry vs abort decisions.",
+      "responsible_owner": "Member 1 & Member 2",
+      "members_affected": ["Member 1", "Member 2"],
+      "existing_evidence": "ml/contracts_proposal.py",
+      "approval_status": "PROPOSED",
+      "blocking": false,
+      "required_resolution": "M2 confirms retry policy per ErrorCode."
+    },
+    {
+      "decision_id": "DEC-17",
+      "proposed_decision": "Only JudgeFeedback(verdict='PASS', eligible_for_champion_selection=True) candidates enter champion pool; dummy_prior is ineligible.",
+      "responsible_owner": "Member 2 & Member 3",
+      "members_affected": ["Member 1", "Member 2", "Member 3"],
+      "existing_evidence": "ml/contracts_proposal.py",
+      "approval_status": "PROPOSED",
+      "blocking": true,
+      "required_resolution": "M2 and M3 confirm champion eligibility rules."
+    },
+    {
+      "decision_id": "DEC-18",
+      "proposed_decision": "Authorized V2 dataset contract: 37 predictors, primary target simulated_decline_5pct_12m, version V2, schema 2.0, clinical_validation=false.",
+      "responsible_owner": "Member 1",
+      "members_affected": ["Member 1", "Member 2", "Member 3"],
+      "existing_evidence": "reports/ml/phase1/feature_manifest.json and 45/45 passing Phase 1 tests",
+      "approval_status": "APPROVED",
+      "blocking": false,
+      "required_resolution": "Preserved from approved Phase 1 baseline."
+    },
+    {
+      "decision_id": "DEC-19",
+      "proposed_decision": "Supported evaluation protocol registry ('v2-sgkf5-dev-1.0') and parallelism ceiling (max_allowed_n_jobs=8) across ExperimentRequest and TrainingRuntimeContext.",
+      "responsible_owner": "Member 1",
+      "members_affected": ["Member 1", "Member 2", "Member 3"],
+      "existing_evidence": "ml/contracts_proposal.py (Phase 2.1)",
+      "approval_status": "PROPOSED",
+      "blocking": true,
+      "required_resolution": "M2 and M3 confirm protocol version registry policy and CPU parallelism limit."
+    },
+    {
+      "decision_id": "DEC-20",
+      "proposed_decision": "Compatibility mapping between Member 2 campaign_id / trial_number / retry_attempt and existing run_id / experiment_id / mlflow_run_id fields without unilateral renaming.",
+      "responsible_owner": "Member 2 & Member 1",
+      "members_affected": ["Member 1", "Member 2", "Member 3"],
+      "existing_evidence": "docs/ml/phase2/team_coordination.md",
+      "approval_status": "PROPOSED",
+      "blocking": true,
+      "required_resolution": "M2 confirms whether optional campaign_id and trial_number fields should be added to ExperimentRequest before finalizing shared/schemas.py."
+    }
+  ]
+}

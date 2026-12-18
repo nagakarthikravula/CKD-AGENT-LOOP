@@ -1,0 +1,23 @@
+{
+  "assignment_id": "M1-A09-ADD-01",
+  "stage": "STAGE_4_2B_SYNTHETIC_VERIFICATION",
+  "authorized_actions": [
+    "docker_desktop_start",
+    "linux_container_lockfile_resolution",
+    "allowlisted_build_context_staging",
+    "restricted_image_build",
+    "synthetic_container_isolation_verification",
+    "regression_execution"
+  ],
+  "unauthorized_actions_enforced": [
+    "mount_or_read_actual_train_csv",
+    "mount_or_read_validation_csv",
+    "stage4_2c_self_acceptance",
+    "stage4_2d_execution",
+    "phase5_or_training",
+    "git_commit_or_push",
+    "docker_system_prune"
+  ],
+  "stage_c_acceptance": "PENDING",
+  "stage_d_authorization": "NOT_GRANTED"
+}

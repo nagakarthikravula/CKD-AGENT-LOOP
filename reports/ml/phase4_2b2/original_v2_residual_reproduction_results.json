@@ -1,0 +1,32 @@
+{
+  "M1-P4-019": {
+    "disposition": "CONFIRMED",
+    "unapproved_canary_path": "C:\\Users\\nagak\\AppData\\Local\\Temp\\v2_repro_gzcx096y\\unapproved_caller_dir\\synthetic_train.csv",
+    "opened_and_hashed_by_v2": true,
+    "reached_docker_create": true
+  },
+  "M1-P4-020": {
+    "disposition": "CONFIRMED",
+    "accepted_wrong_build_context_manifest_sha256": true,
+    "accepted_wrong_source_inventory_sha256": true
+  },
+  "M1-P4-021": {
+    "disposition": "CONFIRMED",
+    "engine_down_cleanup_result": {
+      "container_id": "cid-021",
+      "rm_exit_code": 1,
+      "removed_verified": true
+    }
+  },
+  "M1-P4-022": {
+    "disposition": "CONFIRMED",
+    "hardlink_st_nlink": 2,
+    "bytes_read_before_rejection": 24,
+    "rejection_message": "[DATA_SOURCE_NOT_ALLOWED] Hard-linked alias mount source (st_nlink > 1) is prohibited."
+  },
+  "M1-P4-023": {
+    "disposition": "CONFIRMED",
+    "proc_returncode_was_none_converted_to": 0,
+    "accepted_despite_unfinished_hanging_reader": true
+  }
+}

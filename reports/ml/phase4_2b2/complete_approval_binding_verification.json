@@ -1,0 +1,27 @@
+{
+  "status": "PASS",
+  "all_12_mandatory_bindings_enforced": true,
+  "approval": {
+    "record_version": "4.2.2",
+    "assignment_id": "M1-A09-ADD-03",
+    "execution_scope": "STAGE_4_2B2_SYNTHETIC_VERIFICATION",
+    "lifecycle_status": "ACTIVE",
+    "superseded": false,
+    "actual_data_execution_enabled": false,
+    "approved_image_tag": "ckd-m1-dev-runtime:stage4_2b2",
+    "approved_image_id": "sha256:2e408415f226d069f93a4b5be3f4251f3401936dec88649fda51c4313653e872",
+    "base_image_digest": "python@sha256:8fb099199b9f2d70342674bd9dbccd3ed03a258f26bbd1d556822c6dfc60c317",
+    "runtime_policy_relpath": "runtime/development/runtime_policy.json",
+    "runtime_policy_sha256": "16039303eea99207d72c26f5a774ffe1f3b85560b11422cf1a447fc7a6377ff2",
+    "build_context_manifest_sha256": "b171016c9d8bb61958c37cc985b593a904acbc0fd3ac9f24cfd19b91a94dbd2c",
+    "source_inventory_relpath": "runtime/development/approved_synthetic_sources.json",
+    "approved_source_inventory_sha256": "54bba62d93cf030c7f16de92ecc9f09915d24a78fbb389c80d31c19cca6cd087",
+    "entrypoint": [
+      "python",
+      "/app/scripts/verify_development_runtime.py"
+    ],
+    "command": [],
+    "runtime_lockfile_sha256": "79e646e1a6b9ed4514cf1b1edb7336dcff513c326b51413c313324c6a7a3dc18",
+    "dev_lockfile_sha256": "57431f2dec27fa007f650199b43e09498846942d5b2ed29797b8124765f5b7ce"
+  }
+}

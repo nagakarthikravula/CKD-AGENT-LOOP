@@ -1,0 +1,29 @@
+{
+  "approved_fixture_id": "syn-3pat-9row-v1",
+  "expected_canonical_fingerprint": "2abf760eb7a4c7b2c3407f5e82015a513c49ab5c8c706523364738a9fd83d600",
+  "observed_canonical_fingerprint": "2abf760eb7a4c7b2c3407f5e82015a513c49ab5c8c706523364738a9fd83d600",
+  "expected_raw_sha256": "058ceb3ed534a6d92bda0b93d42749d40b3bdaf67a9749c835400d7b0322c436",
+  "observed_raw_sha256": "058ceb3ed534a6d92bda0b93d42749d40b3bdaf67a9749c835400d7b0322c436",
+  "expected_protocol": "m1-dataset-fingerprint-v1",
+  "observed_protocol": "m1-dataset-fingerprint-v1",
+  "expected_aggregates": {
+    "row_count": 9,
+    "patient_count": 3,
+    "positive_count": 4,
+    "negative_count": 5,
+    "feature_count": 37
+  },
+  "observed_aggregates": {
+    "passed": true,
+    "row_count": 9,
+    "patient_count": 3,
+    "positive_count": 4,
+    "negative_count": 5,
+    "feature_count": 37,
+    "source_category": "SYNTHETIC_FIXTURE",
+    "production_lineage_eligible": false
+  },
+  "identity_binding_match": true,
+  "actual_v2_fingerprint_status": "NOT_ESTABLISHED",
+  "cleanup_state": "REMOVED_VERIFIED"
+}

@@ -1,0 +1,9 @@
+{
+  "protocol": "m1-dataset-fingerprint-v1",
+  "historical_4pat_synthetic_fingerprint": "648eb2706dc89dceda0deaf0fd35ad982483b6c1e5c608d029b2d1c6e3bae9f9",
+  "approved_fixture_id": "syn-3pat-9row-v1",
+  "expected_3pat_9row_synthetic_fingerprint": "2abf760eb7a4c7b2c3407f5e82015a513c49ab5c8c706523364738a9fd83d600",
+  "observed_container_synthetic_fingerprint": "2abf760eb7a4c7b2c3407f5e82015a513c49ab5c8c706523364738a9fd83d600",
+  "match": true,
+  "actual_v2_fingerprint_status": "NOT_ESTABLISHED"
+}

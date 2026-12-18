@@ -1,0 +1,8 @@
+{
+  "returncode": 0,
+  "duration_seconds": 33.66,
+  "passed": 404,
+  "skipped": 1,
+  "failed": 0,
+  "summary": "404 passed, 1 skipped, 2 warnings in 32.20s"
+}
