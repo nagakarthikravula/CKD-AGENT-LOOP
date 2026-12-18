@@ -1,0 +1,7 @@
+{
+  "additional_trainer_reservations": 0,
+  "error_type": "ChampionFreezeConflictError",
+  "existing_freeze_preserved": true,
+  "message": "Conflicting freeze rejected for campaign 'cmp-scen-a': existing immutable freeze=freeze-4f50abdbf9e16c7e (exp-opt-lr-t0000) cannot be overwritten",
+  "synthetic": true
+}

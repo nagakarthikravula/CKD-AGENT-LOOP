@@ -1,0 +1,50 @@
+CKD Agent Loop — Phase 7 Hardening + Phase 8 Feedback + Phase 9 Autonomous Orchestration Test & Verification Results
+====================================================================================================================
+Repository: C:\Projects\CKD-AGENT-LOOP
+Git Branch: feature/2-agent-loop
+Git HEAD: 910b0b9
+Python Interpreter: C:\Projects\CKD-AGENT-LOOP\.venv\Scripts\python.exe (Python 3.11.9)
+Dependencies: pydantic 2.14.4 | optuna 4.9.0 | mlflow 2.22.5 | pyyaml 6.0.5 | pytest 8.4.2 | sqlite3 3.45.1
+pip check: No broken requirements found. (Exit code: 0)
+
+1. Original Member 1 Contract Baseline (Isolated Handover V1)
+   Command: C:\Projects\CKD-AGENT-LOOP\.venv\Scripts\python.exe -B -m pytest -p no:cacheprovider "C:\Projects\CKD_CONTRACT_REVIEW\M1_Contract_Handover_V1\tests\test_phase2_contracts.py" -q (PYTHONPATH=C:\Projects\CKD_CONTRACT_REVIEW\M1_Contract_Handover_V1)
+   Result: 120 passed in 1.42s | Failed: 0 | Skipped: 0 | Exit code: 0
+
+2. Provisional Shared V4 Regression Suite
+   Command: C:\Projects\CKD-AGENT-LOOP\.venv\Scripts\python.exe -B -m pytest -p no:cacheprovider tests/shared -q
+   Result: 619 passed in 3.53s | Failed: 0 | Skipped: 0 | Exit code: 0
+
+3. Full Combined Repository Suite (Shared + Agent Phase 3-9 + Hardening + CLI Demos)
+   Command: C:\Projects\CKD-AGENT-LOOP\.venv\Scripts\python.exe -B -m pytest -p no:cacheprovider tests -q
+   Result: 767 passed in 374.57s (0:06:14) | Failed: 0 | Skipped: 0 | Exit code: 0
+
+   Disjoint Breakdown (verified via pytest --collect-only; zero double-counting):
+   - Shared V4 Contracts (`tests/shared/`):                    619
+   - Existing Agent Phase 3-7 Suite (26 files):               113
+   - New Phase 7 Hardening (`test_phase7_hardening.py`):       15
+   - New Phase 8 Feedback (`test_feedback_processor.py`):       8
+   - New Phase 9 Controller (`test_autonomous_controller.py`):  8
+   - New Phase 9 CLI Demos (`test_autonomous_cli_demos.py`):    4
+   - Agent Subtotal (`tests/agent/`):                         148 (113 + 15 + 8 + 8 + 4)
+   - Combined Repository Total (`tests/`):                    767 (619 + 148)
+
+4. Original Immutable Independent Audit (`M2_Independent_Audit_V1`)
+   Command: C:\Projects\CKD-AGENT-LOOP\.venv\Scripts\python.exe -B -m pytest --noconftest -p no:cacheprovider "C:\Projects\CKD_CONTRACT_REVIEW\M2_Independent_Audit_V1\audit_tests" -q (PYTHONPATH=M2_Independent_Audit_V1;CKD-AGENT-LOOP)
+   Result: 71 passed, 12 failed in 1.49s | Exit code: 1
+   Note: 11 failures correspond to obsolete descriptive split_manifest_id fixtures; 1 corresponds to schema-level Windows case-insensitive identifier check (`AUDIT-006`).
+
+5. Fixture-Migrated Independent Audit (`M2_Independent_Audit_Migrated_V4`)
+   Command: C:\Projects\CKD-AGENT-LOOP\.venv\Scripts\python.exe -B -m pytest --noconftest -p no:cacheprovider "C:\Projects\CKD_CONTRACT_REVIEW\M2_Independent_Audit_Migrated_V4\audit_tests" -q (PYTHONPATH=M2_Independent_Audit_Migrated_V4;CKD-AGENT-LOOP)
+   Result: 82 passed, 1 failed in 1.33s | Exit code: 1
+   Note: Remaining 1 expected failure: `test_stage_c_case_insensitive_identifier_collision_risk_windows` (`AUDIT-006`, mitigated in Agent registry via `.casefold()` uniqueness; artifact directory protection pending Member 1 runtime).
+
+6. Live Autonomous CLI Verification (`scripts.run_autonomous_agent`, external temp SQLite DBs)
+   - init: exit 0 (`INITIALIZED`)
+   - run (--max-steps 20): exit 0 (`OPTIMIZATION_CLOSED`, `baseline_used=1`, `optimized_used=12`, `retries_used=0`, `total_reservations_used=13`, `best_observed_oof_auroc=0.9018026666666666`, `best_observed_experiment_id=exp-opt-xgb-t0002`, `handover_ready=True`)
+   - status: exit 0
+   - export-development-evidence: exit 0 (verified `DevelopmentHandoverPackage` written & temp dir deleted)
+   - pause / paused step (exit 2) / resume / stop / resume-after-stop (exit 1) / reconcile-without-confirm (exit 2) / reconcile-with-confirm (exit 0) / integrity-block (exit 3) / production-fail-closed (exit 1): verified in `test_autonomous_cli_demos.py` (4/4 passing)
+
+7. Repository Hygiene Check
+   - Stray `.sqlite3` / `-wal` / `-shm` / `__pycache__` / `.pyc` / `.pytest_cache` / `int` / `str` inside repo: 0 found.

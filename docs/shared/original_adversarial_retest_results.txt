@@ -1,0 +1,117 @@
+Command: C:/Projects/CKD-AGENT-LOOP/.venv/Scripts/python.exe -B -m pytest audit_tests --noconftest -p no:cacheprovider -v --tb=short
+CWD: C:\Projects\CKD_CONTRACT_REVIEW\M2_Independent_Audit_V1
+PYTHONPATH: C:\Projects\CKD-AGENT-LOOP;C:\Projects\CKD_CONTRACT_REVIEW\M2_Independent_Audit_V1
+ExitCode: 1
+============================= test session starts =============================
+platform win32 -- Python 3.11.9, pytest-8.4.2, pluggy-1.7.0 -- C:\Projects\CKD-AGENT-LOOP\.venv\Scripts\python.exe
+rootdir: C:\Projects\CKD_CONTRACT_REVIEW\M2_Independent_Audit_V1
+plugins: anyio-4.16.0
+collecting ... collected 83 items
+
+audit_tests/test_audit_stage_c_request.py::test_stage_c_canonical_identities_and_defaults PASSED [  1%]
+audit_tests/test_audit_stage_c_request.py::test_stage_c_unicode_homoglyph_and_control_chars_rejected[exp-\xe9] PASSED [  2%]
+audit_tests/test_audit_stage_c_request.py::test_stage_c_unicode_homoglyph_and_control_chars_rejected[exp-\u0430] PASSED [  3%]
+audit_tests/test_audit_stage_c_request.py::test_stage_c_unicode_homoglyph_and_control_chars_rejected[exp\x0b01] PASSED [  4%]
+audit_tests/test_audit_stage_c_request.py::test_stage_c_unicode_homoglyph_and_control_chars_rejected[exp\x0c01] PASSED [  6%]
+audit_tests/test_audit_stage_c_request.py::test_stage_c_unicode_homoglyph_and_control_chars_rejected[exp\x1b01] PASSED [  7%]
+audit_tests/test_audit_stage_c_request.py::test_stage_c_unicode_homoglyph_and_control_chars_rejected[exp\xa001] PASSED [  8%]
+audit_tests/test_audit_stage_c_request.py::test_stage_c_windows_reserved_stems_rejected[CON.json] PASSED [  9%]
+audit_tests/test_audit_stage_c_request.py::test_stage_c_windows_reserved_stems_rejected[prn.parquet] PASSED [ 10%]
+audit_tests/test_audit_stage_c_request.py::test_stage_c_windows_reserved_stems_rejected[AUX.1] PASSED [ 12%]
+audit_tests/test_audit_stage_c_request.py::test_stage_c_windows_reserved_stems_rejected[nul.a] PASSED [ 13%]
+audit_tests/test_audit_stage_c_request.py::test_stage_c_windows_reserved_stems_rejected[com1.yaml] PASSED [ 14%]
+audit_tests/test_audit_stage_c_request.py::test_stage_c_windows_reserved_stems_rejected[LPT9.joblib] PASSED [ 15%]
+audit_tests/test_audit_stage_c_request.py::test_stage_c_bool_float_and_string_coercion_rejected PASSED [ 16%]
+audit_tests/test_audit_stage_c_request.py::test_stage_c_extreme_integer_overflow_rejected FAILED [ 18%]
+audit_tests/test_audit_stage_c_request.py::test_stage_c_case_insensitive_identifier_collision_risk_windows FAILED [ 19%]
+audit_tests/test_audit_stage_c_request.py::test_stage_c_prohibited_aliases_and_nonfinite_rejected PASSED [ 20%]
+audit_tests/test_audit_stage_d_hyperparameters.py::test_stage_d_exhaustive_solver_penalty_matrix[lbfgs-l2-None-True] PASSED [ 21%]
+audit_tests/test_audit_stage_d_hyperparameters.py::test_stage_d_exhaustive_solver_penalty_matrix[lbfgs-None-None-True] PASSED [ 22%]
+audit_tests/test_audit_stage_d_hyperparameters.py::test_stage_d_exhaustive_solver_penalty_matrix[lbfgs-l1-None-False] PASSED [ 24%]
+audit_tests/test_audit_stage_d_hyperparameters.py::test_stage_d_exhaustive_solver_penalty_matrix[lbfgs-elasticnet-0.5-False] PASSED [ 25%]
+audit_tests/test_audit_stage_d_hyperparameters.py::test_stage_d_exhaustive_solver_penalty_matrix[newton-cg-l2-None-True] PASSED [ 26%]
+audit_tests/test_audit_stage_d_hyperparameters.py::test_stage_d_exhaustive_solver_penalty_matrix[newton-cg-None-None-True] PASSED [ 27%]
+audit_tests/test_audit_stage_d_hyperparameters.py::test_stage_d_exhaustive_solver_penalty_matrix[newton-cg-l1-None-False] PASSED [ 28%]
+audit_tests/test_audit_stage_d_hyperparameters.py::test_stage_d_exhaustive_solver_penalty_matrix[liblinear-l1-None-True] PASSED [ 30%]
+audit_tests/test_audit_stage_d_hyperparameters.py::test_stage_d_exhaustive_solver_penalty_matrix[liblinear-l2-None-True] PASSED [ 31%]
+audit_tests/test_audit_stage_d_hyperparameters.py::test_stage_d_exhaustive_solver_penalty_matrix[liblinear-None-None-False] PASSED [ 32%]
+audit_tests/test_audit_stage_d_hyperparameters.py::test_stage_d_exhaustive_solver_penalty_matrix[liblinear-elasticnet-0.5-False] PASSED [ 33%]
+audit_tests/test_audit_stage_d_hyperparameters.py::test_stage_d_exhaustive_solver_penalty_matrix[saga-l1-None-True] PASSED [ 34%]
+audit_tests/test_audit_stage_d_hyperparameters.py::test_stage_d_exhaustive_solver_penalty_matrix[saga-l2-None-True] PASSED [ 36%]
+audit_tests/test_audit_stage_d_hyperparameters.py::test_stage_d_exhaustive_solver_penalty_matrix[saga-None-None-True] PASSED [ 37%]
+audit_tests/test_audit_stage_d_hyperparameters.py::test_stage_d_exhaustive_solver_penalty_matrix[saga-elasticnet-0.0-True] PASSED [ 38%]
+audit_tests/test_audit_stage_d_hyperparameters.py::test_stage_d_exhaustive_solver_penalty_matrix[saga-elasticnet-1.0-True] PASSED [ 39%]
+audit_tests/test_audit_stage_d_hyperparameters.py::test_stage_d_exhaustive_solver_penalty_matrix[saga-elasticnet-None-False] PASSED [ 40%]
+audit_tests/test_audit_stage_d_hyperparameters.py::test_stage_d_exhaustive_solver_penalty_matrix[saga-l2-0.5-False] PASSED [ 42%]
+audit_tests/test_audit_stage_d_hyperparameters.py::test_stage_d_agent_policy_versus_general_validator PASSED [ 43%]
+audit_tests/test_audit_stage_d_hyperparameters.py::test_stage_d_invalid_random_forest_max_features[0] PASSED [ 44%]
+audit_tests/test_audit_stage_d_hyperparameters.py::test_stage_d_invalid_random_forest_max_features[-1] PASSED [ 45%]
+audit_tests/test_audit_stage_d_hyperparameters.py::test_stage_d_invalid_random_forest_max_features[0.0] PASSED [ 46%]
+audit_tests/test_audit_stage_d_hyperparameters.py::test_stage_d_invalid_random_forest_max_features[-0.5] PASSED [ 48%]
+audit_tests/test_audit_stage_d_hyperparameters.py::test_stage_d_invalid_random_forest_max_features[1.0001] PASSED [ 49%]
+audit_tests/test_audit_stage_d_hyperparameters.py::test_stage_d_invalid_random_forest_max_features[True] PASSED [ 50%]
+audit_tests/test_audit_stage_d_hyperparameters.py::test_stage_d_invalid_random_forest_max_features[False] PASSED [ 51%]
+audit_tests/test_audit_stage_d_hyperparameters.py::test_stage_d_invalid_random_forest_max_features[auto] PASSED [ 53%]
+audit_tests/test_audit_stage_d_hyperparameters.py::test_stage_d_invalid_random_forest_max_features[all] PASSED [ 54%]
+audit_tests/test_audit_stage_d_hyperparameters.py::test_stage_d_invalid_random_forest_max_features[bad_mf9] PASSED [ 55%]
+audit_tests/test_audit_stage_d_hyperparameters.py::test_stage_d_invalid_random_forest_max_features[nan] PASSED [ 56%]
+audit_tests/test_audit_stage_d_hyperparameters.py::test_stage_d_xgboost_gamma_extension_bounds PASSED [ 57%]
+audit_tests/test_audit_stage_d_hyperparameters.py::test_stage_d_runtime_n_jobs_ceiling_and_bounds PASSED [ 59%]
+audit_tests/test_audit_stage_d_hyperparameters.py::test_stage_d_mappingproxy_accepted_in_general_validator PASSED [ 60%]
+audit_tests/test_audit_stage_d_hyperparameters.py::test_stage_d_unbounded_hyperparameter_ints_rejected FAILED [ 61%]
+audit_tests/test_audit_stage_e_f_metrics_and_folds.py::test_stage_e_independent_confusion_matrix_reference_validation[100-0-0-0] PASSED [ 62%]
+audit_tests/test_audit_stage_e_f_metrics_and_folds.py::test_stage_e_independent_confusion_matrix_reference_validation[0-0-0-100] PASSED [ 63%]
+audit_tests/test_audit_stage_e_f_metrics_and_folds.py::test_stage_e_independent_confusion_matrix_reference_validation[75-0-25-0] PASSED [ 65%]
+audit_tests/test_audit_stage_e_f_metrics_and_folds.py::test_stage_e_independent_confusion_matrix_reference_validation[0-25-0-75] PASSED [ 66%]
+audit_tests/test_audit_stage_e_f_metrics_and_folds.py::test_stage_e_independent_confusion_matrix_reference_validation[11672-4023-1857-3448] PASSED [ 67%]
+audit_tests/test_audit_stage_e_f_metrics_and_folds.py::test_stage_e_exact_1e6_tolerance_both_sides PASSED [ 68%]
+audit_tests/test_audit_stage_e_f_metrics_and_folds.py::test_stage_e_calibration_ece_cannot_exceed_mce PASSED [ 69%]
+audit_tests/test_audit_stage_e_f_metrics_and_folds.py::test_stage_e_brier_score_required_when_nonempty FAILED [ 71%]
+audit_tests/test_audit_stage_e_f_metrics_and_folds.py::test_stage_f_independent_ddof0_and_pooled_auroc_independence PASSED [ 72%]
+audit_tests/test_audit_stage_e_f_metrics_and_folds.py::test_stage_f_ddof1_std_rejected_in_candidate_result PASSED [ 73%]
+audit_tests/test_audit_stage_e_f_metrics_and_folds.py::test_stage_f_contradictory_fold_partition_counts_rejected PASSED [ 74%]
+audit_tests/test_audit_stage_g_h_artifacts_and_binding.py::test_stage_g_unc_scheme_padding_and_traversal_uris_rejected[\\\\server\\share\\campaign\\pipeline.joblib] PASSED [ 75%]
+audit_tests/test_audit_stage_g_h_artifacts_and_binding.py::test_stage_g_unc_scheme_padding_and_traversal_uris_rejected[//server/share/campaign/pipeline.joblib] PASSED [ 77%]
+audit_tests/test_audit_stage_g_h_artifacts_and_binding.py::test_stage_g_unc_scheme_padding_and_traversal_uris_rejected[D:/artifacts/pipeline.joblib] PASSED [ 78%]
+audit_tests/test_audit_stage_g_h_artifacts_and_binding.py::test_stage_g_unc_scheme_padding_and_traversal_uris_rejected[audit-campaign-01/audit-exp-001/attempt_1/pipeline.joblib] PASSED [ 79%]
+audit_tests/test_audit_stage_g_h_artifacts_and_binding.py::test_stage_g_unc_scheme_padding_and_traversal_uris_rejected[audit-campaign-01/audit-exp-001/attempt_0001/pipeline.joblib] PASSED [ 80%]
+audit_tests/test_audit_stage_g_h_artifacts_and_binding.py::test_stage_g_unc_scheme_padding_and_traversal_uris_rejected[audit-campaign-01/audit-exp-001/attempt_001/./pipeline.joblib] PASSED [ 81%]
+audit_tests/test_audit_stage_g_h_artifacts_and_binding.py::test_stage_g_unc_scheme_padding_and_traversal_uris_rejected[audit-campaign-01/audit-exp-001/attempt_001/%2fpipeline.joblib] PASSED [ 83%]
+audit_tests/test_audit_stage_g_h_artifacts_and_binding.py::test_stage_g_unc_scheme_padding_and_traversal_uris_rejected[audit-campaign-01/audit-exp-001/attempt_001/pipeline.joblib\x00] PASSED [ 84%]
+audit_tests/test_audit_stage_g_h_artifacts_and_binding.py::test_stage_g_37_predictors_and_leakage_rejection PASSED [ 85%]
+audit_tests/test_audit_stage_g_h_artifacts_and_binding.py::test_stage_h_invalid_candidate_status_and_restricted_fold_scope_rejected PASSED [ 86%]
+audit_tests/test_audit_stage_g_h_artifacts_and_binding.py::test_stage_h_validation_metrics_calibration_mismatch_rejected PASSED [ 87%]
+audit_tests/test_audit_stage_g_h_artifacts_and_binding.py::test_stage_h_runtime_n_jobs_up_to_32_supported_on_result_and_provenance PASSED [ 89%]
+audit_tests/test_audit_stage_g_h_artifacts_and_binding.py::test_stage_h_resolved_estimator_defaults_random_state_supported PASSED [ 90%]
+audit_tests/test_audit_stage_g_h_artifacts_and_binding.py::test_stage_h_failed_binding_rejects_mismatches PASSED [ 91%]
+audit_tests/test_audit_stage_g_h_artifacts_and_binding.py::test_stage_h_optional_provenance_skips_random_seed_binding PASSED [ 92%]
+audit_tests/test_audit_stage_i_j_immutability_and_privacy.py::test_stage_i_nested_mapping_and_sequence_immutability PASSED [ 93%]
+audit_tests/test_audit_stage_i_j_immutability_and_privacy.py::test_stage_i_bypasses_caught_by_boundary_revalidation_and_binding PASSED [ 95%]
+audit_tests/test_audit_stage_i_j_immutability_and_privacy.py::test_stage_i_canonical_json_independent_of_dict_insertion_order PASSED [ 96%]
+audit_tests/test_audit_stage_i_j_immutability_and_privacy.py::test_stage_j_structured_error_blocks_unc_paths_and_colon_secrets PASSED [ 97%]
+audit_tests/test_audit_stage_i_j_immutability_and_privacy.py::test_stage_j_structured_error_nested_objects_and_key_types PASSED [ 98%]
+audit_tests/test_audit_stage_i_j_immutability_and_privacy.py::test_stage_k_extra_fields_rejected_on_all_contract_models PASSED [100%]
+
+================================== FAILURES ===================================
+_______________ test_stage_c_extreme_integer_overflow_rejected ________________
+audit_tests\test_audit_stage_c_request.py:75: in test_stage_c_extreme_integer_overflow_rejected
+    with pytest.raises(ValidationError):
+E   Failed: DID NOT RAISE <class 'pydantic_core._pydantic_core.ValidationError'>
+_______ test_stage_c_case_insensitive_identifier_collision_risk_windows _______
+audit_tests\test_audit_stage_c_request.py:85: in test_stage_c_case_insensitive_identifier_collision_risk_windows
+    with pytest.raises(ValidationError):
+E   Failed: DID NOT RAISE <class 'pydantic_core._pydantic_core.ValidationError'>
+_____________ test_stage_d_unbounded_hyperparameter_ints_rejected _____________
+audit_tests\test_audit_stage_d_hyperparameters.py:107: in test_stage_d_unbounded_hyperparameter_ints_rejected
+    with pytest.raises(ValueError):
+E   Failed: DID NOT RAISE <class 'ValueError'>
+_______________ test_stage_e_brier_score_required_when_nonempty _______________
+audit_tests\test_audit_stage_e_f_metrics_and_folds.py:66: in test_stage_e_brier_score_required_when_nonempty
+    with pytest.raises(ValidationError):
+E   Failed: DID NOT RAISE <class 'pydantic_core._pydantic_core.ValidationError'>
+=========================== short test summary info ===========================
+FAILED audit_tests/test_audit_stage_c_request.py::test_stage_c_extreme_integer_overflow_rejected
+FAILED audit_tests/test_audit_stage_c_request.py::test_stage_c_case_insensitive_identifier_collision_risk_windows
+FAILED audit_tests/test_audit_stage_d_hyperparameters.py::test_stage_d_unbounded_hyperparameter_ints_rejected
+FAILED audit_tests/test_audit_stage_e_f_metrics_and_folds.py::test_stage_e_brier_score_required_when_nonempty
+======================== 4 failed, 79 passed in 1.42s =========================

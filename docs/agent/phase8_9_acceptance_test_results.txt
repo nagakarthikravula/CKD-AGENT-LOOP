@@ -1,0 +1,47 @@
+CKD Agent Loop — Phase 8-9 Targeted Remediation & Acceptance Verification Results
+======================================================================================
+Repository: C:\Projects\CKD-AGENT-LOOP
+Branch / HEAD: feature/2-agent-loop @ 910b0b9
+Python Interpreter: C:\Projects\CKD-AGENT-LOOP\.venv\Scripts\python.exe (Python 3.11.9)
+Dependencies: pydantic 2.14.4 | optuna 4.9.0 | mlflow 2.22.5 | pyyaml 6.0.5 | pytest 8.4.2 | sqlite3 3.45.1
+pip check: No broken requirements found. (Exit code: 0)
+shared/schemas.py SHA-256: 6f63dd3eef4cd694f79614033c842f427f22dd2555275482ce37602468c99 (unchanged vs V4)
+Registry schema_version: 1.2.0
+
+1. Original V1 Archive Complete Fresh-Extraction Verification (M2-P9-001 Baseline)
+   Archive: C:\Projects\CKD_CONTRACT_REVIEW\M2_Agent_Phase8_9_V1.zip (465,546 bytes; SHA-256: fabef835a4e1cbd58500b2295498ecb8c0ce04c68bdc079abe40f228d409d4f5)
+   Manifest Check: 184/184 payload entries verified inside isolated temp extraction directory
+   Import Paths: Verified shared.__file__ and agent.__file__ inside isolated extraction temp dir
+   Suite Result: 767 passed, 0 failed, 0 skipped in 292.51s (0:04:52) | Exit code: 0
+
+2. Original Member 1 Baseline (Isolated Handover V1)
+   Result: 120 passed, 0 failed, 0 skipped in 1.52s | Exit code: 0
+
+3. Provisional Shared V4 Regression (`tests/shared/`)
+   Result: 619 passed, 0 failed, 0 skipped in 3.35s | Exit code: 0
+
+4. Targeted Adversarial Suites (Disjoint Additions)
+   - M2-P9-002 (`tests/agent/test_m2_p9_002_terminal_handover.py`): 12 passed, 0 failed, 0 skipped in 86.06s | Exit code: 0
+   - M2-P9-003 (`tests/agent/test_m2_p9_003_concurrent_feedback.py`): 3 passed, 0 failed, 0 skipped in 2.53s | Exit code: 0
+   - M2-P9-004 (`tests/agent/test_m2_p9_004_handover_digest.py`): 26 passed, 0 failed, 0 skipped in 179.09s | Exit code: 0
+
+5. Complete Combined Repository Suite (`tests/`)
+   Collected / Passed / Failed / Skipped: 808 / 808 / 0 / 0 in 495.09s (0:08:15) | Exit code: 0
+   Disjoint Breakdown (verified via pytest --collect-only; zero double-counting):
+   - Shared V4 (`tests/shared/`):                                619
+   - Existing Agent Phase 3-9 (30 files):                       148
+   - New M2-P9-002 (`test_m2_p9_002_terminal_handover.py`):      12
+   - New M2-P9-003 (`test_m2_p9_003_concurrent_feedback.py`):      3
+   - New M2-P9-004 (`test_m2_p9_004_handover_digest.py`):         26
+   - Total Combined (`tests/`):                                 808
+
+6. Independent Audit Suites (`--noconftest`)
+   - Original Immutable Audit (`M2_Independent_Audit_V1`): 71 passed, 12 failed in 1.66s | Exit code: 1
+   - Migrated Audit V4 (`M2_Independent_Audit_Migrated_V4`): 82 passed, 1 failed in 1.39s | Exit code: 1 (AUDIT-006 Windows case-collision contract note preserved)
+
+7. Isolated Live Demonstrations (`scripts.run_autonomous_agent` & controllers)
+   - Normal campaign (`init -> run --max-steps 20 -> export-development-evidence`): exit 0, OPTIMIZATION_CLOSED, baseline=1, optimized=12, synthetic best_observed_oof_auroc=0.901803, handover_digest=a4e8c3228af466e4..., repeat export identical=True, post-closure step_executed=False
+   - Mutated handover rejection: IntegrityIncidentError (DevelopmentHandoverPackage canonical digest mismatch)
+   - Conflicting feedback demo: first=CONTINUE_OPTIMIZATION, conflict=BLOCK_INTEGRITY_FAILURE (CONFLICTING_EVIDENCE_DIGEST_FOR_KEY), blocked_integrity=True
+   - Incomplete handover rejection: PersistenceError (Dummy prior baseline must have SUCCEEDED before handover)
+   - Production mode rejection: CLI exit 1 (ProductionModeUnsupportedError)

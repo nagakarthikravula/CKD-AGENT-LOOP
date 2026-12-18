@@ -1,0 +1,155 @@
+{
+  "selection_id": "sel-3ec9a60da06ed1b4",
+  "campaign_id": "cmp-scen-b",
+  "execution_mode": "mock",
+  "synthetic": true,
+  "production_approved": false,
+  "final_evaluation_performed": false,
+  "selection_policy_version": "phase10-selection-policy-1.0",
+  "synthetic_validation_policy_version": "phase10-mock-validation-policy-1.0",
+  "handover_package_id": "handover-cls-12c7e5a9a6234854",
+  "handover_digest": "2de07d3ebe70d382a274449630218f5eb75338d5ba22d95776913723c97c4889",
+  "evaluation_plan_id": "plan-072642d593ca3430",
+  "plan_digest": "beb269d47b8521f6855d6498d7d391def567e0c2b6eb7ed042c26e0e84b37895",
+  "evidence_set_id": "evset-cls-12c7e5a9a6234854",
+  "evidence_set_digest": "2a4563886b57bef02de6151d8486ec6e3058b6a7c41e7c3ce71a9586c3842fdf",
+  "selection_outcome": "NO_ELIGIBLE_CHAMPION",
+  "eligible_count": 0,
+  "excluded_count": 4,
+  "eligibility_decisions": [
+    {
+      "experiment_id": "exp-baseline-dummy-001",
+      "attempt": 1,
+      "model_type": "dummy_prior",
+      "category": "BASELINE",
+      "evidence_state": "NOT_IN_EVALUATION_SET",
+      "eligible": false,
+      "reason_codes": [
+        "BASELINE_EXCLUDED_DUMMY_PRIOR"
+      ],
+      "integrity_conflict": false,
+      "validation_eval_id": null,
+      "selection_policy_version": "phase10-selection-policy-1.0"
+    },
+    {
+      "experiment_id": "exp-opt-lr-t0000",
+      "attempt": 1,
+      "model_type": "logistic_regression",
+      "category": "OPTIMIZED",
+      "evidence_state": "EVALUATED_TERMINAL",
+      "eligible": false,
+      "reason_codes": [
+        "VALIDATION_VERDICT_FAIL"
+      ],
+      "integrity_conflict": false,
+      "validation_eval_id": "eval-exp-opt-lr-t0000-nb0",
+      "selection_policy_version": "phase10-selection-policy-1.0"
+    },
+    {
+      "experiment_id": "exp-opt-rf-t0001",
+      "attempt": 1,
+      "model_type": "random_forest",
+      "category": "OPTIMIZED",
+      "evidence_state": "EVALUATED_TERMINAL",
+      "eligible": false,
+      "reason_codes": [
+        "VALIDATION_VERDICT_FAIL"
+      ],
+      "integrity_conflict": false,
+      "validation_eval_id": "eval-exp-opt-rf-t0001-nb1",
+      "selection_policy_version": "phase10-selection-policy-1.0"
+    },
+    {
+      "experiment_id": "exp-opt-xgb-t0002",
+      "attempt": 1,
+      "model_type": "xgboost",
+      "category": "OPTIMIZED",
+      "evidence_state": "EVALUATED_TERMINAL",
+      "eligible": false,
+      "reason_codes": [
+        "VALIDATION_VERDICT_FAIL"
+      ],
+      "integrity_conflict": false,
+      "validation_eval_id": "eval-exp-opt-xgb-t0002-nb2",
+      "selection_policy_version": "phase10-selection-policy-1.0"
+    }
+  ],
+  "ranked_candidates": [],
+  "selected_experiment_id": null,
+  "selected_attempt": null,
+  "selected_artifact_id": null,
+  "selected_artifact_sha256": null,
+  "selected_provenance_sha256": null,
+  "validation_eval_id": null,
+  "feedback_evidence_digest": null,
+  "rationale": {
+    "selection_policy_version": "phase10-selection-policy-1.0",
+    "ordered_eligible_experiment_ids": [],
+    "selected_experiment_id": null,
+    "selected_metrics": null,
+    "tie_break_criterion": "NO_ELIGIBLE_CANDIDATES",
+    "excluded_candidates": [
+      {
+        "experiment_id": "exp-baseline-dummy-001",
+        "attempt": 1,
+        "model_type": "dummy_prior",
+        "category": "BASELINE",
+        "evidence_state": "NOT_IN_EVALUATION_SET",
+        "eligible": false,
+        "reason_codes": [
+          "BASELINE_EXCLUDED_DUMMY_PRIOR"
+        ],
+        "integrity_conflict": false,
+        "validation_eval_id": null,
+        "selection_policy_version": "phase10-selection-policy-1.0"
+      },
+      {
+        "experiment_id": "exp-opt-lr-t0000",
+        "attempt": 1,
+        "model_type": "logistic_regression",
+        "category": "OPTIMIZED",
+        "evidence_state": "EVALUATED_TERMINAL",
+        "eligible": false,
+        "reason_codes": [
+          "VALIDATION_VERDICT_FAIL"
+        ],
+        "integrity_conflict": false,
+        "validation_eval_id": "eval-exp-opt-lr-t0000-nb0",
+        "selection_policy_version": "phase10-selection-policy-1.0"
+      },
+      {
+        "experiment_id": "exp-opt-rf-t0001",
+        "attempt": 1,
+        "model_type": "random_forest",
+        "category": "OPTIMIZED",
+        "evidence_state": "EVALUATED_TERMINAL",
+        "eligible": false,
+        "reason_codes": [
+          "VALIDATION_VERDICT_FAIL"
+        ],
+        "integrity_conflict": false,
+        "validation_eval_id": "eval-exp-opt-rf-t0001-nb1",
+        "selection_policy_version": "phase10-selection-policy-1.0"
+      },
+      {
+        "experiment_id": "exp-opt-xgb-t0002",
+        "attempt": 1,
+        "model_type": "xgboost",
+        "category": "OPTIMIZED",
+        "evidence_state": "EVALUATED_TERMINAL",
+        "eligible": false,
+        "reason_codes": [
+          "VALIDATION_VERDICT_FAIL"
+        ],
+        "integrity_conflict": false,
+        "validation_eval_id": "eval-exp-opt-xgb-t0002-nb2",
+        "selection_policy_version": "phase10-selection-policy-1.0"
+      }
+    ],
+    "evidence_set_id": "evset-cls-12c7e5a9a6234854",
+    "handover_digest": "2de07d3ebe70d382a274449630218f5eb75338d5ba22d95776913723c97c4889",
+    "rationale_digest": "d22fc1bf33c7d0f59956c02ead481e00423f9426919414610d33c6d80c21de25"
+  },
+  "selection_digest": "3ec9a60da06ed1b4f773990bff3d51960adc3a464752d48fb6c169aa1e451243",
+  "created_at_utc": "2026-12-17T11:05:17.250003+00:00"
+}

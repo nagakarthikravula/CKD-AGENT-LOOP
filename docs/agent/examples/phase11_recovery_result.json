@@ -1,0 +1,16 @@
+{
+  "allowance_consumed_or_locked": true,
+  "approval_id": null,
+  "authorization_id": "fauth-7b472970cb754b4f",
+  "campaign_id": "cmp-phase11-example-001",
+  "evaluation_op_id": "finalop-d2701ae0ca053566",
+  "execution_mode": "mock",
+  "lifecycle_state": "MOCK_FINAL_UNKNOWN",
+  "message": "Reconciled Phase 11 state to MOCK_FINAL_UNKNOWN without reevaluation or allowance refund",
+  "public_result_id": "fpub-a0a2c551fd21599a",
+  "recovered_projection_from_private": false,
+  "recovered_terminal_decision_from_public": false,
+  "requires_explicit_reconciliation": false,
+  "safe_to_reserve_new_evaluation": false,
+  "synthetic": true
+}

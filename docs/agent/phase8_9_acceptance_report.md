@@ -1,0 +1,12 @@
+# Phase 8–9 Targeted Remediation Acceptance Summary (`M2-P9-001`–`M2-P9-004`)
+
+## Conditional Mock-Runtime Acceptance Status
+
+All four acceptance findings (`M2-P9-001`, `M2-P9-002`, `M2-P9-003`, `M2-P9-004`) have been remediated and verified in mock-runtime execution while keeping `shared/schemas.py` byte-identical to V4 (`6f63dd3eef4cd694f79614033c842f427f22dd2555275482ce37602468c99`) and keeping `ExecutionMode.PRODUCTION` disabled (fail-closed).
+
+## Summary of Changes
+
+1. **`M2-P9-001`**: Full 767-test fresh-extraction verification executed on unchanged `M2_Agent_Phase8_9_V1.zip` (`767 passed in 292.51s`, exit code `0`). Complete V2 fresh-extraction verification follows archive creation (documented externally in `C:\Projects\CKD_CONTRACT_REVIEW\M2_Phase8_9_Acceptance_Report.md`).
+2. **`M2-P9-002`** ([`handover.py`](file:///C:/Projects/CKD-AGENT-LOOP/agent/orchestration/handover.py), [`controller.py`](file:///C:/Projects/CKD-AGENT-LOOP/agent/orchestration/controller.py)): `evaluate_handover_readiness` and `build_verified_development_handover` enforce complete terminal states across `LogicalExperimentRecord` (`{SUCCEEDED, FAILED}`), `ExecutionAttemptRecord` (`{COMPLETED, FAILED, INTERRUPTED}`), `OptunaTrialBindingRecord` (`TERMINAL_BINDING_STATES`), and `optuna.Study` trials (`COMPLETE` / `FAIL` vs unused `WAITING` startup queue), rejecting mismatched objectives, unexplained trials, duplicate identities, missing/failed baseline evidence, or integrity blocks.
+3. **`M2-P9-003`** ([`processor.py`](file:///C:/Projects/CKD-AGENT-LOOP/agent/feedback/processor.py)): Unified `_build_conflict_decision` and `_record_conflict_block_in_tx` across both the initial read lookup and the concurrent transactional recheck so conflicting evidence digests under an existing `(campaign_id, evidence_key)` durably commit `blocked_integrity = 1` + `FEEDBACK_CONFLICT_INTEGRITY_BLOCK` while preserving original decisions and raising explicit `PersistenceError` if DB persistence fails.
+4. **`M2-P9-004`** ([`models.py`](file:///C:/Projects/CKD-AGENT-LOOP/agent/orchestration/models.py), [`handover.py`](file:///C:/Projects/CKD-AGENT-LOOP/agent/orchestration/handover.py)): Upgraded `DevelopmentHandoverPackage` to `handover_schema_version = "1.1.0"` with complete canonical SHA-256 hashing over all serialized fields excluding only `handover_digest`, deterministic closed-state identity (`package_id`, `created_at_utc`) for repeat export consistency, and explicit `verify_development_handover_integrity`.

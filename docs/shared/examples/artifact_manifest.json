@@ -1,0 +1,21 @@
+{
+  "artifact_id": "art-logreg-0001-a001",
+  "artifact_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+  "artifact_size_bytes": 4096,
+  "artifact_uri": "campaign-ckd-001/exp-logreg-0001/attempt_001/pipeline.joblib",
+  "attempt": 1,
+  "campaign_id": "campaign-ckd-001",
+  "created_at_utc": "2026-12-16T06:00:00Z",
+  "dataset_fingerprint": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "evaluation_protocol_version": "v2-sgkf5-dev-1.0",
+  "experiment_id": "exp-logreg-0001",
+  "manifest_uri": "campaign-ckd-001/exp-logreg-0001/attempt_001/manifest.json",
+  "model_type": "logistic_regression",
+  "provenance_sha256": "8860debb71ca8183a15c0ea6118dacde5dab5b9479272cc220f1e68c991109e7",
+  "provenance_uri": "campaign-ckd-001/exp-logreg-0001/attempt_001/provenance.json",
+  "run_id": "run-session-001",
+  "schema_version": "1.0.0",
+  "serialization_format": "joblib",
+  "split_manifest_id": "89946b0ea515060848a5ffd277f874a260c1b021715562b21e0c27b45858c59c",
+  "training_protocol_version": "v2-train-pipeline-1.0"
+}

@@ -1,0 +1,127 @@
+$ python -m scripts.run_mock_agent --config configs/agent_config.yaml --model logistic_regression --scenario pass
+Exit Code: 0
+{
+  "attempt": 1,
+  "campaign_id": "camp-demo-ckd-agent-loop",
+  "error_code": null,
+  "events": [
+    "REQUEST_VALIDATED",
+    "TRAINER_STARTED",
+    "TRAINER_COMPLETED",
+    "CANDIDATE_VALIDATED",
+    "MOCK_JUDGE_STARTED",
+    "MOCK_JUDGE_COMPLETED",
+    "EXECUTION_COMPLETED"
+  ],
+  "execution_mode": "mock",
+  "execution_status": "SYNTHETIC_EVALUATION_COMPLETED",
+  "experiment_id": "exp-demo-logistic-regression-pass",
+  "final_evaluation_performed": false,
+  "judge_invocation_count": 1,
+  "mock_feedback_codes": [
+    "MOCK_SCENARIO_PASS"
+  ],
+  "mock_verdict": "PASS",
+  "model_type": "logistic_regression",
+  "objective_value": 1.0,
+  "production_approved": false,
+  "scenario": "pass",
+  "synthetic": true,
+  "trainer_invocation_count": 1,
+  "trainer_status": "SUCCESS"
+}
+
+$ python -m scripts.run_mock_agent --config configs/agent_config.yaml --model random_forest --scenario fail
+Exit Code: 0
+{
+  "attempt": 1,
+  "campaign_id": "camp-demo-ckd-agent-loop",
+  "error_code": null,
+  "events": [
+    "REQUEST_VALIDATED",
+    "TRAINER_STARTED",
+    "TRAINER_COMPLETED",
+    "CANDIDATE_VALIDATED",
+    "MOCK_JUDGE_STARTED",
+    "MOCK_JUDGE_COMPLETED",
+    "EXECUTION_COMPLETED"
+  ],
+  "execution_mode": "mock",
+  "execution_status": "SYNTHETIC_EVALUATION_COMPLETED",
+  "experiment_id": "exp-demo-random-forest-fail",
+  "final_evaluation_performed": false,
+  "judge_invocation_count": 1,
+  "mock_feedback_codes": [
+    "MOCK_SCENARIO_FAIL"
+  ],
+  "mock_verdict": "FAIL",
+  "model_type": "random_forest",
+  "objective_value": 0.5542613333333334,
+  "production_approved": false,
+  "scenario": "fail",
+  "synthetic": true,
+  "trainer_invocation_count": 1,
+  "trainer_status": "SUCCESS"
+}
+
+$ python -m scripts.run_mock_agent --config configs/agent_config.yaml --model xgboost --scenario inconclusive
+Exit Code: 0
+{
+  "attempt": 1,
+  "campaign_id": "camp-demo-ckd-agent-loop",
+  "error_code": null,
+  "events": [
+    "REQUEST_VALIDATED",
+    "TRAINER_STARTED",
+    "TRAINER_COMPLETED",
+    "CANDIDATE_VALIDATED",
+    "MOCK_JUDGE_STARTED",
+    "MOCK_JUDGE_COMPLETED",
+    "EXECUTION_COMPLETED"
+  ],
+  "execution_mode": "mock",
+  "execution_status": "SYNTHETIC_EVALUATION_COMPLETED",
+  "experiment_id": "exp-demo-xgboost-inconclusive",
+  "final_evaluation_performed": false,
+  "judge_invocation_count": 1,
+  "mock_feedback_codes": [
+    "MOCK_SCENARIO_INCONCLUSIVE"
+  ],
+  "mock_verdict": "INCONCLUSIVE",
+  "model_type": "xgboost",
+  "objective_value": 1.0,
+  "production_approved": false,
+  "scenario": "inconclusive",
+  "synthetic": true,
+  "trainer_invocation_count": 1,
+  "trainer_status": "SUCCESS"
+}
+
+$ python -m scripts.run_mock_agent --config configs/agent_config.yaml --model logistic_regression --scenario trainer_failure
+Exit Code: 0
+{
+  "attempt": 1,
+  "campaign_id": "camp-demo-ckd-agent-loop",
+  "error_code": "TRAINING_FAILED",
+  "events": [
+    "REQUEST_VALIDATED",
+    "TRAINER_STARTED",
+    "TRAINER_COMPLETED",
+    "CANDIDATE_VALIDATED",
+    "EXECUTION_FAILED"
+  ],
+  "execution_mode": "mock",
+  "execution_status": "TRAINER_FAILED",
+  "experiment_id": "exp-demo-logistic-regression-trainer-failure",
+  "final_evaluation_performed": false,
+  "judge_invocation_count": 0,
+  "mock_feedback_codes": [],
+  "mock_verdict": null,
+  "model_type": "logistic_regression",
+  "objective_value": null,
+  "production_approved": false,
+  "scenario": "trainer_failure",
+  "synthetic": true,
+  "trainer_invocation_count": 1,
+  "trainer_status": "FAILED"
+}

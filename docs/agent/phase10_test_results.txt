@@ -1,0 +1,68 @@
+CKD AGENT LOOP — PHASE 10 VERIFICATION RESULTS (SYNTHETIC / MOCK ONLY)
+========================================================================
+
+Environment:
+  Repository:     C:\Projects\CKD-AGENT-LOOP
+  Branch:         feature/2-agent-loop
+  HEAD:           910b0b9 (all Member 2 changes kept uncommitted)
+  Interpreter:    C:\Projects\CKD-AGENT-LOOP\.venv\Scripts\python.exe (Python 3.11.9)
+  Dependencies:   pydantic 2.14.4, optuna 4.9.0, mlflow 2.22.5, PyYAML 6.0.5, pytest 8.4.2, sqlite3 3.45.1
+  shared/schemas: SHA-256 6f63dd3eef4cd694f79614033c842f427f22dd2555275482ce37602468c99 (unchanged V4)
+  Registry schema: 1.3.0 (migrated from 1.0.0 / 1.1.0 / 1.2.0)
+
+1. pip check
+   Command: C:\Projects\CKD-AGENT-LOOP\.venv\Scripts\python.exe -m pip check
+   Result:  No broken requirements found. (exit code 0)
+
+2. Original Member 1 Baseline (isolated handover directory)
+   Command: pytest -p no:cacheprovider tests/test_phase2_contracts.py
+   CWD:     C:\Projects\CKD_CONTRACT_REVIEW\M1_Contract_Handover_V1
+   Result:  120 passed in 0.93s (exit code 0)
+
+3. Shared V4 Regression Suite
+   Command: pytest -p no:cacheprovider tests/shared
+   CWD:     C:\Projects\CKD-AGENT-LOOP
+   Result:  619 passed in 1.87s (exit code 0)
+
+4. Phase 10 Test Suite (8 new suites; all tests combined)
+   Command: pytest -p no:cacheprovider -v tests/agent/test_phase10_*.py
+   Collected per file:
+     - tests/agent/test_phase10_contracts.py    : 7
+     - tests/agent/test_phase10_eligibility.py  : 5
+     - tests/agent/test_phase10_ranking.py      : 8
+     - tests/agent/test_phase10_selection.py    : 4
+     - tests/agent/test_phase10_freeze.py       : 3
+     - tests/agent/test_phase10_concurrency.py  : 3
+     - tests/agent/test_phase10_recovery.py     : 5
+     - tests/agent/test_phase10_integration.py  : 7
+   Total Result: 42 passed, 0 failed, 0 skipped in 139.44s (0:02:19) (exit code 0)
+
+5. Lazy Import & Execution-Mode Isolation Check
+   Command: pytest -p no:cacheprovider -v tests/agent/test_mode_isolation.py
+   Result:  3 passed in 1.31s (exit code 0)
+   Verify:  import sys, agent, agent.selection; assert 'optuna' not in sys.modules -> PASS
+
+6. Complete Combined Repository Suite
+   Command: pytest -p no:cacheprovider tests
+   CWD:     C:\Projects\CKD-AGENT-LOOP
+   Breakdown: 619 shared V4 + 189 Phase 3-9 Agent + 42 Phase 10 Selection = 850 total
+   Result:  850 passed, 0 failed, 0 skipped in 638.75s (0:10:38) (exit code 0)
+
+7. Original Immutable Independent Audit
+   Command: pytest -p no:cacheprovider --noconftest C:\Projects\CKD_CONTRACT_REVIEW\M2_Independent_Audit_V1\audit_tests
+   Result:  71 passed, 12 failed in 1.55s (exit code 1; unchanged expected V1 fixture baseline)
+
+8. Fixture-Migrated Independent Audit (V4)
+   Command: pytest -p no:cacheprovider --noconftest C:\Projects\CKD_CONTRACT_REVIEW\M2_Independent_Audit_Migrated_V4\audit_tests
+   Result:  82 passed, 1 failed in 1.39s (exit code 1; expected remaining schema-only case-insensitive collision check)
+
+9. CLI Demonstrations (Mock Mode + Production Fail-Closed)
+   - Mock CLI Demo:
+     Command: python -B -m scripts.run_mock_selection demo --config configs/agent_config.yaml --max-steps 5
+     Result:  exit code 0, synthetic=true, production_approved=false, clinical_approved=false,
+              final_evaluation_performed=false, final_evaluation_authorized=false,
+              additional_trainer_reservations=0 (before=5, after=5),
+              freeze_created=true, freeze_repeat_created=false, freeze_idempotent_match=true
+   - Production Fail-Closed CLI Check:
+     Command: python -B -m scripts.run_mock_selection demo --config <temp prod config>
+     Result:  exit code 1, ProductionModeUnsupportedError without raw traceback

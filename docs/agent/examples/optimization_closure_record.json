@@ -1,0 +1,21 @@
+{
+  "closure_id": "cls-ex-0001",
+  "campaign_id": "camp-example-001",
+  "policy_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+  "dataset_fingerprint": "fb35619b9960296a83a87ed778c51a4c4d0809377303824372f394e6744ec8a9",
+  "split_manifest_id": "89946b0ea515060848a5ffd277f874a260c1b021715562b21e0c27b45858c59c",
+  "study_name": "ckd_v2_camp-example-001",
+  "close_reason": "Optimized logical experiment budget (12) exhausted with no remaining retryable work",
+  "closed_at_utc": "2026-12-17T06:00:00+00:00",
+  "baseline_status": "SUCCEEDED",
+  "baseline_auroc": 0.5,
+  "total_logical_experiments": 13,
+  "succeeded_experiments": 13,
+  "failed_experiments": 0,
+  "retries_used": 0,
+  "duplicate_proposals_count": 0,
+  "best_observed_experiment_id": "exp-opt-xgb-t0002",
+  "best_observed_model_type": "xgboost",
+  "best_observed_oof_auroc": 0.9018,
+  "synthetic_handover_disclaimer": "Development optimization closure only; NOT clinical approval, champion freeze, or final evaluation authorization."
+}

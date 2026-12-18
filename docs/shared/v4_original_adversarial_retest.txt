@@ -1,0 +1,301 @@
+Command: C:\Projects\CKD-AGENT-LOOP\.venv\Scripts\python.exe -B -m pytest -p no:cacheprovider --noconftest audit_tests -v
+Working Directory: C:\Projects\CKD_CONTRACT_REVIEW\M2_Independent_Audit_V1
+Interpreter: C:\Projects\CKD-AGENT-LOOP\.venv\Scripts\python.exe
+Exit Code: 1
+------------------------------------------------------------------------
+============================= test session starts =============================
+platform win32 -- Python 3.11.9, pytest-8.4.2, pluggy-1.7.0 -- C:\Projects\CKD-AGENT-LOOP\.venv\Scripts\python.exe
+rootdir: C:\Projects\CKD_CONTRACT_REVIEW\M2_Independent_Audit_V1
+plugins: anyio-4.16.0
+collecting ... collected 83 items
+
+audit_tests/test_audit_stage_c_request.py::test_stage_c_canonical_identities_and_defaults FAILED [  1%]
+audit_tests/test_audit_stage_c_request.py::test_stage_c_unicode_homoglyph_and_control_chars_rejected[exp-\xe9] PASSED [  2%]
+audit_tests/test_audit_stage_c_request.py::test_stage_c_unicode_homoglyph_and_control_chars_rejected[exp-\u0430] PASSED [  3%]
+audit_tests/test_audit_stage_c_request.py::test_stage_c_unicode_homoglyph_and_control_chars_rejected[exp\x0b01] PASSED [  4%]
+audit_tests/test_audit_stage_c_request.py::test_stage_c_unicode_homoglyph_and_control_chars_rejected[exp\x0c01] PASSED [  6%]
+audit_tests/test_audit_stage_c_request.py::test_stage_c_unicode_homoglyph_and_control_chars_rejected[exp\x1b01] PASSED [  7%]
+audit_tests/test_audit_stage_c_request.py::test_stage_c_unicode_homoglyph_and_control_chars_rejected[exp\xa001] PASSED [  8%]
+audit_tests/test_audit_stage_c_request.py::test_stage_c_windows_reserved_stems_rejected[CON.json] PASSED [  9%]
+audit_tests/test_audit_stage_c_request.py::test_stage_c_windows_reserved_stems_rejected[prn.parquet] PASSED [ 10%]
+audit_tests/test_audit_stage_c_request.py::test_stage_c_windows_reserved_stems_rejected[AUX.1] PASSED [ 12%]
+audit_tests/test_audit_stage_c_request.py::test_stage_c_windows_reserved_stems_rejected[nul.a] PASSED [ 13%]
+audit_tests/test_audit_stage_c_request.py::test_stage_c_windows_reserved_stems_rejected[com1.yaml] PASSED [ 14%]
+audit_tests/test_audit_stage_c_request.py::test_stage_c_windows_reserved_stems_rejected[LPT9.joblib] PASSED [ 15%]
+audit_tests/test_audit_stage_c_request.py::test_stage_c_bool_float_and_string_coercion_rejected PASSED [ 16%]
+audit_tests/test_audit_stage_c_request.py::test_stage_c_extreme_integer_overflow_rejected PASSED [ 18%]
+audit_tests/test_audit_stage_c_request.py::test_stage_c_case_insensitive_identifier_collision_risk_windows FAILED [ 19%]
+audit_tests/test_audit_stage_c_request.py::test_stage_c_prohibited_aliases_and_nonfinite_rejected PASSED [ 20%]
+audit_tests/test_audit_stage_d_hyperparameters.py::test_stage_d_exhaustive_solver_penalty_matrix[lbfgs-l2-None-True] PASSED [ 21%]
+audit_tests/test_audit_stage_d_hyperparameters.py::test_stage_d_exhaustive_solver_penalty_matrix[lbfgs-None-None-True] PASSED [ 22%]
+audit_tests/test_audit_stage_d_hyperparameters.py::test_stage_d_exhaustive_solver_penalty_matrix[lbfgs-l1-None-False] PASSED [ 24%]
+audit_tests/test_audit_stage_d_hyperparameters.py::test_stage_d_exhaustive_solver_penalty_matrix[lbfgs-elasticnet-0.5-False] PASSED [ 25%]
+audit_tests/test_audit_stage_d_hyperparameters.py::test_stage_d_exhaustive_solver_penalty_matrix[newton-cg-l2-None-True] PASSED [ 26%]
+audit_tests/test_audit_stage_d_hyperparameters.py::test_stage_d_exhaustive_solver_penalty_matrix[newton-cg-None-None-True] PASSED [ 27%]
+audit_tests/test_audit_stage_d_hyperparameters.py::test_stage_d_exhaustive_solver_penalty_matrix[newton-cg-l1-None-False] PASSED [ 28%]
+audit_tests/test_audit_stage_d_hyperparameters.py::test_stage_d_exhaustive_solver_penalty_matrix[liblinear-l1-None-True] PASSED [ 30%]
+audit_tests/test_audit_stage_d_hyperparameters.py::test_stage_d_exhaustive_solver_penalty_matrix[liblinear-l2-None-True] PASSED [ 31%]
+audit_tests/test_audit_stage_d_hyperparameters.py::test_stage_d_exhaustive_solver_penalty_matrix[liblinear-None-None-False] PASSED [ 32%]
+audit_tests/test_audit_stage_d_hyperparameters.py::test_stage_d_exhaustive_solver_penalty_matrix[liblinear-elasticnet-0.5-False] PASSED [ 33%]
+audit_tests/test_audit_stage_d_hyperparameters.py::test_stage_d_exhaustive_solver_penalty_matrix[saga-l1-None-True] PASSED [ 34%]
+audit_tests/test_audit_stage_d_hyperparameters.py::test_stage_d_exhaustive_solver_penalty_matrix[saga-l2-None-True] PASSED [ 36%]
+audit_tests/test_audit_stage_d_hyperparameters.py::test_stage_d_exhaustive_solver_penalty_matrix[saga-None-None-True] PASSED [ 37%]
+audit_tests/test_audit_stage_d_hyperparameters.py::test_stage_d_exhaustive_solver_penalty_matrix[saga-elasticnet-0.0-True] PASSED [ 38%]
+audit_tests/test_audit_stage_d_hyperparameters.py::test_stage_d_exhaustive_solver_penalty_matrix[saga-elasticnet-1.0-True] PASSED [ 39%]
+audit_tests/test_audit_stage_d_hyperparameters.py::test_stage_d_exhaustive_solver_penalty_matrix[saga-elasticnet-None-False] PASSED [ 40%]
+audit_tests/test_audit_stage_d_hyperparameters.py::test_stage_d_exhaustive_solver_penalty_matrix[saga-l2-0.5-False] PASSED [ 42%]
+audit_tests/test_audit_stage_d_hyperparameters.py::test_stage_d_agent_policy_versus_general_validator PASSED [ 43%]
+audit_tests/test_audit_stage_d_hyperparameters.py::test_stage_d_invalid_random_forest_max_features[0] PASSED [ 44%]
+audit_tests/test_audit_stage_d_hyperparameters.py::test_stage_d_invalid_random_forest_max_features[-1] PASSED [ 45%]
+audit_tests/test_audit_stage_d_hyperparameters.py::test_stage_d_invalid_random_forest_max_features[0.0] PASSED [ 46%]
+audit_tests/test_audit_stage_d_hyperparameters.py::test_stage_d_invalid_random_forest_max_features[-0.5] PASSED [ 48%]
+audit_tests/test_audit_stage_d_hyperparameters.py::test_stage_d_invalid_random_forest_max_features[1.0001] PASSED [ 49%]
+audit_tests/test_audit_stage_d_hyperparameters.py::test_stage_d_invalid_random_forest_max_features[True] PASSED [ 50%]
+audit_tests/test_audit_stage_d_hyperparameters.py::test_stage_d_invalid_random_forest_max_features[False] PASSED [ 51%]
+audit_tests/test_audit_stage_d_hyperparameters.py::test_stage_d_invalid_random_forest_max_features[auto] PASSED [ 53%]
+audit_tests/test_audit_stage_d_hyperparameters.py::test_stage_d_invalid_random_forest_max_features[all] PASSED [ 54%]
+audit_tests/test_audit_stage_d_hyperparameters.py::test_stage_d_invalid_random_forest_max_features[bad_mf9] PASSED [ 55%]
+audit_tests/test_audit_stage_d_hyperparameters.py::test_stage_d_invalid_random_forest_max_features[nan] PASSED [ 56%]
+audit_tests/test_audit_stage_d_hyperparameters.py::test_stage_d_xgboost_gamma_extension_bounds PASSED [ 57%]
+audit_tests/test_audit_stage_d_hyperparameters.py::test_stage_d_runtime_n_jobs_ceiling_and_bounds PASSED [ 59%]
+audit_tests/test_audit_stage_d_hyperparameters.py::test_stage_d_mappingproxy_accepted_in_general_validator PASSED [ 60%]
+audit_tests/test_audit_stage_d_hyperparameters.py::test_stage_d_unbounded_hyperparameter_ints_rejected PASSED [ 61%]
+audit_tests/test_audit_stage_e_f_metrics_and_folds.py::test_stage_e_independent_confusion_matrix_reference_validation[100-0-0-0] PASSED [ 62%]
+audit_tests/test_audit_stage_e_f_metrics_and_folds.py::test_stage_e_independent_confusion_matrix_reference_validation[0-0-0-100] PASSED [ 63%]
+audit_tests/test_audit_stage_e_f_metrics_and_folds.py::test_stage_e_independent_confusion_matrix_reference_validation[75-0-25-0] PASSED [ 65%]
+audit_tests/test_audit_stage_e_f_metrics_and_folds.py::test_stage_e_independent_confusion_matrix_reference_validation[0-25-0-75] PASSED [ 66%]
+audit_tests/test_audit_stage_e_f_metrics_and_folds.py::test_stage_e_independent_confusion_matrix_reference_validation[11672-4023-1857-3448] PASSED [ 67%]
+audit_tests/test_audit_stage_e_f_metrics_and_folds.py::test_stage_e_exact_1e6_tolerance_both_sides PASSED [ 68%]
+audit_tests/test_audit_stage_e_f_metrics_and_folds.py::test_stage_e_calibration_ece_cannot_exceed_mce PASSED [ 69%]
+audit_tests/test_audit_stage_e_f_metrics_and_folds.py::test_stage_e_brier_score_required_when_nonempty PASSED [ 71%]
+audit_tests/test_audit_stage_e_f_metrics_and_folds.py::test_stage_f_independent_ddof0_and_pooled_auroc_independence FAILED [ 72%]
+audit_tests/test_audit_stage_e_f_metrics_and_folds.py::test_stage_f_ddof1_std_rejected_in_candidate_result FAILED [ 73%]
+audit_tests/test_audit_stage_e_f_metrics_and_folds.py::test_stage_f_contradictory_fold_partition_counts_rejected PASSED [ 74%]
+audit_tests/test_audit_stage_g_h_artifacts_and_binding.py::test_stage_g_unc_scheme_padding_and_traversal_uris_rejected[\\\\server\\share\\campaign\\pipeline.joblib] PASSED [ 75%]
+audit_tests/test_audit_stage_g_h_artifacts_and_binding.py::test_stage_g_unc_scheme_padding_and_traversal_uris_rejected[//server/share/campaign/pipeline.joblib] PASSED [ 77%]
+audit_tests/test_audit_stage_g_h_artifacts_and_binding.py::test_stage_g_unc_scheme_padding_and_traversal_uris_rejected[D:/artifacts/pipeline.joblib] PASSED [ 78%]
+audit_tests/test_audit_stage_g_h_artifacts_and_binding.py::test_stage_g_unc_scheme_padding_and_traversal_uris_rejected[audit-campaign-01/audit-exp-001/attempt_1/pipeline.joblib] PASSED [ 79%]
+audit_tests/test_audit_stage_g_h_artifacts_and_binding.py::test_stage_g_unc_scheme_padding_and_traversal_uris_rejected[audit-campaign-01/audit-exp-001/attempt_0001/pipeline.joblib] PASSED [ 80%]
+audit_tests/test_audit_stage_g_h_artifacts_and_binding.py::test_stage_g_unc_scheme_padding_and_traversal_uris_rejected[audit-campaign-01/audit-exp-001/attempt_001/./pipeline.joblib] PASSED [ 81%]
+audit_tests/test_audit_stage_g_h_artifacts_and_binding.py::test_stage_g_unc_scheme_padding_and_traversal_uris_rejected[audit-campaign-01/audit-exp-001/attempt_001/%2fpipeline.joblib] PASSED [ 83%]
+audit_tests/test_audit_stage_g_h_artifacts_and_binding.py::test_stage_g_unc_scheme_padding_and_traversal_uris_rejected[audit-campaign-01/audit-exp-001/attempt_001/pipeline.joblib\x00] PASSED [ 84%]
+audit_tests/test_audit_stage_g_h_artifacts_and_binding.py::test_stage_g_37_predictors_and_leakage_rejection FAILED [ 85%]
+audit_tests/test_audit_stage_g_h_artifacts_and_binding.py::test_stage_h_invalid_candidate_status_and_restricted_fold_scope_rejected PASSED [ 86%]
+audit_tests/test_audit_stage_g_h_artifacts_and_binding.py::test_stage_h_validation_metrics_calibration_mismatch_rejected PASSED [ 87%]
+audit_tests/test_audit_stage_g_h_artifacts_and_binding.py::test_stage_h_runtime_n_jobs_up_to_32_supported_on_result_and_provenance FAILED [ 89%]
+audit_tests/test_audit_stage_g_h_artifacts_and_binding.py::test_stage_h_resolved_estimator_defaults_random_state_supported FAILED [ 90%]
+audit_tests/test_audit_stage_g_h_artifacts_and_binding.py::test_stage_h_failed_binding_rejects_mismatches FAILED [ 91%]
+audit_tests/test_audit_stage_g_h_artifacts_and_binding.py::test_stage_h_optional_provenance_skips_random_seed_binding FAILED [ 92%]
+audit_tests/test_audit_stage_i_j_immutability_and_privacy.py::test_stage_i_nested_mapping_and_sequence_immutability FAILED [ 93%]
+audit_tests/test_audit_stage_i_j_immutability_and_privacy.py::test_stage_i_bypasses_caught_by_boundary_revalidation_and_binding FAILED [ 95%]
+audit_tests/test_audit_stage_i_j_immutability_and_privacy.py::test_stage_i_canonical_json_independent_of_dict_insertion_order FAILED [ 96%]
+audit_tests/test_audit_stage_i_j_immutability_and_privacy.py::test_stage_j_structured_error_blocks_unc_paths_and_colon_secrets PASSED [ 97%]
+audit_tests/test_audit_stage_i_j_immutability_and_privacy.py::test_stage_j_structured_error_nested_objects_and_key_types PASSED [ 98%]
+audit_tests/test_audit_stage_i_j_immutability_and_privacy.py::test_stage_k_extra_fields_rejected_on_all_contract_models PASSED [100%]
+
+================================== FAILURES ===================================
+_______________ test_stage_c_canonical_identities_and_defaults ________________
+
+    def test_stage_c_canonical_identities_and_defaults():
+>       req = ExperimentRequest.model_validate(base_request())
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       pydantic_core._pydantic_core.ValidationError: 1 validation error for ExperimentRequest
+E       split_manifest_id
+E         Value error, Invalid SHA-256 checksum [type=value_error, input_value='audit-split-sgkf5', input_type=str]
+E           For further information visit https://errors.pydantic.dev/2.14/v/value_error
+
+audit_tests\test_audit_stage_c_request.py:15: ValidationError
+_______ test_stage_c_case_insensitive_identifier_collision_risk_windows _______
+
+    def test_stage_c_case_insensitive_identifier_collision_risk_windows():
+        # AUDIT-006: Mixed-case identifiers are distinct in contract but collide on Windows NTFS
+>       r1 = ExperimentRequest.model_validate(base_request())
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       pydantic_core._pydantic_core.ValidationError: 1 validation error for ExperimentRequest
+E       split_manifest_id
+E         Value error, Invalid SHA-256 checksum [type=value_error, input_value='audit-split-sgkf5', input_type=str]
+E           For further information visit https://errors.pydantic.dev/2.14/v/value_error
+
+audit_tests\test_audit_stage_c_request.py:81: ValidationError
+________ test_stage_f_independent_ddof0_and_pooled_auroc_independence _________
+
+    def test_stage_f_independent_ddof0_and_pooled_auroc_independence():
+>       res = CandidateResult.model_validate(base_success_result())
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       pydantic_core._pydantic_core.ValidationError: 2 validation errors for CandidateResult
+E       split_manifest_id
+E         Value error, Invalid SHA-256 checksum [type=value_error, input_value='audit-split-sgkf5', input_type=str]
+E           For further information visit https://errors.pydantic.dev/2.14/v/value_error
+E       artifact_manifest.split_manifest_id
+E         Value error, Invalid SHA-256 checksum [type=value_error, input_value='audit-split-sgkf5', input_type=str]
+E           For further information visit https://errors.pydantic.dev/2.14/v/value_error
+
+audit_tests\test_audit_stage_e_f_metrics_and_folds.py:71: ValidationError
+_____________ test_stage_f_ddof1_std_rejected_in_candidate_result _____________
+
+    def test_stage_f_ddof1_std_rejected_in_candidate_result():
+        payload = base_success_result()
+        vals = [f["metrics"]["auroc"] for f in payload["fold_metrics"]]
+        mean = sum(vals) / 5
+        ddof1_std = (sum((x - mean) ** 2 for x in vals) / 4) ** 0.5
+        payload["cv_summary"]["auroc_std"] = ddof1_std
+        with pytest.raises(ValidationError, match="auroc_std"):
+>           CandidateResult.model_validate(payload)
+E           pydantic_core._pydantic_core.ValidationError: 2 validation errors for CandidateResult
+E           split_manifest_id
+E             Value error, Invalid SHA-256 checksum [type=value_error, input_value='audit-split-sgkf5', input_type=str]
+E               For further information visit https://errors.pydantic.dev/2.14/v/value_error
+E           artifact_manifest.split_manifest_id
+E             Value error, Invalid SHA-256 checksum [type=value_error, input_value='audit-split-sgkf5', input_type=str]
+E               For further information visit https://errors.pydantic.dev/2.14/v/value_error
+
+audit_tests\test_audit_stage_e_f_metrics_and_folds.py:90: ValidationError
+
+During handling of the above exception, another exception occurred:
+
+    def test_stage_f_ddof1_std_rejected_in_candidate_result():
+        payload = base_success_result()
+        vals = [f["metrics"]["auroc"] for f in payload["fold_metrics"]]
+        mean = sum(vals) / 5
+        ddof1_std = (sum((x - mean) ** 2 for x in vals) / 4) ** 0.5
+        payload["cv_summary"]["auroc_std"] = ddof1_std
+>       with pytest.raises(ValidationError, match="auroc_std"):
+E       AssertionError: Regex pattern did not match.
+E        Regex: 'auroc_std'
+E        Input: "2 validation errors for CandidateResult\nsplit_manifest_id\n  Value error, Invalid SHA-256 checksum [type=value_error, input_value='audit-split-sgkf5', input_type=str]\n    For further information visit https://errors.pydantic.dev/2.14/v/value_error\nartifact_manifest.split_manifest_id\n  Value error, Invalid SHA-256 checksum [type=value_error, input_value='audit-split-sgkf5', input_type=str]\n    For further information visit https://errors.pydantic.dev/2.14/v/value_error"
+
+audit_tests\test_audit_stage_e_f_metrics_and_folds.py:89: AssertionError
+______________ test_stage_g_37_predictors_and_leakage_rejection _______________
+
+    def test_stage_g_37_predictors_and_leakage_rejection():
+>       prov = ArtifactProvenance.model_validate(base_provenance())
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       pydantic_core._pydantic_core.ValidationError: 1 validation error for ArtifactProvenance
+E       split_manifest_id
+E         Value error, Invalid SHA-256 checksum [type=value_error, input_value='audit-split-sgkf5', input_type=str]
+E           For further information visit https://errors.pydantic.dev/2.14/v/value_error
+
+audit_tests\test_audit_stage_g_h_artifacts_and_binding.py:47: ValidationError
+___ test_stage_h_runtime_n_jobs_up_to_32_supported_on_result_and_provenance ___
+
+    def test_stage_h_runtime_n_jobs_up_to_32_supported_on_result_and_provenance():
+        # AUDIT-001: ABSOLUTE_MAX_N_JOBS=32 is unreachable because CandidateResult/ArtifactProvenance hardcode 8
+>       res = CandidateResult.model_validate(
+            base_success_result(
+                model_type="random_forest",
+                requested_hp={"n_estimators": 100},
+                resolved_hp={"n_estimators": 100, "n_jobs": 16},
+            )
+        )
+E       pydantic_core._pydantic_core.ValidationError: 2 validation errors for CandidateResult
+E       split_manifest_id
+E         Value error, Invalid SHA-256 checksum [type=value_error, input_value='audit-split-sgkf5', input_type=str]
+E           For further information visit https://errors.pydantic.dev/2.14/v/value_error
+E       artifact_manifest.split_manifest_id
+E         Value error, Invalid SHA-256 checksum [type=value_error, input_value='audit-split-sgkf5', input_type=str]
+E           For further information visit https://errors.pydantic.dev/2.14/v/value_error
+
+audit_tests\test_audit_stage_g_h_artifacts_and_binding.py:97: ValidationError
+_______ test_stage_h_resolved_estimator_defaults_random_state_supported _______
+
+    def test_stage_h_resolved_estimator_defaults_random_state_supported():
+        # AUDIT-002: Member 1 architecture pins random_state/tree_method/eval_metric in resolved estimator
+>       res = CandidateResult.model_validate(
+            base_success_result(
+                model_type="xgboost",
+                requested_hp={"n_estimators": 100},
+                resolved_hp={
+                    "n_estimators": 100,
+                    "random_state": 42,
+                    "tree_method": "hist",
+                    "eval_metric": "logloss",
+                },
+            )
+        )
+E       pydantic_core._pydantic_core.ValidationError: 2 validation errors for CandidateResult
+E       split_manifest_id
+E         Value error, Invalid SHA-256 checksum [type=value_error, input_value='audit-split-sgkf5', input_type=str]
+E           For further information visit https://errors.pydantic.dev/2.14/v/value_error
+E       artifact_manifest.split_manifest_id
+E         Value error, Invalid SHA-256 checksum [type=value_error, input_value='audit-split-sgkf5', input_type=str]
+E           For further information visit https://errors.pydantic.dev/2.14/v/value_error
+
+audit_tests\test_audit_stage_g_h_artifacts_and_binding.py:119: ValidationError
+_______________ test_stage_h_failed_binding_rejects_mismatches ________________
+
+    def test_stage_h_failed_binding_rejects_mismatches():
+>       req = ExperimentRequest.model_validate(base_request())
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       pydantic_core._pydantic_core.ValidationError: 1 validation error for ExperimentRequest
+E       split_manifest_id
+E         Value error, Invalid SHA-256 checksum [type=value_error, input_value='audit-split-sgkf5', input_type=str]
+E           For further information visit https://errors.pydantic.dev/2.14/v/value_error
+
+audit_tests\test_audit_stage_g_h_artifacts_and_binding.py:135: ValidationError
+_________ test_stage_h_optional_provenance_skips_random_seed_binding __________
+
+    def test_stage_h_optional_provenance_skips_random_seed_binding():
+        # Demonstrates limitation AUDIT-009: omitting provenance skips random_seed check
+>       req = ExperimentRequest.model_validate(base_request())
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       pydantic_core._pydantic_core.ValidationError: 1 validation error for ExperimentRequest
+E       split_manifest_id
+E         Value error, Invalid SHA-256 checksum [type=value_error, input_value='audit-split-sgkf5', input_type=str]
+E           For further information visit https://errors.pydantic.dev/2.14/v/value_error
+
+audit_tests\test_audit_stage_g_h_artifacts_and_binding.py:146: ValidationError
+____________ test_stage_i_nested_mapping_and_sequence_immutability ____________
+
+    def test_stage_i_nested_mapping_and_sequence_immutability():
+>       res = CandidateResult.model_validate(base_success_result())
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       pydantic_core._pydantic_core.ValidationError: 2 validation errors for CandidateResult
+E       split_manifest_id
+E         Value error, Invalid SHA-256 checksum [type=value_error, input_value='audit-split-sgkf5', input_type=str]
+E           For further information visit https://errors.pydantic.dev/2.14/v/value_error
+E       artifact_manifest.split_manifest_id
+E         Value error, Invalid SHA-256 checksum [type=value_error, input_value='audit-split-sgkf5', input_type=str]
+E           For further information visit https://errors.pydantic.dev/2.14/v/value_error
+
+audit_tests\test_audit_stage_i_j_immutability_and_privacy.py:22: ValidationError
+______ test_stage_i_bypasses_caught_by_boundary_revalidation_and_binding ______
+
+    def test_stage_i_bypasses_caught_by_boundary_revalidation_and_binding():
+>       req = ExperimentRequest.model_validate(base_request())
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       pydantic_core._pydantic_core.ValidationError: 1 validation error for ExperimentRequest
+E       split_manifest_id
+E         Value error, Invalid SHA-256 checksum [type=value_error, input_value='audit-split-sgkf5', input_type=str]
+E           For further information visit https://errors.pydantic.dev/2.14/v/value_error
+
+audit_tests\test_audit_stage_i_j_immutability_and_privacy.py:34: ValidationError
+_______ test_stage_i_canonical_json_independent_of_dict_insertion_order _______
+
+    def test_stage_i_canonical_json_independent_of_dict_insertion_order():
+        p1 = base_request()
+        p1["hyperparameters"] = {"penalty": "l2", "C": 1.0}
+        p2 = base_request()
+        p2["hyperparameters"] = {"C": 1.0, "penalty": "l2"}
+    
+>       r1 = ExperimentRequest.model_validate(p1)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       pydantic_core._pydantic_core.ValidationError: 1 validation error for ExperimentRequest
+E       split_manifest_id
+E         Value error, Invalid SHA-256 checksum [type=value_error, input_value='audit-split-sgkf5', input_type=str]
+E           For further information visit https://errors.pydantic.dev/2.14/v/value_error
+
+audit_tests\test_audit_stage_i_j_immutability_and_privacy.py:61: ValidationError
+=========================== short test summary info ===========================
+FAILED audit_tests/test_audit_stage_c_request.py::test_stage_c_canonical_identities_and_defaults
+FAILED audit_tests/test_audit_stage_c_request.py::test_stage_c_case_insensitive_identifier_collision_risk_windows
+FAILED audit_tests/test_audit_stage_e_f_metrics_and_folds.py::test_stage_f_independent_ddof0_and_pooled_auroc_independence
+FAILED audit_tests/test_audit_stage_e_f_metrics_and_folds.py::test_stage_f_ddof1_std_rejected_in_candidate_result
+FAILED audit_tests/test_audit_stage_g_h_artifacts_and_binding.py::test_stage_g_37_predictors_and_leakage_rejection
+FAILED audit_tests/test_audit_stage_g_h_artifacts_and_binding.py::test_stage_h_runtime_n_jobs_up_to_32_supported_on_result_and_provenance
+FAILED audit_tests/test_audit_stage_g_h_artifacts_and_binding.py::test_stage_h_resolved_estimator_defaults_random_state_supported
+FAILED audit_tests/test_audit_stage_g_h_artifacts_and_binding.py::test_stage_h_failed_binding_rejects_mismatches
+FAILED audit_tests/test_audit_stage_g_h_artifacts_and_binding.py::test_stage_h_optional_provenance_skips_random_seed_binding
+FAILED audit_tests/test_audit_stage_i_j_immutability_and_privacy.py::test_stage_i_nested_mapping_and_sequence_immutability
+FAILED audit_tests/test_audit_stage_i_j_immutability_and_privacy.py::test_stage_i_bypasses_caught_by_boundary_revalidation_and_binding
+FAILED audit_tests/test_audit_stage_i_j_immutability_and_privacy.py::test_stage_i_canonical_json_independent_of_dict_insertion_order
+======================== 12 failed, 71 passed in 1.30s ========================

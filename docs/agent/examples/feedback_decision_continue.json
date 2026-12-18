@@ -1,0 +1,19 @@
+{
+  "decision_id": "fb-ex-0001",
+  "campaign_id": "camp-example-001",
+  "evidence_key": "exec:res-0001:TRIAL_COMPLETED",
+  "evidence_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "feedback_category": "TERMINAL_VALID_DEVELOPMENT_RESULT",
+  "action": "CONTINUE_OPTIMIZATION",
+  "reason_code": "VALID_DEVELOPMENT_RESULT_CONTINUING",
+  "policy_version": "phase8-feedback-policy-1.0",
+  "experiment_id": "exp-opt-xgb-t0002",
+  "attempt": 1,
+  "optuna_trial_number": 2,
+  "operator_intervention_required": false,
+  "scientific_proposal_permitted": true,
+  "retry_permitted": false,
+  "replayed": false,
+  "message": "Valid development result recorded; optimization continues within remaining budget.",
+  "created_at_utc": "2026-12-17T06:00:00+00:00"
+}
