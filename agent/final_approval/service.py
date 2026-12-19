@@ -24,8 +24,10 @@ from agent.final_approval.models import (
     ApprovalUsabilityStatus,
     DEFAULT_EXECUTION_LEASE_TTL_SECONDS,
     FinalApprovalLifecycleState,
+    FinalApprovalOutcome,
     FinalAuthorizationState,
     FinalEvaluationExecutionStatus,
+    FinalExecutionClaimState,
     MockApprovalUsabilityAssessment,
     MockApprovedReference,
     MockFinalApprovalDecision,
@@ -45,6 +47,7 @@ from agent.final_approval.reservation import (
     build_final_evaluation_reservation,
 )
 from agent.final_approval.verification import (
+    verify_authoritative_execution_claim_binding,
     verify_authorization_integrity,
     verify_decision_integrity,
     verify_public_result_integrity,
@@ -192,6 +195,72 @@ class FinalApprovalService:
             verify_decision_integrity(existing_dec)
             if existing_priv is not None:
                 verify_public_result_integrity(existing_pub, private_result=existing_priv)
+            if (
+                existing_dec.campaign_id != cid
+                or existing_pub.campaign_id != cid
+                or existing_dec.evaluation_op_id != existing_pub.evaluation_op_id
+                or existing_dec.public_result_id != existing_pub.public_result_id
+                or existing_dec.public_result_digest != existing_pub.public_result_digest
+            ):
+                raise FinalProjectionError("Cached terminal decision disagrees with public result")
+            if isinstance(op, LegacyMockFinalOperationRecord):
+                # Historical V1 (1.5.0) record: never fabricate a claim; PASS still fails closed via get_approved_reference
+                existing_app = self.repository.get_approved_reference(cid)
+                return existing_pub, existing_app, existing_dec, False
+            assert isinstance(op, MockFinalOperationRecord)
+            if existing_priv is None:
+                raise FinalProjectionError(
+                    f"Cached terminal replay for operation {op.evaluation_op_id!r} requires persisted private evidence"
+                )
+            if existing_pub.terminal_outcome == FinalApprovalOutcome.MOCK_FINAL_APPROVED:
+                existing_app = self.repository.get_approved_reference(cid)
+                return existing_pub, existing_app, existing_dec, False
+            replay_auth = self.repository.get_authorization_by_id(op.authorization_id)
+            if replay_auth is None or isinstance(replay_auth, LegacyMockFinalAuthorization):
+                raise FinalAuthorizationError(
+                    f"Authoritative 1.6.0 authorization missing for cached replay of {op.evaluation_op_id!r}"
+                )
+            if existing_pub.execution_status == FinalEvaluationExecutionStatus.COMPLETED:
+                verify_authoritative_execution_claim_binding(
+                    claim=op.execution_claim,
+                    operation=op,
+                    allowed_claim_states=(FinalExecutionClaimState.COMPLETED,),
+                    require_claim=True,
+                    require_inactivity_confirmed=False,
+                    authorization=replay_auth,
+                    private_result=existing_priv,
+                    public_result=existing_pub,
+                    decision=existing_dec,
+                )
+            elif existing_pub.execution_status == FinalEvaluationExecutionStatus.FAILED:
+                verify_authoritative_execution_claim_binding(
+                    claim=op.execution_claim,
+                    operation=op,
+                    allowed_claim_states=(
+                        FinalExecutionClaimState.COMPLETED,
+                        FinalExecutionClaimState.INTERRUPTED,
+                        FinalExecutionClaimState.FENCED_OUT,
+                    ),
+                    require_claim=(op.invocation_count == 1),
+                    authorization=replay_auth,
+                    private_result=existing_priv,
+                    public_result=existing_pub,
+                    decision=existing_dec,
+                )
+            else:
+                verify_authoritative_execution_claim_binding(
+                    claim=op.execution_claim,
+                    operation=op,
+                    allowed_claim_states=(
+                        FinalExecutionClaimState.INTERRUPTED,
+                        FinalExecutionClaimState.FENCED_OUT,
+                    ),
+                    require_claim=(op.invocation_count == 1),
+                    authorization=replay_auth,
+                    private_result=existing_priv,
+                    public_result=existing_pub,
+                    decision=existing_dec,
+                )
             existing_app = self.repository.get_approved_reference(cid)
             return existing_pub, existing_app, existing_dec, False
 

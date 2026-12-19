@@ -33,6 +33,7 @@ from agent.selection.models import canonical_json_sha256
 from shared.validators import validate_attempt, validate_identifier, validate_sha256
 
 LEGACY_V1_ORIGIN_TAG: Final[str] = "LEGACY_V1_1_5_0_UNVERIFIED"
+LEGACY_V1_PRE_INVENTORY_V2_MIGRATED_TAG: Final[str] = "LEGACY_V1_1_5_0_V2_MIGRATED_NO_INVENTORY"
 
 _LEGACY_V1_AUTH_INTENT_FIELDS: tuple[str, ...] = (
     "synthetic_contract_version",
@@ -335,7 +336,10 @@ class LegacyMockFinalOperationRecord(_StrictLegacyV1Model):
     created_at_utc: StrictStr
     updated_at_utc: StrictStr
     historical_unverified: Literal[True] = True
-    origin_tag: Literal["LEGACY_V1_1_5_0_UNVERIFIED"] = LEGACY_V1_ORIGIN_TAG
+    origin_tag: Literal[
+        "LEGACY_V1_1_5_0_UNVERIFIED",
+        "LEGACY_V1_1_5_0_V2_MIGRATED_NO_INVENTORY",
+    ] = LEGACY_V1_ORIGIN_TAG
 
     @property
     def execution_claim(self) -> None:
@@ -496,3 +500,141 @@ def has_trusted_legacy_1_5_0_migration_evidence(
     if raw_json is None:
         return False
     return entry.get("record_sha256") == _sha256_text(raw_json)
+
+
+def _is_prior_v2_migration_without_inventory(conn: sqlite3.Connection) -> bool:
+    """Return True ONLY when schema_metadata indicates prior 1.5.0->1.6.0 migration with NO inventory key."""
+
+    meta = {
+        row["key"]: row["value"]
+        for row in conn.execute(
+            "SELECT key, value FROM schema_metadata WHERE key IN ('migrated_from_version', 'migration_mode', 'legacy_1_5_0_inventory');"
+        ).fetchall()
+    }
+    if "legacy_1_5_0_inventory" in meta:
+        return False
+    from_ver = meta.get("migrated_from_version")
+    if from_ver not in ("1.0.0", "1.1.0", "1.2.0", "1.3.0", "1.4.0", "1.5.0"):
+        return False
+    return meta.get("migration_mode") == f"explicit_{from_ver}_to_1.6.0_preserve_rows"
+
+
+def _allowance_is_unverified_legacy(conn: sqlite3.Connection, allowance_key: str) -> tuple[bool, bool]:
+    """Return (row_exists, is_strictly_unverified_legacy_1_5_0_row)."""
+
+    arow = conn.execute(
+        """
+        SELECT historical_unverified, canonical_holdout_id, synthetic_dataset_lineage
+        FROM synthetic_holdout_allowances
+        WHERE allowance_key = ?;
+        """,
+        (allowance_key,),
+    ).fetchone()
+    if arow is None:
+        return False, False
+    is_legacy = (
+        int(arow["historical_unverified"] or 0) == 1
+        and arow["canonical_holdout_id"] is None
+        and arow["synthetic_dataset_lineage"] is None
+    )
+    return True, is_legacy
+
+
+def classify_legacy_v1_record_origin(
+    conn: sqlite3.Connection,
+    *,
+    category: Literal["authorizations", "operations", "approved_references"],
+    record_id: str,
+    raw_json: str | None = None,
+    request_json: str | None = None,
+    reservation_json: str | None = None,
+) -> Literal[
+    "LEGACY_V1_1_5_0_UNVERIFIED",
+    "LEGACY_V1_1_5_0_V2_MIGRATED_NO_INVENTORY",
+] | None:
+    """Classify unmodified V1 (1.5.0) record origin strictly without fabricating inventory or authority.
+
+    Returns:
+      - `LEGACY_V1_1_5_0_UNVERIFIED` when migration-time `legacy_1_5_0_inventory` matches exact raw SHA-256.
+      - `LEGACY_V1_1_5_0_V2_MIGRATED_NO_INVENTORY` ONLY when `legacy_1_5_0_inventory` key is absent from a
+        prior `1.5.0 -> 1.6.0` migration AND row structure + allowance flags match pre-V3 V2-migrated state.
+      - `None` otherwise (current 1.6.0 validation applies strictly, failing closed on missing fields).
+    """
+
+    if has_trusted_legacy_1_5_0_migration_evidence(
+        conn,
+        category=category,
+        record_id=record_id,
+        raw_json=raw_json,
+        request_json=request_json,
+        reservation_json=reservation_json,
+    ):
+        return LEGACY_V1_ORIGIN_TAG
+
+    if not _is_prior_v2_migration_without_inventory(conn):
+        return None
+
+    try:
+        if category == "operations":
+            if request_json is None or reservation_json is None:
+                return None
+            req_d = json.loads(request_json)
+            res_d = json.loads(reservation_json)
+            if not isinstance(req_d, dict) or not isinstance(res_d, dict):
+                return None
+            if (
+                "canonical_holdout_id" in req_d
+                or "synthetic_dataset_lineage" in req_d
+                or "canonical_holdout_id" in res_d
+                or "synthetic_dataset_lineage" in res_d
+            ):
+                return None
+            allow_key = str(res_d.get("allowance_key", ""))
+            exists, is_legacy_allow = _allowance_is_unverified_legacy(conn, allow_key)
+            if not (exists and is_legacy_allow):
+                return None
+            return LEGACY_V1_PRE_INVENTORY_V2_MIGRATED_TAG
+
+        if raw_json is None:
+            return None
+        obj = json.loads(raw_json)
+        if not isinstance(obj, dict):
+            return None
+        if "canonical_holdout_id" in obj or "synthetic_dataset_lineage" in obj:
+            return None
+
+        if category == "authorizations":
+            allow_key = str(obj.get("allowance_key", ""))
+            exists, is_legacy_allow = _allowance_is_unverified_legacy(conn, allow_key)
+            if exists:
+                return LEGACY_V1_PRE_INVENTORY_V2_MIGRATED_TAG if is_legacy_allow else None
+            # Unreserved V1 ISSUED/REVOKED authorization has no allowance row yet
+            auth_state = obj.get("authorization_state")
+            if auth_state not in ("ISSUED", "REVOKED"):
+                return None
+            op_row = conn.execute(
+                "SELECT 1 FROM synthetic_final_operations WHERE authorization_id = ?;",
+                (record_id,),
+            ).fetchone()
+            return LEGACY_V1_PRE_INVENTORY_V2_MIGRATED_TAG if op_row is None else None
+
+        if category == "approved_references":
+            aid = str(obj.get("authorization_id", ""))
+            if not aid:
+                return None
+            arow = conn.execute(
+                "SELECT record_json FROM synthetic_final_authorizations WHERE authorization_id = ?;",
+                (aid,),
+            ).fetchone()
+            if arow is None:
+                return None
+            a_origin = classify_legacy_v1_record_origin(
+                conn,
+                category="authorizations",
+                record_id=aid,
+                raw_json=str(arow["record_json"]),
+            )
+            return LEGACY_V1_PRE_INVENTORY_V2_MIGRATED_TAG if a_origin is not None else None
+    except Exception:
+        return None
+    return None

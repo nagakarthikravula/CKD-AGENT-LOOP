@@ -4,12 +4,21 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 
-from agent.errors import ClockAnomalyError, FinalEvaluationError, FinalExecutionOwnershipError, FinalProjectionError
+from agent.errors import (
+    ClockAnomalyError,
+    FinalAuthorizationError,
+    FinalEvaluationError,
+    FinalExecutionOwnershipError,
+    FinalHoldoutRegistryError,
+    FinalProjectionError,
+)
+from agent.final_approval.holdout_registry import resolve_trusted_holdout_in_tx
 from agent.final_approval.legacy_v1 import LegacyMockFinalAuthorization, LegacyMockFinalOperationRecord
 from agent.final_approval.lifecycle import derive_final_approval_lifecycle_state
 from agent.final_approval.models import (
     FINAL_PRIVATE_RESULT_SCHEMA_VERSION,
     FinalApprovalLifecycleState,
+    FinalAuthorizationState,
     FinalEvaluationExecutionStatus,
     FinalExecutionClaimState,
     MockFinalOperationRecord,
@@ -29,6 +38,61 @@ from agent.final_approval.verification import (
 from agent.registry import utc_now_iso
 from agent.selection.models import canonical_json_sha256
 from shared.validators import validate_identifier
+
+
+def is_authorization_eligible_for_new_reservation(
+    repo: FinalApprovalRepository,
+    *,
+    blocked_integrity: bool,
+    lifecycle_state: FinalApprovalLifecycleState,
+    auth: object | None,
+    operation: object | None,
+    allowance_locked: bool,
+) -> tuple[bool, str | None]:
+    """Advisory eligibility predicate aligned with transactional reservation preconditions (non-authoritative)."""
+
+    if blocked_integrity or lifecycle_state != FinalApprovalLifecycleState.MOCK_AUTHORIZED:
+        return False, None
+    if operation is not None or allowance_locked:
+        return False, None
+    if auth is None:
+        return False, None
+    if isinstance(auth, LegacyMockFinalAuthorization):
+        return (
+            False,
+            f"Historical Phase 11 V1 (1.5.0) authorization {auth.authorization_id!r} lacks authoritative 1.6.0 holdout lineage; not eligible for new reservation",
+        )
+    canon_id = getattr(auth, "canonical_holdout_id", None)
+    lineage = getattr(auth, "synthetic_dataset_lineage", None)
+    auth_state = getattr(auth, "authorization_state", None)
+    if auth_state != FinalAuthorizationState.ISSUED:
+        return False, None
+    if not canon_id or not lineage:
+        return (
+            False,
+            "Authorization lacks required canonical_holdout_id or synthetic_dataset_lineage; not eligible for new reservation",
+        )
+    ds_fp = getattr(auth, "dataset_fingerprint", None)
+    if not ds_fp:
+        return False, "Authorization lacks dataset_fingerprint; not eligible for new reservation"
+    try:
+        with repo.backend.read_connection() as conn:
+            spec = resolve_trusted_holdout_in_tx(
+                conn,
+                requested_holdout_id=canon_id,
+                dataset_fingerprint=ds_fp,
+            )
+    except (FinalAuthorizationError, FinalHoldoutRegistryError, FinalProjectionError):
+        return (
+            False,
+            f"Registered synthetic holdout evidence missing or ineligible for {canon_id!r}; not eligible for new reservation",
+        )
+    if spec.canonical_holdout_id != canon_id or spec.synthetic_dataset_lineage != lineage:
+        return (
+            False,
+            f"Registered synthetic holdout evidence mismatch for {canon_id!r}; not eligible for new reservation",
+        )
+    return True, None
 
 
 def assess_final_approval_recovery(
@@ -143,12 +207,15 @@ def assess_final_approval_recovery(
             ),
         )
 
-    safe_new = (
-        not camp.blocked_integrity
-        and state == FinalApprovalLifecycleState.MOCK_AUTHORIZED
-        and op is None
-        and not allowance_locked
+    safe_new, advisory_reason = is_authorization_eligible_for_new_reservation(
+        repo,
+        blocked_integrity=camp.blocked_integrity,
+        lifecycle_state=state,
+        auth=auth,
+        operation=op,
+        allowance_locked=allowance_locked,
     )
+    msg = advisory_reason if advisory_reason is not None else f"Phase 11 state {state.value} is consistent"
     return MockFinalRecoveryReport(
         campaign_id=cid,
         lifecycle_state=state,
@@ -161,7 +228,7 @@ def assess_final_approval_recovery(
         evaluation_op_id=op.evaluation_op_id if op else None,
         public_result_id=pub.public_result_id if pub else None,
         approval_id=app.approval_id if app else None,
-        message=f"Phase 11 state {state.value} is consistent",
+        message=msg,
     )
 
 

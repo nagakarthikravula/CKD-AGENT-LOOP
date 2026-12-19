@@ -29,10 +29,11 @@ from agent.final_approval.holdout_registry import (
 )
 from agent.final_approval.legacy_v1 import (
     LEGACY_V1_ORIGIN_TAG,
+    LEGACY_V1_PRE_INVENTORY_V2_MIGRATED_TAG,
     LegacyMockApprovedReference,
     LegacyMockFinalAuthorization,
     LegacyMockFinalOperationRecord,
-    has_trusted_legacy_1_5_0_migration_evidence,
+    classify_legacy_v1_record_origin,
     verify_legacy_v1_approved_reference_integrity,
     verify_legacy_v1_authorization_integrity,
     verify_legacy_v1_operation_integrity,
@@ -339,15 +340,20 @@ class FinalApprovalRepository:
         except Exception as exc:
             raise FinalProjectionError(f"Malformed authorization record_json ({type(exc).__name__})") from exc
         aid = str(raw_obj.get("authorization_id", "")) if isinstance(raw_obj, dict) else ""
-        if aid and has_trusted_legacy_1_5_0_migration_evidence(
-            conn,
-            category="authorizations",
-            record_id=aid,
-            raw_json=raw_json,
-        ):
+        origin_tag = (
+            classify_legacy_v1_record_origin(
+                conn,
+                category="authorizations",
+                record_id=aid,
+                raw_json=raw_json,
+            )
+            if aid
+            else None
+        )
+        if origin_tag is not None:
             if not allow_legacy:
                 raise FinalHoldoutRegistryError(
-                    f"Legacy Phase 11 V1 (1.5.0) authorization {aid!r} lacks authoritative 1.6.0 holdout lineage; operation denied"
+                    f"Legacy Phase 11 V1 (1.5.0) authorization {aid!r} ({origin_tag}) lacks authoritative 1.6.0 holdout lineage; operation denied"
                 )
             auth_legacy = verify_legacy_v1_authorization_integrity(raw_json)
             if auth_legacy.authorization_state.value != row["authorization_state"]:
@@ -401,16 +407,17 @@ class FinalApprovalRepository:
         req_json = str(row["request_json"])
         res_json = str(row["reservation_json"])
 
-        if has_trusted_legacy_1_5_0_migration_evidence(
+        origin_tag = classify_legacy_v1_record_origin(
             conn,
             category="operations",
             record_id=op_id,
             request_json=req_json,
             reservation_json=res_json,
-        ):
+        )
+        if origin_tag is not None:
             if not allow_legacy:
                 raise FinalExecutionOwnershipError(
-                    f"Legacy Phase 11 V1 (1.5.0) operation {op_id!r} lacks authoritative 1.6.0 lineage/claim; operation denied"
+                    f"Legacy Phase 11 V1 (1.5.0) operation {op_id!r} ({origin_tag}) lacks authoritative 1.6.0 lineage/claim; operation denied"
                 )
             req_v1, res_v1 = verify_legacy_v1_operation_integrity(req_json, res_json)
             if (
@@ -448,6 +455,7 @@ class FinalApprovalRepository:
                 error_summary=row["error_summary"],
                 created_at_utc=str(row["created_at_utc"]),
                 updated_at_utc=str(row["updated_at_utc"]),
+                origin_tag=origin_tag,
             )
             return legacy_op, None
 
@@ -515,18 +523,19 @@ class FinalApprovalRepository:
     ) -> tuple[MockApprovedReference | LegacyMockApprovedReference, bool]:
         raw_json = str(row["record_json"])
         aid = str(row["approval_id"])
-        if has_trusted_legacy_1_5_0_migration_evidence(
+        origin_tag = classify_legacy_v1_record_origin(
             conn,
             category="approved_references",
             record_id=aid,
             raw_json=raw_json,
-        ):
+        )
+        if origin_tag is not None:
             if not allow_legacy:
                 raise IntegrityIncidentError(
-                    f"Historical Phase 11 V1 (1.5.0) approved reference {aid!r} lacks authoritative 1.6.0 lineage/claim"
+                    f"Historical Phase 11 V1 (1.5.0) approved reference {aid!r} ({origin_tag}) lacks authoritative 1.6.0 lineage/claim"
                 )
-            return verify_legacy_v1_approved_reference_integrity(raw_json), True
-        return MockApprovedReference.model_validate_json(raw_json), False
+            return verify_legacy_v1_approved_reference_integrity(raw_json), origin_tag
+        return MockApprovedReference.model_validate_json(raw_json), None
 
     # ------------------------------------------------------------------
     # Read Queries
@@ -801,7 +810,7 @@ class FinalApprovalRepository:
                 )
 
             try:
-                parsed_app, is_legacy_app = self._parse_approved_reference_row_in_tx(
+                parsed_app, legacy_origin_tag = self._parse_approved_reference_row_in_tx(
                     conn, app_row, allow_legacy=True
                 )
                 priv_row = conn.execute(
@@ -828,7 +837,7 @@ class FinalApprovalRepository:
                 dec = verify_decision_integrity(
                     MockFinalApprovalDecision.model_validate_json(dec_row["record_json"])
                 )
-                if is_legacy_app:
+                if legacy_origin_tag is not None:
                     assert isinstance(parsed_app, LegacyMockApprovedReference)
                     auth_row = conn.execute(
                         "SELECT authorization_state, record_json FROM synthetic_final_authorizations WHERE authorization_id = ? AND campaign_id = ?;",
@@ -844,6 +853,11 @@ class FinalApprovalRepository:
                         or dec.approval_digest != parsed_app.approval_digest
                     ):
                         raise FinalProjectionError("Legacy V1 approved reference disagrees with public/decision record")
+                    detail_note = (
+                        " (prior V2 migration lacking migration-time inventory; observed without retroactive hash fabrication)"
+                        if legacy_origin_tag == LEGACY_V1_PRE_INVENTORY_V2_MIGRATED_TAG
+                        else ""
+                    )
                     return MockApprovalUsabilityAssessment(
                         campaign_id=cid,
                         usability_status=ApprovalUsabilityStatus.HISTORICAL_UNVERIFIED_DENIED,
@@ -853,7 +867,7 @@ class FinalApprovalRepository:
                         blocked_integrity=False,
                         denial_reason=(
                             "Historical Phase 11 V1 (1.5.0) approved reference lacks authoritative 1.6.0 "
-                            "holdout lineage and execution claim; operational approval denied without fabrication"
+                            f"holdout lineage and execution claim{detail_note}; operational approval denied without fabrication"
                         ),
                         approved_reference=None,
                     )
