@@ -223,9 +223,41 @@ class ResourcePolicySection(_StrictConfigModel):
         return self
 
 
+class TrackingMode(str, Enum):
+    """Approved Stage 12.1 tracking modes (no real MLflow or remote mode authorized)."""
+
+    DISABLED = "disabled"
+    IN_MEMORY_FAKE = "in_memory_fake"
+
+
 class TrackingSection(_StrictConfigModel):
     mlflow_experiment_name: Literal["CKD_AGENT_LOOP_V2"] = "CKD_AGENT_LOOP_V2"
-    enabled: Literal[False] = False
+    enabled: StrictBool = False
+    tracking_mode: TrackingMode = TrackingMode.DISABLED
+    synthetic_experiment_namespace: Literal["CKD_AGENT_LOOP_V2_MOCK"] | None = None
+
+    @model_validator(mode="after")
+    def _check_tracking_semantics(self) -> TrackingSection:
+        if not self.enabled:
+            if self.tracking_mode != TrackingMode.DISABLED:
+                raise ValueError(
+                    "tracking_mode must be 'disabled' when tracking.enabled is false"
+                )
+            if self.synthetic_experiment_namespace is not None:
+                raise ValueError(
+                    "synthetic_experiment_namespace must be omitted/null when tracking is disabled"
+                )
+            return self
+
+        if self.tracking_mode != TrackingMode.IN_MEMORY_FAKE:
+            raise ValueError(
+                "Stage 12.1 permits tracking.enabled=true only with tracking_mode='in_memory_fake'"
+            )
+        if self.synthetic_experiment_namespace != "CKD_AGENT_LOOP_V2_MOCK":
+            raise ValueError(
+                "tracking.enabled=true requires synthetic_experiment_namespace='CKD_AGENT_LOOP_V2_MOCK'"
+            )
+        return self
 
 
 class JudgeSection(_StrictConfigModel):
@@ -245,6 +277,14 @@ class AgentConfig(_StrictConfigModel):
     resource_policy: ResourcePolicySection
     tracking: TrackingSection
     judge: JudgeSection
+
+    @model_validator(mode="after")
+    def _check_tracking_execution_mode(self) -> AgentConfig:
+        if self.tracking.enabled and self.project.execution_mode != ExecutionMode.MOCK:
+            raise ValueError(
+                "Synthetic tracking may only be enabled when project.execution_mode is 'mock'"
+            )
+        return self
 
 
 class _DuplicateKeyCheckingLoader(yaml.SafeLoader):
