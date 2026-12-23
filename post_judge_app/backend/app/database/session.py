@@ -14,6 +14,7 @@ def _enable_sqlite_foreign_keys(dbapi_connection, _connection_record) -> None:
     cursor = dbapi_connection.cursor()
     try:
         cursor.execute("PRAGMA foreign_keys=ON")
+        cursor.execute("PRAGMA busy_timeout=5000")
     finally:
         cursor.close()
 
@@ -39,7 +40,7 @@ def create_db_engine(
     engine = create_engine(
         target_url,
         echo=settings.database_echo if echo is None else echo,
-        connect_args={"check_same_thread": False},
+        connect_args={"check_same_thread": False, "timeout": 5.0},
         future=True,
     )
     event.listen(engine, "connect", _enable_sqlite_foreign_keys)

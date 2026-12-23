@@ -24,11 +24,18 @@ import type {
   ObservationCatalogItem,
   ObservationListResponse,
   ObservationRecord,
+  OperationalAnalyticsResponse,
   PatientListResponse,
   PatientRecord,
   PatientSummaryResponse,
   PatientTrendsResponse,
   SyntheticSex,
+  UserSettingsResponse,
+  WorklistCapacity,
+  WorklistItem,
+  WorklistListResponse,
+  WorklistReviewStatus,
+  WorklistSummaryResponse,
 } from "../types/clinical";
 import type { HealthResponse } from "../types/health";
 
@@ -95,6 +102,10 @@ async function request<T>(
       "BACKEND_UNREACHABLE",
       "Unable to reach the Jatayuu – CKD backend service."
     );
+  }
+
+  if (response.status === 204) {
+    return undefined as T;
   }
 
   const contentType = response.headers.get("content-type") ?? "";
@@ -538,4 +549,114 @@ export async function fetchReportPdfBlob(
   const filename = match?.[1] ?? `jatayuu-assessment-report-${reportId.slice(0, 8)}.pdf`;
   const blob = await response.blob();
   return { blob, filename };
+}
+
+// --- Worklists, Capacity, Analytics & Profile Settings (Package 5) ---
+
+export function listWorklistItems(params?: {
+  search?: string;
+  status?: string;
+  sort_by?: "created_at" | "updated_at" | "patient_code" | "review_status";
+  sort_dir?: "asc" | "desc";
+  limit?: number;
+  offset?: number;
+}): Promise<WorklistListResponse> {
+  const qs = new URLSearchParams();
+  if (params?.search) qs.set("search", params.search);
+  if (params?.status) qs.set("status", params.status);
+  if (params?.sort_by) qs.set("sort_by", params.sort_by);
+  if (params?.sort_dir) qs.set("sort_dir", params.sort_dir);
+  if (params?.limit !== undefined) qs.set("limit", String(params.limit));
+  if (params?.offset !== undefined) qs.set("offset", String(params.offset));
+  const query = qs.toString();
+  return request<WorklistListResponse>(
+    `/api/v1/worklists/current/items${query ? `?${query}` : ""}`
+  );
+}
+
+export function addWorklistItem(payload: {
+  patient_id: string;
+  notes?: string | null;
+}): Promise<WorklistItem> {
+  return request<WorklistItem>("/api/v1/worklists/current/items", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function updateWorklistItem(
+  itemId: string,
+  payload: {
+    review_status?: WorklistReviewStatus;
+    notes?: string | null;
+  }
+): Promise<WorklistItem> {
+  return request<WorklistItem>(
+    `/api/v1/worklists/current/items/${encodeURIComponent(itemId)}`,
+    {
+      method: "PATCH",
+      body: JSON.stringify(payload),
+    }
+  );
+}
+
+export function removeWorklistItem(itemId: string): Promise<void> {
+  return request<void>(
+    `/api/v1/worklists/current/items/${encodeURIComponent(itemId)}`,
+    { method: "DELETE" }
+  );
+}
+
+export function getWorklistCapacity(): Promise<WorklistCapacity> {
+  return request<WorklistCapacity>("/api/v1/worklists/current/capacity");
+}
+
+export function updateWorklistCapacity(capacity: number): Promise<WorklistCapacity> {
+  return request<WorklistCapacity>("/api/v1/worklists/current/capacity", {
+    method: "PATCH",
+    body: JSON.stringify({ capacity }),
+  });
+}
+
+export function getWorklistSummary(): Promise<WorklistSummaryResponse> {
+  return request<WorklistSummaryResponse>("/api/v1/worklists/current/summary");
+}
+
+export function getOperationalAnalytics(params?: {
+  range?: "7d" | "30d" | "90d" | "all";
+  date_from?: string;
+  date_to?: string;
+}): Promise<OperationalAnalyticsResponse> {
+  const qs = new URLSearchParams();
+  if (params?.range) qs.set("range", params.range);
+  if (params?.date_from) qs.set("date_from", params.date_from);
+  if (params?.date_to) qs.set("date_to", params.date_to);
+  const query = qs.toString();
+  return request<OperationalAnalyticsResponse>(
+    `/api/v1/analytics/overview${query ? `?${query}` : ""}`
+  );
+}
+
+export function updateMyProfile(payload: {
+  display_name: string;
+}): Promise<AuthUser> {
+  return request<AuthUser>("/api/v1/users/me", {
+    method: "PATCH",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function getMySettings(): Promise<UserSettingsResponse> {
+  return request<UserSettingsResponse>("/api/v1/users/me/settings");
+}
+
+export function updateMySettings(payload: {
+  worklist_capacity?: number;
+  default_page_size?: number;
+  compact_density?: boolean;
+}): Promise<UserSettingsResponse> {
+  return request<UserSettingsResponse>("/api/v1/users/me/settings", {
+    method: "PATCH",
+    body: JSON.stringify(payload),
+  });
 }

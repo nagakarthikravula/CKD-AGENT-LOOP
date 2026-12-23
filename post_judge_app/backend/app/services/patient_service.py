@@ -1,11 +1,11 @@
 from datetime import datetime, timezone
 from typing import Optional
 
-from sqlalchemy import func, or_, select
+from sqlalchemy import func, or_, select, update
 from sqlalchemy.orm import Session
 
 from app.core.exceptions import ApiError
-from app.models.entities import Assessment, ClinicalObservation, Patient, User
+from app.models.entities import Assessment, ClinicalObservation, Patient, User, WorklistItem
 from app.repositories.audit_repository import AuditEventRepository
 from app.repositories.patient_repository import PatientRepository
 from app.schemas.clinical import (
@@ -224,9 +224,17 @@ def archive_patient(
             message="Patient is already archived.",
         )
 
+    now = datetime.now(timezone.utc)
     patient.is_active = False
-    patient.archived_at = datetime.now(timezone.utc)
+    patient.archived_at = now
     patient.archived_by_user_id = staff_user.id
+
+    # Deactivate active worklist memberships while preserving historical rows.
+    session.execute(
+        update(WorklistItem)
+        .where(WorklistItem.patient_id == patient.id, WorklistItem.is_active.is_(True))
+        .values(is_active=False, updated_at=now)
+    )
 
     AuditEventRepository(session).create(
         AuditEventCreate(

@@ -13,6 +13,7 @@ from sqlalchemy import (
     String,
     Text,
     UniqueConstraint,
+    text,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -401,6 +402,13 @@ class WorklistItem(Base):
             "queue_position IS NULL OR queue_position >= 1",
             name="valid_queue_position",
         ),
+        Index(
+            "uq_worklist_active_owner_patient",
+            "assigned_to_user_id",
+            "patient_id",
+            unique=True,
+            sqlite_where=text("is_active = 1"),
+        ),
     )
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_uuid)
@@ -427,6 +435,50 @@ class WorklistItem(Base):
         String(32), nullable=False, default="QUEUED"
     )
     queue_position: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    notes: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    is_active: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=True, server_default="1"
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=utc_now
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=utc_now, onupdate=utc_now
+    )
+
+
+class UserSetting(Base):
+    """Per-user operational preferences and authoritative worklist capacity."""
+
+    __tablename__ = "user_settings"
+    __table_args__ = (
+        CheckConstraint(
+            "worklist_capacity IN (100, 200, 300)",
+            name="valid_user_worklist_capacity",
+        ),
+        CheckConstraint(
+            "default_page_size IN (10, 20, 50)",
+            name="valid_user_default_page_size",
+        ),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_uuid)
+    user_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False,
+        unique=True,
+        index=True,
+    )
+    worklist_capacity: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=100, server_default="100"
+    )
+    default_page_size: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=20, server_default="20"
+    )
+    compact_density: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default="0"
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, default=utc_now
     )

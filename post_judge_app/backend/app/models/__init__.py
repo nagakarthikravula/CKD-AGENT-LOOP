@@ -10,6 +10,7 @@ from app.models.entities import (
     StaffAccessRequest,
     UpstreamIntegrationRecord,
     User,
+    UserSetting,
     WorklistItem,
 )
 
@@ -25,5 +26,6 @@ __all__ = [
     "StaffAccessRequest",
     "UpstreamIntegrationRecord",
     "User",
+    "UserSetting",
     "WorklistItem",
 ]

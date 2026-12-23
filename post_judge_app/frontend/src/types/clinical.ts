@@ -244,3 +244,105 @@ export interface AssessmentReportListResponse {
   limit: number;
   offset: number;
 }
+
+export type WorklistReviewStatus = "QUEUED" | "IN_REVIEW" | "REVIEWED" | "DEFERRED";
+
+export interface WorklistCapacity {
+  capacity: number;
+  occupied: number;
+  remaining: number;
+  utilization_percent: number;
+  allowed_capacities: number[];
+}
+
+export interface WorklistItem {
+  id: string;
+  owner_user_id: string;
+  patient_id: string;
+  patient_code: string;
+  patient_display_name: string;
+  synthetic_age_years: number | null;
+  synthetic_sex: string | null;
+  patient_is_active: boolean;
+  review_status: WorklistReviewStatus;
+  notes: string | null;
+  latest_assessment_id: string | null;
+  latest_assessment_status: string | null;
+  latest_assessment_at: string | null;
+  prediction_executed: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface WorklistListResponse {
+  items: WorklistItem[];
+  total: number;
+  limit: number;
+  offset: number;
+  capacity: WorklistCapacity;
+}
+
+export interface WorklistSummaryResponse {
+  capacity: WorklistCapacity;
+  status_counts: Record<string, number>;
+  prediction_executed: boolean;
+  is_synthetic_only: boolean;
+}
+
+export interface DateCountPoint {
+  date: string;
+  count: number;
+}
+
+export interface OperationalAnalyticsResponse {
+  range_label: string;
+  date_from: string | null;
+  date_to: string | null;
+  patients: {
+    total: number;
+    active: number;
+    archived: number;
+    by_sex: Record<string, number>;
+    registrations_trend: DateCountPoint[];
+  };
+  observations: {
+    total: number;
+    recorded_count: number;
+    missing_count: number;
+    patients_with_observations: number;
+    trend: DateCountPoint[];
+  };
+  assessments: {
+    total: number;
+    draft: number;
+    validated: number;
+    submitted_awaiting_model: number;
+    cancelled: number;
+    trend: DateCountPoint[];
+  };
+  reports: {
+    total_report_versions: number;
+    distinct_assessments_reported: number;
+    trend: DateCountPoint[];
+  };
+  worklist: {
+    capacity: number;
+    occupied: number;
+    remaining: number;
+    utilization_percent: number;
+    status_counts: Record<string, number>;
+  };
+  model_analytics_available: boolean;
+  prediction_executed: boolean;
+  is_synthetic_only: boolean;
+  notice: string;
+}
+
+export interface UserSettingsResponse {
+  worklist_capacity: number;
+  default_page_size: number;
+  compact_density: boolean;
+  allowed_capacities: number[];
+  allowed_page_sizes: number[];
+  updated_at: string;
+}
