@@ -21,9 +21,9 @@
     "tsc": "passed",
     "build": "passed",
     "playwright_tests": {
-      "passed": 2,
+      "passed": 3,
       "failed": 0,
-      "duration_seconds": 8.3
+      "duration_seconds": 9.5
     }
   },
   "clean_room_reproduction": {

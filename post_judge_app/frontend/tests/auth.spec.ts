@@ -5,6 +5,8 @@ const adminEmail = process.env.PW_ADMIN_EMAIL ?? "";
 const adminPassword = process.env.PW_ADMIN_PASSWORD ?? "";
 const staffEmail = `pw.staff.${crypto.randomBytes(3).toString("hex")}@hospital.org`;
 const staffPassword = `Stf!${crypto.randomBytes(8).toString("hex")}`;
+const rejectedEmail = `pw.reject.${crypto.randomBytes(3).toString("hex")}@hospital.org`;
+const rejectedPassword = `Rej!${crypto.randomBytes(8).toString("hex")}`;
 
 test.describe("Jatayuu CKD Package 2 Browser Workflows", () => {
   test("login validation, registration, pending denial, admin approval, staff RBAC, logout, and responsive layout", async ({
@@ -87,5 +89,41 @@ test.describe("Jatayuu CKD Package 2 Browser Workflows", () => {
     await page.route("**/api/v1/auth/me", (route) => route.abort());
     await page.goto("/staff/dashboard");
     await expect(page.getByText("Backend service unavailable")).toBeVisible();
+  });
+
+  test("administrator can reject a staff access request and rejected user is denied sign-in", async ({
+    page,
+  }) => {
+    // Register second synthetic staff user.
+    await page.goto("/register");
+    await page.getByLabel("Full Name").fill("PW Rejected Staff");
+    await page.getByLabel("Official Email Address").fill(rejectedEmail);
+    await page.getByLabel("Password", { exact: true }).fill(rejectedPassword);
+    await page.getByLabel("Confirm Password", { exact: true }).fill(rejectedPassword);
+    await page.getByRole("button", { name: "Register (Request Access)" }).click();
+    await expect(page).toHaveURL(/\/registration-status$/);
+
+    // Admin signs in and rejects the request with a reason.
+    await page.getByRole("link", { name: "Return to Sign In" }).click();
+    await page.getByLabel("Email Address").fill(adminEmail);
+    await page.getByLabel("Password", { exact: true }).fill(adminPassword);
+    await page.getByRole("button", { name: "Sign In" }).click();
+    await expect(page).toHaveURL(/\/admin\/dashboard$/);
+
+    await page.getByRole("link", { name: "Staff Requests" }).click();
+    const row = page.locator("tr", { hasText: rejectedEmail });
+    await expect(row).toBeVisible();
+    await row.getByRole("button", { name: "Reject" }).click();
+    await page.getByRole("dialog").getByLabel("Rejection Reason (optional)").fill("Incomplete synthetic verification");
+    await page.getByRole("dialog").getByRole("button", { name: "Reject" }).click();
+    await expect(page.getByRole("status")).toContainText("Rejected");
+
+    await page.getByRole("button", { name: "Sign Out" }).click();
+
+    // Rejected user is denied sign-in.
+    await page.getByLabel("Email Address").fill(rejectedEmail);
+    await page.getByLabel("Password", { exact: true }).fill(rejectedPassword);
+    await page.getByRole("button", { name: "Sign In" }).click();
+    await expect(page.getByRole("alert")).toContainText("not approved");
   });
 });
