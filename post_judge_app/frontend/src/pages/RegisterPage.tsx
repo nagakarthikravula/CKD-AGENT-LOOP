@@ -79,7 +79,7 @@ export function RegisterPage() {
         <TextField
           id="register-name"
           label="Full Name"
-          placeholder="Dr. Priya Nair"
+          placeholder="Dr. Doom"
           value={fullName}
           onChange={(e) => setFullName(e.target.value)}
           disabled={submitting}
