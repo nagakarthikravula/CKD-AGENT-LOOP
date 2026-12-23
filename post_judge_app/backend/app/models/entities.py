@@ -466,6 +466,60 @@ class AuditEvent(Base):
     )
 
 
+class AssessmentReport(Base):
+    __tablename__ = "assessment_reports"
+    __table_args__ = (
+        UniqueConstraint(
+            "assessment_id",
+            "report_version",
+            name="uq_assessment_report_version",
+        ),
+        CheckConstraint(
+            "lifecycle_status IN ('GENERATED', 'FAILED', 'UNAVAILABLE')",
+            name="valid_report_lifecycle_status",
+        ),
+        CheckConstraint(
+            "content_size_bytes > 0",
+            name="positive_report_size",
+        ),
+        CheckConstraint("is_synthetic = 1", name="synthetic_only_report"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_uuid)
+    assessment_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("assessments.id", ondelete="RESTRICT"),
+        nullable=False,
+        index=True,
+    )
+    generated_by_user_id: Mapped[Optional[str]] = mapped_column(
+        String(36),
+        ForeignKey("users.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
+    report_type: Mapped[str] = mapped_column(
+        String(64), nullable=False, default="SYNTHETIC_ASSESSMENT_SUMMARY"
+    )
+    template_version: Mapped[str] = mapped_column(
+        String(32), nullable=False, default="p4-v1"
+    )
+    report_version: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+    lifecycle_status: Mapped[str] = mapped_column(
+        String(32), nullable=False, default="GENERATED"
+    )
+    content_sha256: Mapped[str] = mapped_column(String(64), nullable=False)
+    assessment_snapshot_sha256: Mapped[str] = mapped_column(String(64), nullable=False)
+    content_size_bytes: Mapped[int] = mapped_column(Integer, nullable=False)
+    storage_key: Mapped[str] = mapped_column(
+        String(255), nullable=False, unique=True
+    )
+    is_synthetic: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=utc_now, index=True
+    )
+
+
 class UpstreamIntegrationRecord(Base):
     """Minimal read-only integration storage for upstream experiment/Agent/Judge metadata."""
 

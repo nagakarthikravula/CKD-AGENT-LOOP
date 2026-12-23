@@ -11,6 +11,7 @@ from app.api.routes.models import (
     router as models_router,
 )
 from app.api.routes.patients import router as patients_router
+from app.api.routes.reports import router as reports_router
 
 
 api_router = APIRouter()
@@ -22,3 +23,4 @@ api_router.include_router(admin_router)
 api_router.include_router(clinical_router)
 api_router.include_router(patients_router)
 api_router.include_router(assessments_router)
+api_router.include_router(reports_router)

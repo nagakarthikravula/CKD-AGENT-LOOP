@@ -12,6 +12,13 @@ from app.schemas.clinical import (
     AssessmentRecordResponse,
     AssessmentUpdateRequest,
 )
+from app.schemas.reports import (
+    AssessmentReportResponse,
+    AssessmentResultResponse,
+    ExplanationAvailabilityResponse,
+    ReportGenerateRequest,
+)
+from app.services.assessment_result_service import get_assessment_results
 from app.services.assessment_service import (
     cancel_assessment,
     create_assessment_draft,
@@ -21,6 +28,10 @@ from app.services.assessment_service import (
     update_assessment_draft,
     validate_assessment,
 )
+from app.services.explanation_availability_service import (
+    get_explanation_availability,
+)
+from app.services.report_service import generate_assessment_report
 
 
 router = APIRouter(prefix="/assessments", tags=["Assessments"])
@@ -149,5 +160,49 @@ def cancel_assessment_route(
         db,
         assessment_id=assessment_id,
         staff_user=staff_user,
+        request_id=getattr(request.state, "request_id", None),
+    )
+
+
+@router.get("/{assessment_id}/results", response_model=AssessmentResultResponse)
+def get_assessment_results_route(
+    assessment_id: str,
+    _staff: User = Depends(require_clinical_staff),
+    db: Session = Depends(get_db),
+) -> AssessmentResultResponse:
+    return get_assessment_results(db, assessment_id)
+
+
+@router.get(
+    "/{assessment_id}/explanations",
+    response_model=ExplanationAvailabilityResponse,
+)
+def get_assessment_explanations_route(
+    assessment_id: str,
+    _staff: User = Depends(require_clinical_staff),
+    db: Session = Depends(get_db),
+) -> ExplanationAvailabilityResponse:
+    return get_explanation_availability(db, assessment_id)
+
+
+@router.post(
+    "/{assessment_id}/reports",
+    response_model=AssessmentReportResponse,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(require_csrf)],
+)
+def generate_report_route(
+    assessment_id: str,
+    request: Request,
+    payload: Optional[ReportGenerateRequest] = None,
+    staff_user: User = Depends(require_clinical_staff),
+    db: Session = Depends(get_db),
+) -> AssessmentReportResponse:
+    report_type = payload.report_type if payload else "SYNTHETIC_ASSESSMENT_SUMMARY"
+    return generate_assessment_report(
+        db,
+        assessment_id=assessment_id,
+        staff_user=staff_user,
+        report_type=report_type,
         request_id=getattr(request.state, "request_id", None),
     )

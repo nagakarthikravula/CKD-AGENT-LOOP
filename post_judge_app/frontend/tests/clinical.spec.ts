@@ -91,7 +91,10 @@ test.describe("Jatayuu CKD Package 3 Clinical Workflows", () => {
     await expect(page).toHaveURL(/\/staff\/assessments$/);
     await expect(page.getByText("SUBMITTED_AWAITING_MODEL").first()).toBeVisible();
     await page.getByRole("link", { name: "View" }).first().click();
-    await expect(page.getByText("Saved Input Snapshot (Immutable)")).toBeVisible();
+    await expect(page.getByText("Captured Snapshot Patient")).toBeVisible();
+    await expect(
+      page.getByText("Recorded Clinical Observations (Finalized Snapshot)")
+    ).toBeVisible();
     await expect(page.getByRole("link", { name: "Resume Draft" })).toHaveCount(0);
 
     // Workflow F: Desktop & Mobile responsiveness

@@ -16,7 +16,11 @@ import type {
 import type {
   AssessmentListResponse,
   AssessmentRecord,
+  AssessmentReportListResponse,
+  AssessmentReportRecord,
+  AssessmentResultResponse,
   ClinicalDashboardResponse,
+  ExplanationAvailabilityResponse,
   ObservationCatalogItem,
   ObservationListResponse,
   ObservationRecord,
@@ -437,4 +441,101 @@ export function cancelAssessment(
     `/api/v1/assessments/${encodeURIComponent(assessmentId)}/cancel`,
     { method: "POST" }
   );
+}
+
+// --- Assessment Results, Explanations & Reports (Package 4) ---
+
+export function getAssessmentResults(
+  assessmentId: string
+): Promise<AssessmentResultResponse> {
+  return request<AssessmentResultResponse>(
+    `/api/v1/assessments/${encodeURIComponent(assessmentId)}/results`
+  );
+}
+
+export function getAssessmentExplanations(
+  assessmentId: string
+): Promise<ExplanationAvailabilityResponse> {
+  return request<ExplanationAvailabilityResponse>(
+    `/api/v1/assessments/${encodeURIComponent(assessmentId)}/explanations`
+  );
+}
+
+export function generateAssessmentReport(
+  assessmentId: string
+): Promise<AssessmentReportRecord> {
+  return request<AssessmentReportRecord>(
+    `/api/v1/assessments/${encodeURIComponent(assessmentId)}/reports`,
+    {
+      method: "POST",
+      body: JSON.stringify({ report_type: "SYNTHETIC_ASSESSMENT_SUMMARY" }),
+    }
+  );
+}
+
+export function getReports(params?: {
+  search?: string;
+  status?: string;
+  limit?: number;
+  offset?: number;
+}): Promise<AssessmentReportListResponse> {
+  const qs = new URLSearchParams();
+  if (params?.search) qs.set("search", params.search);
+  if (params?.status) qs.set("status", params.status);
+  if (params?.limit !== undefined) qs.set("limit", String(params.limit));
+  if (params?.offset !== undefined) qs.set("offset", String(params.offset));
+  const query = qs.toString();
+  return request<AssessmentReportListResponse>(
+    `/api/v1/reports${query ? `?${query}` : ""}`
+  );
+}
+
+export function getReportMetadata(
+  reportId: string
+): Promise<AssessmentReportRecord> {
+  return request<AssessmentReportRecord>(
+    `/api/v1/reports/${encodeURIComponent(reportId)}`
+  );
+}
+
+export async function fetchReportPdfBlob(
+  reportId: string,
+  mode: "preview" | "download"
+): Promise<{ blob: Blob; filename: string }> {
+  let response: Response;
+  try {
+    response = await fetch(
+      `${API_BASE_URL}/api/v1/reports/${encodeURIComponent(reportId)}/${mode}`,
+      {
+        method: "GET",
+        credentials: "include",
+      }
+    );
+  } catch {
+    throw new ApiClientError(
+      0,
+      "BACKEND_UNREACHABLE",
+      "Unable to reach the Jatayuu – CKD backend service."
+    );
+  }
+
+  if (!response.ok) {
+    let payload: { error?: { code?: string; message?: string } } | null = null;
+    try {
+      payload = await response.json();
+    } catch {
+      // non-JSON error body
+    }
+    throw new ApiClientError(
+      response.status,
+      payload?.error?.code ?? `HTTP_${response.status}`,
+      payload?.error?.message ?? `Failed to retrieve report (${response.status}).`
+    );
+  }
+
+  const disposition = response.headers.get("content-disposition") ?? "";
+  const match = /filename="([^"]+)"/.exec(disposition);
+  const filename = match?.[1] ?? `jatayuu-assessment-report-${reportId.slice(0, 8)}.pdf`;
+  const blob = await response.blob();
+  return { blob, filename };
 }

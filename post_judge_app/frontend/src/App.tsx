@@ -17,6 +17,8 @@ import { PendingModulePage } from "./pages/PendingModulePage";
 import { ProfileSettingsPage } from "./pages/ProfileSettingsPage";
 import { RegisterPage } from "./pages/RegisterPage";
 import { RegistrationStatusPage } from "./pages/RegistrationStatusPage";
+import { ReportPreviewPage } from "./pages/ReportPreviewPage";
+import { ReportsPage } from "./pages/ReportsPage";
 import { StaffAboutPage } from "./pages/StaffAboutPage";
 import { StaffDashboardPage } from "./pages/StaffDashboardPage";
 import { SystemStatusPage } from "./pages/SystemStatusPage";
@@ -133,6 +135,14 @@ function App() {
             }
           />
           <Route
+            path="/staff/assessments/:assessmentId/results"
+            element={
+              <ProtectedRoute allowedRole="CLINICAL_STAFF">
+                <AssessmentDetailPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
             path="/staff/trends"
             element={
               <ProtectedRoute allowedRole="CLINICAL_STAFF">
@@ -166,10 +176,15 @@ function App() {
             path="/staff/reports"
             element={
               <ProtectedRoute allowedRole="CLINICAL_STAFF">
-                <PendingModulePage
-                  title="Reports"
-                  description="Assessment report generation will be implemented in a subsequent package."
-                />
+                <ReportsPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/staff/reports/:reportId"
+            element={
+              <ProtectedRoute allowedRole="CLINICAL_STAFF">
+                <ReportPreviewPage />
               </ProtectedRoute>
             }
           />

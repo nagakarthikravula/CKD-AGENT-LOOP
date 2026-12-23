@@ -1,0 +1,315 @@
+from datetime import datetime, timezone
+import hashlib
+import json
+import os
+from pathlib import Path
+import tempfile
+from typing import Optional
+from uuid import uuid4
+
+from sqlalchemy.orm import Session
+
+from app.core.config import settings
+from app.core.exceptions import ApiError
+from app.models.entities import AssessmentReport, Patient, User
+from app.repositories.audit_repository import AuditEventRepository
+from app.repositories.report_repository import ReportRepository
+from app.schemas.persistence import AuditEventCreate
+from app.schemas.reports import AssessmentReportListResponse, AssessmentReportResponse
+from app.services.assessment_result_service import _parse_snapshot
+from app.services.assessment_service import get_assessment_or_404
+from app.services.patient_service import get_patient_or_404
+from app.services.pdf_report_service import build_assessment_pdf
+
+
+REPORT_TEMPLATE_VERSION = "p4-v1"
+
+
+def _canonical_snapshot_sha256(snapshot: dict) -> str:
+    canonical = json.dumps(snapshot, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    return hashlib.sha256(canonical).hexdigest()
+
+
+def _resolve_storage_dir(storage_dir: Optional[Path] = None) -> Path:
+    base = (storage_dir or Path(settings.report_storage_dir)).resolve()
+    base.mkdir(parents=True, exist_ok=True)
+    return base
+
+
+def _resolve_safe_report_path(base_dir: Path, storage_key: str) -> Path:
+    if not storage_key or "/" in storage_key or "\\" in storage_key or ".." in storage_key:
+        raise ApiError(
+            status_code=400,
+            code="INVALID_STORAGE_KEY",
+            message="Invalid report storage reference.",
+        )
+    candidate = (base_dir / storage_key).resolve()
+    if not candidate.is_relative_to(base_dir.resolve()):
+        raise ApiError(
+            status_code=400,
+            code="INVALID_STORAGE_KEY",
+            message="Invalid report storage reference.",
+        )
+    return candidate
+
+
+def _to_report_response(
+    report: AssessmentReport,
+    patient: Patient,
+) -> AssessmentReportResponse:
+    return AssessmentReportResponse(
+        id=report.id,
+        assessment_id=report.assessment_id,
+        patient_id=patient.id,
+        patient_code=patient.patient_code,
+        generated_by_user_id=report.generated_by_user_id,
+        report_type=report.report_type,
+        template_version=report.template_version,
+        report_version=report.report_version,
+        lifecycle_status=report.lifecycle_status,  # type: ignore[arg-type]
+        content_sha256=report.content_sha256,
+        assessment_snapshot_sha256=report.assessment_snapshot_sha256,
+        content_size_bytes=report.content_size_bytes,
+        is_synthetic=report.is_synthetic,
+        created_at=report.created_at,
+    )
+
+
+def generate_assessment_report(
+    session: Session,
+    *,
+    assessment_id: str,
+    staff_user: User,
+    report_type: str = "SYNTHETIC_ASSESSMENT_SUMMARY",
+    request_id: Optional[str] = None,
+    storage_dir: Optional[Path] = None,
+) -> AssessmentReportResponse:
+    assessment = get_assessment_or_404(session, assessment_id)
+    if assessment.assessment_status != "SUBMITTED_AWAITING_MODEL":
+        raise ApiError(
+            status_code=409,
+            code="ASSESSMENT_NOT_FINALIZED",
+            message="Reports can only be generated for submitted finalized assessments.",
+        )
+
+    snapshot = _parse_snapshot(assessment.input_snapshot_json)
+    if snapshot is None:
+        raise ApiError(
+            status_code=409,
+            code="SNAPSHOT_UNAVAILABLE",
+            message="Finalized assessment snapshot is missing or invalid.",
+        )
+
+    patient = get_patient_or_404(session, assessment.patient_id)
+    responsible_id = assessment.submitted_by_user_id or assessment.created_by_user_id
+    responsible_user = session.get(User, responsible_id) if responsible_id else None
+
+    report_id = str(uuid4())
+    generated_at = datetime.now(timezone.utc)
+    snapshot_sha256 = _canonical_snapshot_sha256(snapshot)
+
+    pdf_bytes = build_assessment_pdf(
+        report_id=report_id,
+        generated_at=generated_at,
+        template_version=REPORT_TEMPLATE_VERSION,
+        assessment_id=assessment.id,
+        assessment_status=assessment.assessment_status,
+        input_schema_version=assessment.input_schema_version,
+        assessment_cutoff_at=assessment.assessment_cutoff_at,
+        created_at=assessment.created_at,
+        submitted_at=assessment.submitted_at,
+        responsible_staff_name=(
+            responsible_user.display_name if responsible_user else None
+        ),
+        snapshot=snapshot,
+        snapshot_sha256=snapshot_sha256,
+    )
+
+    if len(pdf_bytes) == 0 or len(pdf_bytes) > settings.max_report_bytes:
+        raise ApiError(
+            status_code=413,
+            code="REPORT_SIZE_EXCEEDED",
+            message="Generated PDF report exceeds allowed size limits.",
+        )
+
+    content_sha256 = hashlib.sha256(pdf_bytes).hexdigest()
+    storage_key = f"{report_id}.pdf"
+    base_dir = _resolve_storage_dir(storage_dir)
+    target_path = _resolve_safe_report_path(base_dir, storage_key)
+
+    # Atomic write via temporary file in the same directory.
+    fd, tmp_name = tempfile.mkstemp(prefix="tmp_rep_", suffix=".pdf", dir=base_dir)
+    try:
+        with os.fdopen(fd, "wb") as handle:
+            handle.write(pdf_bytes)
+        os.replace(tmp_name, target_path)
+    except Exception:
+        if os.path.exists(tmp_name):
+            os.unlink(tmp_name)
+        raise
+
+    repo = ReportRepository(session)
+    report_version = repo.get_next_version(assessment.id)
+
+    report = AssessmentReport(
+        id=report_id,
+        assessment_id=assessment.id,
+        generated_by_user_id=staff_user.id,
+        report_type=report_type,
+        template_version=REPORT_TEMPLATE_VERSION,
+        report_version=report_version,
+        lifecycle_status="GENERATED",
+        content_sha256=content_sha256,
+        assessment_snapshot_sha256=snapshot_sha256,
+        content_size_bytes=len(pdf_bytes),
+        storage_key=storage_key,
+        is_synthetic=True,
+        created_at=generated_at,
+    )
+    repo.create(report)
+
+    AuditEventRepository(session).create(
+        AuditEventCreate(
+            actor_user_id=staff_user.id,
+            event_type="REPORT_GENERATED",
+            entity_type="assessment_report",
+            entity_id=report.id,
+            outcome="SUCCESS",
+            request_id=request_id,
+            summary=f"Generated synthetic PDF report v{report_version} for assessment {assessment.id}.",
+        )
+    )
+    session.commit()
+    session.refresh(report)
+    return _to_report_response(report, patient)
+
+
+def list_reports(
+    session: Session,
+    *,
+    search: Optional[str] = None,
+    patient_id: Optional[str] = None,
+    assessment_id: Optional[str] = None,
+    status: Optional[str] = None,
+    date_from: Optional[datetime] = None,
+    date_to: Optional[datetime] = None,
+    limit: int = 20,
+    offset: int = 0,
+) -> AssessmentReportListResponse:
+    rows, total = ReportRepository(session).list_reports(
+        search=search,
+        patient_id=patient_id,
+        assessment_id=assessment_id,
+        status=status,
+        date_from=date_from,
+        date_to=date_to,
+        limit=limit,
+        offset=offset,
+    )
+    return AssessmentReportListResponse(
+        items=[_to_report_response(r, p) for r, _a, p in rows],
+        total=total,
+        limit=limit,
+        offset=offset,
+    )
+
+
+def get_report_metadata(
+    session: Session,
+    report_id: str,
+) -> AssessmentReportResponse:
+    report = ReportRepository(session).get_by_id(report_id)
+    if report is None:
+        raise ApiError(
+            status_code=404,
+            code="REPORT_NOT_FOUND",
+            message="Assessment report not found.",
+        )
+    assessment = get_assessment_or_404(session, report.assessment_id)
+    patient = get_patient_or_404(session, assessment.patient_id)
+    return _to_report_response(report, patient)
+
+
+def retrieve_report_pdf_bytes(
+    session: Session,
+    *,
+    report_id: str,
+    staff_user: User,
+    disposition: str,
+    request_id: Optional[str] = None,
+    storage_dir: Optional[Path] = None,
+) -> tuple[bytes, str]:
+    report = ReportRepository(session).get_by_id(report_id)
+    if report is None:
+        raise ApiError(
+            status_code=404,
+            code="REPORT_NOT_FOUND",
+            message="Assessment report not found.",
+        )
+
+    if report.lifecycle_status != "GENERATED":
+        raise ApiError(
+            status_code=409,
+            code="REPORT_CONTENT_UNAVAILABLE",
+            message="Report content is unavailable.",
+        )
+
+    base_dir = _resolve_storage_dir(storage_dir)
+    file_path = _resolve_safe_report_path(base_dir, report.storage_key)
+
+    if not file_path.is_file():
+        AuditEventRepository(session).create(
+            AuditEventCreate(
+                actor_user_id=staff_user.id,
+                event_type="REPORT_ACCESS_FAILED",
+                entity_type="assessment_report",
+                entity_id=report.id,
+                outcome="FAILURE",
+                request_id=request_id,
+                summary="Stored PDF report file is missing.",
+            )
+        )
+        session.commit()
+        raise ApiError(
+            status_code=404,
+            code="REPORT_CONTENT_UNAVAILABLE",
+            message="Stored report content is unavailable.",
+        )
+
+    pdf_bytes = file_path.read_bytes()
+    actual_sha256 = hashlib.sha256(pdf_bytes).hexdigest()
+    if actual_sha256 != report.content_sha256:
+        AuditEventRepository(session).create(
+            AuditEventCreate(
+                actor_user_id=staff_user.id,
+                event_type="REPORT_INTEGRITY_MISMATCH",
+                entity_type="assessment_report",
+                entity_id=report.id,
+                outcome="FAILURE",
+                request_id=request_id,
+                summary="Stored PDF report digest mismatch.",
+            )
+        )
+        session.commit()
+        raise ApiError(
+            status_code=409,
+            code="REPORT_CONTENT_CORRUPTED",
+            message="Stored report failed integrity verification.",
+        )
+
+    event_type = "REPORT_PREVIEWED" if disposition == "inline" else "REPORT_DOWNLOADED"
+    AuditEventRepository(session).create(
+        AuditEventCreate(
+            actor_user_id=staff_user.id,
+            event_type=event_type,
+            entity_type="assessment_report",
+            entity_id=report.id,
+            outcome="SUCCESS",
+            request_id=request_id,
+            summary=f"{event_type.replace('_', ' ').title()} for assessment {report.assessment_id}.",
+        )
+    )
+    session.commit()
+
+    safe_filename = f"jatayuu-assessment-report-{report.id[:8]}.pdf"
+    return pdf_bytes, safe_filename

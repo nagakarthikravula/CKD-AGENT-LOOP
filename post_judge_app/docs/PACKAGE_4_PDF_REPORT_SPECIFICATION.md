@@ -1,0 +1,6 @@
+# Package 4 PDF Report Specification (`APP-A15`)
+
+- **PDF Engine**: `reportlab==4.5.1` (local A4 generation, zero external services or headless browser dependency).
+- **Storage Architecture**: Metadata persisted in `assessment_reports`; PDF bytes stored atomically in `Settings.report_storage_dir` (default `post_judge_app/data/reports/`, excluded from Git and outside any public static web root) using relative `storage_key` (`{report_id}.pdf`), bounded at `5 MiB` (`max_report_bytes`).
+- **Integrity & Safety**: All user-originated strings escaped via `xml.sax.saxutils.escape`; path-traversal checks enforce `is_relative_to(base_dir)`; SHA-256 verified on every download/preview (`409 REPORT_CONTENT_CORRUPTED` on mismatch, `404 REPORT_CONTENT_UNAVAILABLE` if missing).
+- **Required Sections**: Header (`Jatayuu - CKD` / `Synthetic Assessment Summary Report`), Prominent Development Disclaimer (`SYNTHETIC DEVELOPMENT DATA — NOT FOR CLINICAL USE`), Captured Snapshot Patient Info, Clinical Observation Summary (`repeatRows=1`, `Not recorded` for missing values), Assessment Info, Prediction Status (`Prediction not executed`), Explanation Status (`Model explanation unavailable`), and Numbered Footer (`Page X of Y`).

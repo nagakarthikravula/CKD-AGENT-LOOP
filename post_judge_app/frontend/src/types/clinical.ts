@@ -151,3 +151,96 @@ export interface AssessmentListResponse {
   limit: number;
   offset: number;
 }
+
+export interface SnapshotPatientInfo {
+  id: string;
+  patient_code: string;
+  synthetic_age_years: number | null;
+  synthetic_sex: string | null;
+  is_synthetic: boolean;
+}
+
+export interface SnapshotObservationItem {
+  id: string;
+  observation_type: string;
+  observed_at: string;
+  numeric_value: number | null;
+  is_missing: boolean;
+  unit: string | null;
+}
+
+export interface CurrentPatientSummary {
+  id: string;
+  patient_code: string;
+  display_name: string;
+  synthetic_age_years: number | null;
+  synthetic_sex: string | null;
+  is_active: boolean;
+}
+
+export interface AssessmentResultResponse {
+  assessment_id: string;
+  patient_id: string;
+  assessment_status: AssessmentStatus;
+  prediction_status: "UNAVAILABLE" | "NOT_EXECUTED";
+  input_schema_version: string;
+  synthetic_provenance: string;
+  assessment_cutoff_at: string;
+  created_at: string;
+  submitted_at: string | null;
+  cancelled_at: string | null;
+  responsible_staff_name: string | null;
+  clinical_notes: string | null;
+  snapshot_available: boolean;
+  snapshot_patient: SnapshotPatientInfo | null;
+  snapshot_observations: SnapshotObservationItem[];
+  current_patient: CurrentPatientSummary;
+  report_eligible: boolean;
+  model_available: false;
+  prediction_executed: false;
+  explanation_available: false;
+  status_notice: string;
+}
+
+export interface ExplanationAvailabilityResponse {
+  assessment_id: string;
+  assessment_status: string;
+  prediction_executed: false;
+  explanation_available: false;
+  model_available: false;
+  reason_code:
+    | "MODEL_UNAVAILABLE"
+    | "PREDICTION_NOT_EXECUTED"
+    | "EXPLANATION_UNAVAILABLE"
+    | "ASSESSMENT_NOT_SUBMITTED";
+  message: string;
+  predicted_outcome: null;
+  feature_contributions: null;
+  explanation_summary: null;
+  model_version: null;
+  explanation_method: null;
+}
+
+export interface AssessmentReportRecord {
+  id: string;
+  assessment_id: string;
+  patient_id: string;
+  patient_code: string;
+  generated_by_user_id: string | null;
+  report_type: string;
+  template_version: string;
+  report_version: number;
+  lifecycle_status: "GENERATED" | "FAILED" | "UNAVAILABLE";
+  content_sha256: string;
+  assessment_snapshot_sha256: string;
+  content_size_bytes: number;
+  is_synthetic: boolean;
+  created_at: string;
+}
+
+export interface AssessmentReportListResponse {
+  items: AssessmentReportRecord[];
+  total: number;
+  limit: number;
+  offset: number;
+}

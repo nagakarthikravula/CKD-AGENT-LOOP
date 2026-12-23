@@ -9,6 +9,7 @@ from pydantic import BaseModel, field_validator
 APP_ROOT = Path(__file__).resolve().parents[3]
 DEFAULT_DATABASE_PATH = APP_ROOT / "data" / "jatayuu_ckd.db"
 DEFAULT_DATABASE_URL = f"sqlite:///{DEFAULT_DATABASE_PATH.as_posix()}"
+DEFAULT_REPORT_STORAGE_DIR = APP_ROOT / "data" / "reports"
 _EPHEMERAL_DEV_SECRET = secrets.token_urlsafe(32)
 
 
@@ -56,6 +57,8 @@ class Settings(BaseModel):
         "http://localhost:5173",
         "http://127.0.0.1:5173",
     ]
+    report_storage_dir: str = str(DEFAULT_REPORT_STORAGE_DIR)
+    max_report_bytes: int = 5 * 1024 * 1024
 
     @field_validator("app_env")
     @classmethod
@@ -126,6 +129,9 @@ def load_settings() -> Settings:
             ).split(",")
             if o.strip()
         ],
+        report_storage_dir=values.get(
+            "REPORT_STORAGE_DIR", str(DEFAULT_REPORT_STORAGE_DIR)
+        ),
     )
 
 

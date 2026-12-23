@@ -49,7 +49,7 @@ const STAFF_NAV: NavItem[] = [
   { to: "/staff/trends", label: "Health Trends", icon: <TrendingUp size={18} /> },
   { to: "/staff/worklist", label: "Worklist", icon: <ListChecks size={18} />, badge: "Pending" },
   { to: "/staff/analytics", label: "Analytics", icon: <Activity size={18} />, badge: "Pending" },
-  { to: "/staff/reports", label: "Reports", icon: <FileText size={18} />, badge: "Pending" },
+  { to: "/staff/reports", label: "Reports", icon: <FileText size={18} /> },
   { to: "/staff/profile", label: "Profile & Settings", icon: <UserCog size={18} /> },
   { to: "/staff/about", label: "About", icon: <Info size={18} /> },
 ];
