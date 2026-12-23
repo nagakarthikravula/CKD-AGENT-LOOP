@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { NavLink, useNavigate } from "react-router-dom";
+import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import {
   Activity,
   Bell,
@@ -54,6 +54,23 @@ const STAFF_NAV: NavItem[] = [
   { to: "/staff/about", label: "About", icon: <Info size={18} /> },
 ];
 
+function isNavItemActive(pathname: string, target: string): boolean {
+  if (target === "/admin/staff") {
+    return pathname === "/admin/staff";
+  }
+  if (target === "/staff/assessments/new") {
+    return pathname === "/staff/assessments/new";
+  }
+  if (target === "/staff/assessments") {
+    return (
+      pathname === "/staff/assessments" ||
+      (pathname.startsWith("/staff/assessments/") &&
+        !pathname.startsWith("/staff/assessments/new"))
+    );
+  }
+  return pathname === target || pathname.startsWith(`${target}/`);
+}
+
 export function AppShellLayout({
   title,
   children,
@@ -63,6 +80,7 @@ export function AppShellLayout({
 }) {
   const { user, logoutAction } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const navItems = user?.role === "ADMIN" ? ADMIN_NAV : STAFF_NAV;
@@ -101,7 +119,9 @@ export function AppShellLayout({
               key={item.to}
               to={item.to}
               onClick={() => setMobileOpen(false)}
-              className={({ isActive }) => `sidebar-link ${isActive ? "active" : ""}`}
+              className={() =>
+                `sidebar-link ${isNavItemActive(location.pathname, item.to) ? "active" : ""}`
+              }
             >
               {item.icon}
               <span>{item.label}</span>

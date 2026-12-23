@@ -192,6 +192,11 @@ class ClinicalObservation(Base):
     numeric_value: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
     is_missing: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     unit: Mapped[Optional[str]] = mapped_column(String(32), nullable=True)
+    original_value: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
+    original_unit: Mapped[Optional[str]] = mapped_column(String(32), nullable=True)
+    conversion_rule_version: Mapped[Optional[str]] = mapped_column(
+        String(32), nullable=True
+    )
     source: Mapped[str] = mapped_column(
         String(64), nullable=False, default="synthetic_fixture"
     )
@@ -445,6 +450,15 @@ class WorklistItem(Base):
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, default=utc_now, onupdate=utc_now
     )
+
+
+class PatientSequence(Base):
+    """Concurrency-safe monotonic sequence for automatic synthetic patient codes."""
+
+    __tablename__ = "patient_sequences"
+
+    name: Mapped[str] = mapped_column(String(64), primary_key=True)
+    next_number: Mapped[int] = mapped_column(Integer, nullable=False, default=21)
 
 
 class UserSetting(Base):

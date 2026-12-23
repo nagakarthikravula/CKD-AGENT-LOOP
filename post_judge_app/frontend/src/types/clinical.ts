@@ -79,6 +79,23 @@ export interface ObservationCatalogItem {
   observation_type: string;
   label: string;
   unit: string;
+  description?: string;
+  category?: string;
+  data_type?: string;
+  canonical_unit?: string;
+  supported_units?: string[];
+  conversion_notes?: Record<string, string>;
+  display_precision?: number;
+  min_value?: number;
+  max_value?: number;
+  bounds_inclusive?: boolean;
+  missing_policy?: string;
+  observation_required?: boolean;
+  assessment_required?: boolean;
+  prediction_requirement_status?: string;
+  rule_source?: string;
+  rule_revision?: string;
+  limitations?: string;
 }
 
 export interface ObservationRecord {
@@ -89,6 +106,9 @@ export interface ObservationRecord {
   numeric_value: number | null;
   is_missing: boolean;
   unit: string | null;
+  original_value?: number | null;
+  original_unit?: string | null;
+  conversion_rule_version?: string | null;
   source: string;
   is_synthetic: boolean;
   created_at: string;

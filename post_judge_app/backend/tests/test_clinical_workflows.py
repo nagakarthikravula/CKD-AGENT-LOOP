@@ -183,7 +183,12 @@ def test_patient_lifecycle_validation_pagination_and_rbac(clinical_env):
     assert (
         client.post(
             "/api/v1/patients",
-            json={"patient_code": "SYN-CKD-0001", "display_name": "Duplicate Seed"},
+            json={
+                "patient_code": "SYN-CKD-0001",
+                "display_name": "Duplicate Seed",
+                "synthetic_age_years": 50,
+                "synthetic_sex": "MALE",
+            },
             headers=_csrf_headers(client),
         ).status_code
         == 409
@@ -411,6 +416,8 @@ def test_assessment_workflow_immutability_and_no_prediction_created(clinical_env
         json={
             "patient_code": "SYN-ASM-0002",
             "display_name": "Assessment Patient 2",
+            "synthetic_age_years": 62,
+            "synthetic_sex": "MALE",
         },
         headers=_csrf_headers(client),
     ).json()
@@ -475,6 +482,11 @@ def test_assessment_workflow_immutability_and_no_prediction_created(clinical_env
     )
 
     # Incomplete demographics on p2 fail validation too.
+    with session_scope(factory) as session:
+        from app.models.entities import Patient as PatientEntity
+        p2_row = session.get(PatientEntity, p2["id"])
+        assert p2_row is not None
+        p2_row.synthetic_age_years = None
     draft_p2 = client.post(
         "/api/v1/assessments",
         json={

@@ -9,6 +9,7 @@ from app.database.session import get_db
 from app.models.entities import User
 from app.schemas.clinical import (
     AssessmentListResponse,
+    ObservationBulkCreateRequest,
     ObservationCreateRequest,
     ObservationListResponse,
     ObservationRecordResponse,
@@ -22,6 +23,7 @@ from app.schemas.clinical import (
 from app.services.assessment_service import list_assessments
 from app.services.observation_service import (
     create_patient_observation,
+    create_patient_observations_bulk,
     get_patient_observation,
     get_patient_trends,
     list_patient_observations,
@@ -193,6 +195,28 @@ def create_observation(
     db: Session = Depends(get_db),
 ) -> ObservationRecordResponse:
     return create_patient_observation(
+        db,
+        patient_id=patient_id,
+        payload=payload,
+        staff_user=staff_user,
+        request_id=getattr(request.state, "request_id", None),
+    )
+
+
+@router.post(
+    "/{patient_id}/observations/bulk",
+    response_model=list[ObservationRecordResponse],
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(require_csrf)],
+)
+def post_patient_observations_bulk(
+    patient_id: str,
+    payload: ObservationBulkCreateRequest,
+    request: Request,
+    staff_user: User = Depends(require_clinical_staff),
+    db: Session = Depends(get_db),
+) -> list[ObservationRecordResponse]:
+    return create_patient_observations_bulk(
         db,
         patient_id=patient_id,
         payload=payload,

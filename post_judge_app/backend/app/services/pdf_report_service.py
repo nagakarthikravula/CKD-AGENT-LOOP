@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from io import BytesIO
 from typing import Any, Optional
 from xml.sax.saxutils import escape
@@ -10,13 +10,47 @@ from reportlab.lib.units import mm
 from reportlab.pdfgen import canvas
 from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 
+from app.core.clinical_catalog import CLINICAL_PARAMETERS
+
 
 PRIMARY_GREEN = colors.HexColor("#0F4D3A")
 ACCENT_GREEN = colors.HexColor("#2F7D62")
 SAGE_LIGHT = colors.HexColor("#E6F4EC")
+ALT_ROW = colors.HexColor("#F8FAFC")
 BORDER_GRAY = colors.HexColor("#CBD5E1")
+CHARCOAL = colors.HexColor("#1E293B")
+MUTED_SLATE = colors.HexColor("#475569")
 WARN_BG = colors.HexColor("#FEF3C7")
 WARN_TEXT = colors.HexColor("#92400E")
+IST_TZ = timezone(timedelta(hours=5, minutes=30), name="IST")
+
+
+def _fmt_dt_ist(dt: Optional[datetime]) -> str:
+    if dt is None:
+        return "Not recorded"
+    utc_dt = dt.replace(tzinfo=timezone.utc) if dt.tzinfo is None else dt.astimezone(timezone.utc)
+    ist_dt = utc_dt.astimezone(IST_TZ)
+    return f"{ist_dt.strftime('%d %b %Y, %H:%M')} IST"
+
+
+def _fmt_iso_ist(raw: Any) -> str:
+    if not raw:
+        return "Not recorded"
+    try:
+        parsed = datetime.fromisoformat(str(raw).replace("Z", "+00:00"))
+        return _fmt_dt_ist(parsed)
+    except ValueError:
+        return str(raw)
+
+
+def _readable_status(status: str) -> str:
+    return {
+        "SUBMITTED_AWAITING_MODEL": "Awaiting model",
+        "DRAFT": "Draft",
+        "VALIDATED": "Validated",
+        "CANCELLED": "Cancelled",
+        "NOT_EXECUTED": "Not executed",
+    }.get(status, status)
 
 
 class _NumberedCanvas(canvas.Canvas):
@@ -48,7 +82,7 @@ class _NumberedCanvas(canvas.Canvas):
         self.drawString(18 * mm, 16 * mm, "SYNTHETIC DATA — NOT FOR CLINICAL USE")
 
         self.setFont("Helvetica", 8)
-        self.setFillColor(colors.HexColor("#475569"))
+        self.setFillColor(MUTED_SLATE)
         left_text = (
             f"Report: {self._footer_meta['report_id']}  |  "
             f"Assessment: {self._footer_meta['assessment_id']}  |  "
@@ -81,7 +115,7 @@ def build_assessment_pdf(
     snapshot: dict[str, Any],
     snapshot_sha256: str,
 ) -> bytes:
-    """Render a synthetic assessment summary PDF using ReportLab without executing any model."""
+    """Render a calm, medical-document synthetic assessment report using ReportLab."""
     buffer = BytesIO()
     doc = SimpleDocTemplate(
         buffer,
@@ -90,42 +124,46 @@ def build_assessment_pdf(
         rightMargin=18 * mm,
         topMargin=18 * mm,
         bottomMargin=23 * mm,
-        title=f"Jatayuu - CKD Synthetic Assessment Summary Report ({report_id})",
+        title=f"Jatayuu - CKD Clinical Assessment Report ({report_id})",
         author="Jatayuu - CKD Research Prototype",
     )
 
     styles = getSampleStyleSheet()
-    title_style = ParagraphStyle(
-        "JatayuuTitle",
+    brand_style = ParagraphStyle(
+        "JatayuuBrand",
         parent=styles["Heading1"],
-        fontSize=16,
-        leading=20,
+        fontName="Helvetica-Bold",
+        fontSize=15,
+        leading=19,
         textColor=PRIMARY_GREEN,
-        spaceAfter=2,
+        spaceAfter=1,
     )
-    subtitle_style = ParagraphStyle(
-        "JatayuuSubtitle",
+    heading_style = ParagraphStyle(
+        "JatayuuHeading",
         parent=styles["Heading2"],
+        fontName="Helvetica",
         fontSize=11,
         leading=14,
         textColor=ACCENT_GREEN,
-        spaceAfter=10,
+        spaceAfter=8,
     )
     section_style = ParagraphStyle(
         "JatayuuSection",
         parent=styles["Heading3"],
+        fontName="Helvetica-Bold",
         fontSize=10.5,
         leading=14,
         textColor=PRIMARY_GREEN,
-        spaceBefore=10,
+        spaceBefore=11,
         spaceAfter=4,
     )
     body_style = ParagraphStyle(
         "JatayuuBody",
         parent=styles["Normal"],
-        fontSize=9,
-        leading=12.5,
-        textColor=colors.HexColor("#1E293B"),
+        fontName="Helvetica",
+        fontSize=9.5,
+        leading=13,
+        textColor=CHARCOAL,
     )
     disclaimer_style = ParagraphStyle(
         "JatayuuDisclaimer",
@@ -137,44 +175,18 @@ def build_assessment_pdf(
 
     story: list[Any] = []
 
-    # A. Header
-    story.append(Paragraph("Jatayuu - CKD", title_style))
-    story.append(Paragraph("Synthetic Assessment Summary Report", subtitle_style))
+    # 1 & 2. Branding & Heading
+    story.append(Paragraph("Jatayuu - CKD", brand_style))
+    story.append(Paragraph("Clinical Assessment Report (Synthetic Assessment Summary Report)", heading_style))
 
-    header_table = Table(
-        [
-            [
-                Paragraph(f"<b>Report ID:</b> {_safe(report_id)}", body_style),
-                Paragraph(f"<b>Template Version:</b> {_safe(template_version)}", body_style),
-            ],
-            [
-                Paragraph(f"<b>Generated At (UTC):</b> {_safe(generated_at.isoformat())}", body_style),
-                Paragraph(f"<b>Assessment ID:</b> {_safe(assessment_id)}", body_style),
-            ],
-        ],
-        colWidths=[87 * mm, 87 * mm],
-    )
-    header_table.setStyle(
-        TableStyle(
-            [
-                ("BACKGROUND", (0, 0), (-1, -1), SAGE_LIGHT),
-                ("BOX", (0, 0), (-1, -1), 0.75, ACCENT_GREEN),
-                ("INNERGRID", (0, 0), (-1, -1), 0.4, BORDER_GRAY),
-                ("PADDING", (0, 0), (-1, -1), 6),
-            ]
-        )
-    )
-    story.append(header_table)
-    story.append(Spacer(1, 6))
-
-    # G. Prominent Development Limitation banner near top
+    # 10. Top Synthetic-Data Disclaimer
     disclaimer_table = Table(
         [
             [
                 Paragraph(
                     "<b>SYNTHETIC DEVELOPMENT DATA — NOT FOR CLINICAL USE</b><br/>"
-                    "This document is a record of stored assessment information. "
-                    "It is not a medical diagnosis, clinical risk prediction or treatment recommendation.",
+                    "This document records stored synthetic assessment inputs only. "
+                    "It is not a clinical diagnosis, CKD risk prediction, or treatment recommendation.",
                     disclaimer_style,
                 )
             ]
@@ -185,29 +197,30 @@ def build_assessment_pdf(
         TableStyle(
             [
                 ("BACKGROUND", (0, 0), (-1, -1), WARN_BG),
-                ("BOX", (0, 0), (-1, -1), 0.75, WARN_TEXT),
-                ("PADDING", (0, 0), (-1, -1), 7),
+                ("BOX", (0, 0), (-1, -1), 0.6, WARN_TEXT),
+                ("PADDING", (0, 0), (-1, -1), 6),
             ]
         )
     )
     story.append(disclaimer_table)
+    story.append(Spacer(1, 6))
 
-    # B. Patient Information (from immutable snapshot)
+    # 3. Patient Identification & Demographics
     p_info = snapshot.get("patient", {}) if isinstance(snapshot.get("patient"), dict) else {}
-    story.append(Paragraph("Patient Information (Captured Snapshot)", section_style))
+    story.append(Paragraph("Patient Identification &amp; Demographics", section_style))
     patient_table = Table(
         [
             [
-                Paragraph(f"<b>Synthetic Patient Code:</b> {_safe(p_info.get('patient_code'))}", body_style),
-                Paragraph(f"<b>Synthetic Patient ID:</b> {_safe(p_info.get('id'))}", body_style),
+                Paragraph(f"<b>Patient Code:</b> {_safe(p_info.get('patient_code'))}", body_style),
+                Paragraph(f"<b>Patient Reference:</b> {_safe(p_info.get('id'))}", body_style),
             ],
             [
-                Paragraph(f"<b>Synthetic Age (Years):</b> {_safe(p_info.get('synthetic_age_years'))}", body_style),
-                Paragraph(f"<b>Synthetic Sex:</b> {_safe(p_info.get('synthetic_sex'))}", body_style),
+                Paragraph(f"<b>Age (Years):</b> {_safe(p_info.get('synthetic_age_years'))}", body_style),
+                Paragraph(f"<b>Sex:</b> {_safe(p_info.get('synthetic_sex'))}", body_style),
             ],
             [
-                Paragraph(f"<b>Submitted At (UTC):</b> {_safe(submitted_at.isoformat() if submitted_at else None)}", body_style),
-                Paragraph(f"<b>Synthetic Only:</b> {_safe('Yes' if p_info.get('is_synthetic', True) else 'No')}", body_style),
+                Paragraph(f"<b>Synthetic Record:</b> {_safe('Yes' if p_info.get('is_synthetic', True) else 'No')}", body_style),
+                Paragraph(f"<b>Submitted At:</b> {_safe(_fmt_dt_ist(submitted_at))}", body_style),
             ],
         ],
         colWidths=[87 * mm, 87 * mm],
@@ -215,22 +228,56 @@ def build_assessment_pdf(
     patient_table.setStyle(
         TableStyle(
             [
+                ("BACKGROUND", (0, 0), (-1, -1), colors.white),
                 ("BOX", (0, 0), (-1, -1), 0.5, BORDER_GRAY),
-                ("INNERGRID", (0, 0), (-1, -1), 0.4, BORDER_GRAY),
+                ("INNERGRID", (0, 0), (-1, -1), 0.35, BORDER_GRAY),
+                ("VALIGN", (0, 0), (-1, -1), "TOP"),
                 ("PADDING", (0, 0), (-1, -1), 5),
             ]
         )
     )
     story.append(patient_table)
 
-    # C. Clinical Observation Summary
-    story.append(Paragraph("Clinical Observation Summary", section_style))
+    # 4. Assessment & Report Metadata
+    story.append(Paragraph("Assessment &amp; Report Metadata", section_style))
+    meta_table = Table(
+        [
+            [
+                Paragraph(f"<b>Report ID:</b> {_safe(report_id)}", body_style),
+                Paragraph(f"<b>Generated At:</b> {_safe(_fmt_dt_ist(generated_at))}", body_style),
+            ],
+            [
+                Paragraph(f"<b>Assessment ID:</b> {_safe(assessment_id)}", body_style),
+                Paragraph(f"<b>Assessment Cutoff:</b> {_safe(_fmt_dt_ist(assessment_cutoff_at))}", body_style),
+            ],
+            [
+                Paragraph(f"<b>Workflow Status:</b> {_safe(_readable_status(assessment_status))}", body_style),
+                Paragraph(f"<b>Responsible Staff:</b> {_safe(responsible_staff_name)}", body_style),
+            ],
+        ],
+        colWidths=[87 * mm, 87 * mm],
+    )
+    meta_table.setStyle(
+        TableStyle(
+            [
+                ("BACKGROUND", (0, 0), (-1, 0), SAGE_LIGHT),
+                ("BOX", (0, 0), (-1, -1), 0.5, BORDER_GRAY),
+                ("INNERGRID", (0, 0), (-1, -1), 0.35, BORDER_GRAY),
+                ("VALIGN", (0, 0), (-1, -1), "TOP"),
+                ("PADDING", (0, 0), (-1, -1), 5),
+            ]
+        )
+    )
+    story.append(meta_table)
+
+    # 5. Clinical Observations
+    story.append(Paragraph("Clinical Observations", section_style))
     obs_rows: list[list[Any]] = [
         [
             Paragraph("<b>Parameter</b>", body_style),
             Paragraph("<b>Observed At</b>", body_style),
-            Paragraph("<b>Value</b>", body_style),
-            Paragraph("<b>Unit</b>", body_style),
+            Paragraph("<b>Recorded Value</b>", body_style),
+            Paragraph("<b>Canonical Unit</b>", body_style),
         ]
     ]
     raw_obs = snapshot.get("observations", [])
@@ -238,15 +285,24 @@ def build_assessment_pdf(
         for item in raw_obs:
             if not isinstance(item, dict):
                 continue
-            val_text = (
-                "Not recorded"
-                if item.get("is_missing") or item.get("numeric_value") is None
-                else str(item.get("numeric_value"))
-            )
+            obs_key = str(item.get("observation_type") or "")
+            spec = CLINICAL_PARAMETERS.get(obs_key)
+            label = spec.label if spec else obs_key
+            if item.get("is_missing") or item.get("numeric_value") is None:
+                val_text = "Not recorded"
+            else:
+                prec = spec.display_precision if spec else 2
+                canon_str = f"{float(item['numeric_value']):.{prec}f}"
+                orig_val = item.get("original_value")
+                orig_unit = item.get("original_unit")
+                if orig_val is not None and orig_unit and orig_unit != item.get("unit"):
+                    val_text = f"{canon_str} (entered: {orig_val} {orig_unit})"
+                else:
+                    val_text = canon_str
             obs_rows.append(
                 [
-                    Paragraph(_safe(item.get("observation_type")), body_style),
-                    Paragraph(_safe(item.get("observed_at")), body_style),
+                    Paragraph(_safe(label), body_style),
+                    Paragraph(_safe(_fmt_iso_ist(item.get("observed_at"))), body_style),
                     Paragraph(_safe(val_text), body_style),
                     Paragraph(_safe(item.get("unit")), body_style),
                 ]
@@ -254,68 +310,45 @@ def build_assessment_pdf(
     else:
         obs_rows.append(
             [
-                Paragraph("Not recorded", body_style),
+                Paragraph("No observations recorded", body_style),
                 Paragraph("Not recorded", body_style),
                 Paragraph("Not recorded", body_style),
                 Paragraph("Not recorded", body_style),
             ]
         )
+
+    obs_style_cmds: list[Any] = [
+        ("BACKGROUND", (0, 0), (-1, 0), SAGE_LIGHT),
+        ("BOX", (0, 0), (-1, -1), 0.5, BORDER_GRAY),
+        ("INNERGRID", (0, 0), (-1, -1), 0.35, BORDER_GRAY),
+        ("VALIGN", (0, 0), (-1, -1), "TOP"),
+        ("PADDING", (0, 0), (-1, -1), 5),
+    ]
+    for r_idx in range(1, len(obs_rows)):
+        if r_idx % 2 == 0:
+            obs_style_cmds.append(("BACKGROUND", (0, r_idx), (-1, r_idx), ALT_ROW))
 
     obs_table = Table(
         obs_rows,
-        colWidths=[46 * mm, 58 * mm, 36 * mm, 34 * mm],
+        colWidths=[52 * mm, 48 * mm, 44 * mm, 30 * mm],
         repeatRows=1,
     )
-    obs_table.setStyle(
-        TableStyle(
-            [
-                ("BACKGROUND", (0, 0), (-1, 0), SAGE_LIGHT),
-                ("BOX", (0, 0), (-1, -1), 0.5, BORDER_GRAY),
-                ("INNERGRID", (0, 0), (-1, -1), 0.4, BORDER_GRAY),
-                ("VALIGN", (0, 0), (-1, -1), "TOP"),
-                ("PADDING", (0, 0), (-1, -1), 5),
-            ]
-        )
-    )
+    obs_table.setStyle(TableStyle(obs_style_cmds))
     story.append(obs_table)
 
-    # D. Assessment Information
-    story.append(Paragraph("Assessment Information", section_style))
-    assess_table = Table(
-        [
-            [
-                Paragraph(f"<b>Workflow Status:</b> {_safe(assessment_status)}", body_style),
-                Paragraph(f"<b>Responsible Staff:</b> {_safe(responsible_staff_name)}", body_style),
-            ],
-            [
-                Paragraph(f"<b>Created At (UTC):</b> {_safe(created_at.isoformat())}", body_style),
-                Paragraph(f"<b>Assessment Cutoff (UTC):</b> {_safe(assessment_cutoff_at.isoformat())}", body_style),
-            ],
-            [
-                Paragraph(f"<b>Input Schema Version:</b> {_safe(input_schema_version)}", body_style),
-                Paragraph(f"<b>Snapshot SHA-256:</b> {_safe(snapshot_sha256[:24] + '...')}", body_style),
-            ],
-            [
-                Paragraph(f"<b>Clinical Notes:</b> {_safe(snapshot.get('clinical_notes'))}", body_style),
-                Paragraph("<b>Authoritative ML Contract:</b> Not yet integrated", body_style),
-            ],
-        ],
-        colWidths=[87 * mm, 87 * mm],
-    )
-    assess_table.setStyle(
-        TableStyle(
-            [
-                ("BOX", (0, 0), (-1, -1), 0.5, BORDER_GRAY),
-                ("INNERGRID", (0, 0), (-1, -1), 0.4, BORDER_GRAY),
-                ("VALIGN", (0, 0), (-1, -1), "TOP"),
-                ("PADDING", (0, 0), (-1, -1), 5),
-            ]
+    # 6. Assessment Summary
+    story.append(Paragraph("Assessment Summary", section_style))
+    story.append(
+        Paragraph(
+            f"<b>Clinical Notes:</b> {_safe(snapshot.get('clinical_notes'))}<br/>"
+            f"<b>Input Schema Version:</b> {_safe(input_schema_version)}  |  "
+            f"<b>Created:</b> {_safe(_fmt_dt_ist(created_at))}",
+            body_style,
         )
     )
-    story.append(assess_table)
 
-    # E. Prediction Status
-    story.append(Paragraph("Prediction Status", section_style))
+    # 7. Prediction Availability
+    story.append(Paragraph("Prediction Availability", section_style))
     story.append(
         Paragraph(
             "Prediction not executed. No approved model is currently available.",
@@ -323,11 +356,21 @@ def build_assessment_pdf(
         )
     )
 
-    # F. Explanation Status
-    story.append(Paragraph("Explanation Status", section_style))
+    # 8. Explanation Availability
+    story.append(Paragraph("Explanation Availability", section_style))
     story.append(
         Paragraph(
             "Model explanation unavailable because no authorized prediction has been executed.",
+            body_style,
+        )
+    )
+
+    # 9. Report Information
+    story.append(Paragraph("Report Information", section_style))
+    story.append(
+        Paragraph(
+            f"<b>Template Version:</b> {_safe(template_version)}  |  "
+            f"<b>Snapshot SHA-256:</b> {_safe(snapshot_sha256[:24] + '...')}",
             body_style,
         )
     )

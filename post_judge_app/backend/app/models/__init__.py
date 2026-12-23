@@ -6,6 +6,7 @@ from app.models.entities import (
     Explanation,
     ModelMetadata,
     Patient,
+    PatientSequence,
     Prediction,
     StaffAccessRequest,
     UpstreamIntegrationRecord,

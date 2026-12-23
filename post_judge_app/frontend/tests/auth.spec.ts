@@ -47,6 +47,8 @@ test.describe("Jatayuu CKD Package 2 Browser Workflows", () => {
     // 5. Staff approval via Staff Requests page.
     await page.getByRole("link", { name: "Staff Requests" }).click();
     await expect(page).toHaveURL(/\/admin\/staff\/requests$/);
+    await expect(page.getByRole("link", { name: "Staff Requests" })).toHaveClass(/active/);
+    await expect(page.getByRole("link", { name: "Staff Management" })).not.toHaveClass(/active/);
     const row = page.locator("tr", { hasText: staffEmail });
     await expect(row).toBeVisible();
     await row.getByRole("button", { name: "Approve" }).click();

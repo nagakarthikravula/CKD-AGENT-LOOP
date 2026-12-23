@@ -266,10 +266,10 @@ export function getPatients(params?: {
 }
 
 export function createPatient(payload: {
-  patient_code: string;
+  patient_code?: string;
   display_name: string;
-  synthetic_age_years?: number | null;
-  synthetic_sex?: SyntheticSex | null;
+  synthetic_age_years: number;
+  synthetic_sex: SyntheticSex;
 }): Promise<PatientRecord> {
   return request<PatientRecord>("/api/v1/patients", {
     method: "POST",
@@ -350,6 +350,27 @@ export function createPatientObservation(
 ): Promise<ObservationRecord> {
   return request<ObservationRecord>(
     `/api/v1/patients/${encodeURIComponent(patientId)}/observations`,
+    {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }
+  );
+}
+
+export function createPatientObservationsBulk(
+  patientId: string,
+  payload: {
+    observed_at: string;
+    entries: Array<{
+      observation_type: string;
+      numeric_value: number | null;
+      is_missing: boolean;
+      unit: string;
+    }>;
+  }
+): Promise<ObservationRecord[]> {
+  return request<ObservationRecord[]>(
+    `/api/v1/patients/${encodeURIComponent(patientId)}/observations/bulk`,
     {
       method: "POST",
       body: JSON.stringify(payload),

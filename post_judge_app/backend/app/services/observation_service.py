@@ -5,12 +5,14 @@ from typing import Optional
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.core.clinical_catalog import CLINICAL_PARAMETERS
 from app.core.exceptions import ApiError
 from app.models.entities import ClinicalObservation, User
 from app.repositories.audit_repository import AuditEventRepository
 from app.repositories.observation_repository import ObservationRepository
 from app.schemas.clinical import (
     OBSERVATION_CATALOG,
+    ObservationBulkCreateRequest,
     ObservationCatalogItem,
     ObservationCreateRequest,
     ObservationListResponse,
@@ -26,11 +28,30 @@ from app.services.patient_service import get_patient_or_404
 def list_observation_catalog() -> list[ObservationCatalogItem]:
     return [
         ObservationCatalogItem(
-            observation_type=key,
-            label=meta["label"],
-            unit=meta["unit"],
+            observation_type=spec.observation_type,
+            label=spec.label,
+            unit=spec.canonical_unit,
+            description=spec.description,
+            category=spec.category,
+            data_type=spec.data_type,
+            canonical_unit=spec.canonical_unit,
+            supported_units=list(spec.supported_units),
+            conversion_notes={
+                u: conv.factor_note for u, conv in spec.conversions.items()
+            },
+            display_precision=spec.display_precision,
+            min_value=spec.min_value,
+            max_value=spec.max_value,
+            bounds_inclusive=spec.bounds_inclusive,
+            missing_policy=spec.missing_policy,
+            observation_required=spec.observation_required,
+            assessment_required=spec.assessment_required,
+            prediction_requirement_status=spec.prediction_requirement_status,
+            rule_source=spec.rule_source,
+            rule_revision=spec.rule_revision,
+            limitations=spec.limitations,
         )
-        for key, meta in sorted(OBSERVATION_CATALOG.items())
+        for spec in CLINICAL_PARAMETERS.values()
     ]
 
 
@@ -114,9 +135,12 @@ def create_patient_observation(
         patient_id=patient.id,
         observation_type=payload.observation_type,
         observed_at=payload.observed_at,
-        numeric_value=payload.numeric_value,
+        numeric_value=payload.canonical_value,
         is_missing=payload.is_missing,
-        unit=payload.unit.strip(),
+        unit=payload.canonical_unit or payload.unit.strip(),
+        original_value=payload.original_value,
+        original_unit=payload.original_unit,
+        conversion_rule_version=payload.conversion_rule_version,
         source="clinical_staff_entry",
         is_synthetic=True,
         recorded_by_user_id=staff_user.id,
@@ -138,6 +162,78 @@ def create_patient_observation(
     session.commit()
     session.refresh(obs)
     return ObservationRecordResponse.model_validate(obs)
+
+
+def create_patient_observations_bulk(
+    session: Session,
+    *,
+    patient_id: str,
+    payload: ObservationBulkCreateRequest,
+    staff_user: User,
+    request_id: Optional[str] = None,
+) -> list[ObservationRecordResponse]:
+    patient = get_patient_or_404(session, patient_id)
+    if not patient.is_active:
+        raise ApiError(
+            status_code=409,
+            code="PATIENT_ARCHIVED",
+            message="Cannot record observations for an archived patient.",
+        )
+
+    obs_repo = ObservationRepository(session)
+    created_rows: list[ClinicalObservation] = []
+    for entry in payload.entries:
+        existing = obs_repo.get_by_patient_type_time(
+            patient_id=patient.id,
+            observation_type=entry.observation_type,
+            observed_at=payload.observed_at,
+        )
+        if existing is not None:
+            session.rollback()
+            raise ApiError(
+                status_code=409,
+                code="DUPLICATE_OBSERVATION",
+                message=(
+                    f"An observation for '{entry.observation_type}' already exists "
+                    "at the specified timestamp."
+                ),
+            )
+        obs = ClinicalObservation(
+            patient_id=patient.id,
+            observation_type=entry.observation_type,
+            observed_at=payload.observed_at,
+            numeric_value=entry.canonical_value,
+            is_missing=entry.is_missing,
+            unit=entry.canonical_unit or entry.unit.strip(),
+            original_value=entry.original_value,
+            original_unit=entry.original_unit,
+            conversion_rule_version=entry.conversion_rule_version,
+            source="clinical_staff_bulk_entry",
+            is_synthetic=True,
+            recorded_by_user_id=staff_user.id,
+        )
+        session.add(obs)
+        created_rows.append(obs)
+
+    session.flush()
+    AuditEventRepository(session).create(
+        AuditEventCreate(
+            actor_user_id=staff_user.id,
+            event_type="OBSERVATION_BULK_CREATED",
+            entity_type="patient",
+            entity_id=patient.id,
+            outcome="SUCCESS",
+            request_id=request_id,
+            summary=(
+                f"Recorded {len(created_rows)} clinical observations for "
+                f"patient {patient.patient_code}."
+            ),
+        )
+    )
+    session.commit()
+    for row in created_rows:
+        session.refresh(row)
+    return [ObservationRecordResponse.model_validate(r) for r in created_rows]
 
 
 def get_patient_observation(

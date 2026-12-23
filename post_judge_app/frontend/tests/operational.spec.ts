@@ -34,7 +34,7 @@ test.describe("Jatayuu CKD Package 5 Operational Workflows", () => {
 
     await page.getByRole("button", { name: "Add Patient" }).click();
     await expect(page.getByRole("dialog", { name: "Add Patient to Worklist" })).toBeVisible();
-    await page.getByLabel("Search Active Patients").fill("SYN-PW");
+    await page.getByLabel("Search Active Patients").fill("Playwright");
     await page.getByLabel("Operational Notes (Optional)").fill("P5 E2E Follow-up");
     await page.getByRole("button", { name: "Add to Worklist" }).click();
     await expect(page.getByText("P5 E2E Follow-up")).toBeVisible();
@@ -72,7 +72,12 @@ test.describe("Jatayuu CKD Package 5 Operational Workflows", () => {
 
     await page.getByRole("link", { name: "About" }).click();
     await expect(page).toHaveURL(/\/staff\/about$/);
-    await expect(page.getByText("Research Use Only — Not For Clinical Use:")).toBeVisible();
+    await expect(page.getByText("Understanding Chronic Kidney Disease (CKD)")).toBeVisible();
+    await expect(page.getByText("KDIGO")).toBeVisible();
+    await expect(page.getByText(/Synthetic Research Prototype/)).toBeVisible();
+    if (process.env.P5_SCREENSHOT_DIR) {
+      await page.screenshot({ path: `${process.env.P5_SCREENSHOT_DIR}/ref_staff_about.png` });
+    }
 
     // P5-W07 & POLISH-05: Mobile responsive check (390x844) with zero page horizontal overflow
     await page.setViewportSize({ width: 390, height: 844 });

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { UserPlus } from "lucide-react";
 
+import { BulkObservationForm } from "../components/BulkObservationForm";
 import {
   AlertBanner,
   Button,
@@ -28,7 +29,7 @@ export function PatientsPage() {
   const [successMsg, setSuccessMsg] = useState("");
 
   const [registerOpen, setRegisterOpen] = useState(searchParams.get("register") === "1");
-  const [code, setCode] = useState("");
+  const [createdPatient, setCreatedPatient] = useState<PatientRecord | null>(null);
   const [displayName, setDisplayName] = useState("");
   const [age, setAge] = useState("");
   const [sex, setSex] = useState<SyntheticSex | "">("");
@@ -87,6 +88,7 @@ export function PatientsPage() {
 
   function closeModal() {
     setRegisterOpen(false);
+    setCreatedPatient(null);
     setFormError("");
     if (searchParams.has("register")) {
       searchParams.delete("register");
@@ -99,39 +101,33 @@ export function PatientsPage() {
     setFormError("");
     setSuccessMsg("");
 
-    const trimmedCode = code.trim().toUpperCase();
     const trimmedName = displayName.trim();
-    if (!/^[A-Z0-9][A-Z0-9-]{2,63}$/.test(trimmedCode)) {
-      setFormError("Patient code must be 3–64 uppercase alphanumeric or hyphen characters.");
-      return;
-    }
     if (trimmedName.length < 2) {
       setFormError("Display name must be at least 2 characters.");
       return;
     }
-    let parsedAge: number | null = null;
-    if (age.trim() !== "") {
-      parsedAge = Number(age);
-      if (!Number.isInteger(parsedAge) || parsedAge < 0 || parsedAge > 120) {
-        setFormError("Age must be a whole number between 0 and 120.");
-        return;
-      }
+    const parsedAge = Number(age);
+    if (age.trim() === "" || !Number.isInteger(parsedAge) || parsedAge < 0 || parsedAge > 120) {
+      setFormError("Age is required and must be a whole number between 0 and 120.");
+      return;
+    }
+    if (!sex) {
+      setFormError("Sex is required.");
+      return;
     }
 
     setSubmitting(true);
     try {
       const created = await createPatient({
-        patient_code: trimmedCode,
         display_name: trimmedName,
         synthetic_age_years: parsedAge,
-        synthetic_sex: sex || null,
+        synthetic_sex: sex,
       });
       setSuccessMsg(`Registered synthetic patient ${created.patient_code}.`);
-      setCode("");
+      setCreatedPatient(created);
       setDisplayName("");
       setAge("");
       setSex("");
-      closeModal();
       setOffset(0);
       await refreshList();
     } catch (err) {
@@ -260,69 +256,100 @@ export function PatientsPage() {
 
       <ModalDialog
         open={registerOpen}
-        title="Register Synthetic Patient"
+        title={
+          createdPatient
+            ? `Record Clinical Observations — ${createdPatient.patient_code}`
+            : "Register Synthetic Patient"
+        }
         onClose={closeModal}
       >
-        <AlertBanner tone="info">
-          Enter synthetic demonstration identifiers only. Do not enter real patient information.
-        </AlertBanner>
-        {formError && <AlertBanner tone="error">{formError}</AlertBanner>}
+        {!createdPatient ? (
+          <>
+            <AlertBanner tone="info">
+              Patient identifiers (e.g., <code>SYN-000021</code>) are generated automatically. Enter synthetic demographics only.
+            </AlertBanner>
+            {formError && <AlertBanner tone="error">{formError}</AlertBanner>}
 
-        <form onSubmit={(e) => void handleRegister(e)} noValidate>
-          <TextField
-            id="patient-code"
-            label="Synthetic Patient Code"
-            placeholder="SYN-CKD-0021"
-            value={code}
-            onChange={(e) => setCode(e.target.value)}
-            disabled={submitting}
-          />
-          <TextField
-            id="patient-name"
-            label="Synthetic Display Name"
-            placeholder="Synthetic Patient 21"
-            value={displayName}
-            onChange={(e) => setDisplayName(e.target.value)}
-            disabled={submitting}
-          />
-          <TextField
-            id="patient-age"
-            label="Synthetic Age (Years)"
-            type="number"
-            min={0}
-            max={120}
-            placeholder="54"
-            value={age}
-            onChange={(e) => setAge(e.target.value)}
-            disabled={submitting}
-          />
-          <div className="form-field">
-            <label className="form-label" htmlFor="patient-sex">
-              Synthetic Sex
-            </label>
-            <select
-              id="patient-sex"
-              className="form-select"
-              value={sex}
-              onChange={(e) => setSex(e.target.value as SyntheticSex | "")}
-              disabled={submitting}
-            >
-              <option value="">Unspecified</option>
-              <option value="FEMALE">FEMALE</option>
-              <option value="MALE">MALE</option>
-              <option value="OTHER">OTHER</option>
-              <option value="UNKNOWN">UNKNOWN</option>
-            </select>
+            <form onSubmit={(e) => void handleRegister(e)} noValidate>
+              <TextField
+                id="patient-name"
+                label="Synthetic Display Name *"
+                placeholder="Synthetic Patient"
+                value={displayName}
+                onChange={(e) => setDisplayName(e.target.value)}
+                disabled={submitting}
+                required
+              />
+              <TextField
+                id="patient-age"
+                label="Synthetic Age (Years) *"
+                type="number"
+                min={0}
+                max={120}
+                placeholder="54"
+                value={age}
+                onChange={(e) => setAge(e.target.value)}
+                disabled={submitting}
+                required
+              />
+              <div className="form-field">
+                <label className="form-label" htmlFor="patient-sex">
+                  Synthetic Sex *
+                </label>
+                <select
+                  id="patient-sex"
+                  className="form-select"
+                  value={sex}
+                  onChange={(e) => setSex(e.target.value as SyntheticSex | "")}
+                  disabled={submitting}
+                  required
+                >
+                  <option value="">-- Select sex --</option>
+                  <option value="FEMALE">FEMALE</option>
+                  <option value="MALE">MALE</option>
+                  <option value="OTHER">OTHER</option>
+                  <option value="UNKNOWN">UNKNOWN</option>
+                </select>
+              </div>
+              <div className="modal-actions">
+                <Button type="button" variant="secondary" onClick={closeModal}>
+                  Cancel
+                </Button>
+                <Button type="submit" disabled={submitting}>
+                  {submitting ? "Registering..." : "Register Patient"}
+                </Button>
+              </div>
+            </form>
+          </>
+        ) : (
+          <div>
+            <AlertBanner tone="success">
+              Patient registered with identifier <strong>{createdPatient.patient_code}</strong>. Enter available clinical measurements below, or skip for now.
+            </AlertBanner>
+            <div style={{ maxHeight: "55vh", overflowY: "auto", paddingRight: "4px" }}>
+              <BulkObservationForm
+                patientId={createdPatient.id}
+                submitLabel="Save Observations"
+                onSaved={() => {
+                  void refreshList();
+                }}
+              />
+            </div>
+            <div className="modal-actions" style={{ marginTop: "14px", justifyContent: "space-between" }}>
+              <Button type="button" variant="secondary" onClick={closeModal}>
+                Skip for now
+              </Button>
+              <div style={{ display: "flex", gap: "8px" }}>
+                <Link to={`/staff/patients/${createdPatient.id}`} className="btn btn-secondary btn-sm">
+                  View Patient
+                </Link>
+                <Link to={`/staff/assessments/new?patientId=${createdPatient.id}`} className="btn btn-primary btn-sm">
+                  New Assessment
+                </Link>
+              </div>
+            </div>
           </div>
-          <div className="modal-actions">
-            <Button type="button" variant="secondary" onClick={closeModal}>
-              Cancel
-            </Button>
-            <Button type="submit" disabled={submitting}>
-              {submitting ? "Registering..." : "Register Patient"}
-            </Button>
-          </div>
-        </form>
+        )}
       </ModalDialog>
     </AppShellLayout>
   );

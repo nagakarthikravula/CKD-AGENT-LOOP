@@ -5,7 +5,14 @@ from sqlalchemy import func, or_, select, update
 from sqlalchemy.orm import Session
 
 from app.core.exceptions import ApiError
-from app.models.entities import Assessment, ClinicalObservation, Patient, User, WorklistItem
+from app.models.entities import (
+    Assessment,
+    ClinicalObservation,
+    Patient,
+    PatientSequence,
+    User,
+    WorklistItem,
+)
 from app.repositories.audit_repository import AuditEventRepository
 from app.repositories.patient_repository import PatientRepository
 from app.schemas.clinical import (
@@ -61,6 +68,34 @@ def list_patients(
     )
 
 
+def _allocate_patient_code(session: Session, repo: PatientRepository) -> str:
+    """Allocate a concurrency-safe unique synthetic patient code (e.g. SYN-000021)."""
+    seq = session.get(PatientSequence, "synthetic_patient")
+    if seq is None:
+        session.add(PatientSequence(name="synthetic_patient", next_number=21))
+        try:
+            session.flush()
+        except Exception:
+            session.rollback()
+
+    # Acquire SQLite write lock before incrementing sequence
+    session.execute(
+        update(PatientSequence)
+        .where(PatientSequence.name == "synthetic_patient")
+        .values(next_number=PatientSequence.next_number + 1)
+    )
+    seq = session.get(PatientSequence, "synthetic_patient")
+    assert seq is not None
+    candidate_num = seq.next_number - 1
+    while True:
+        candidate = f"SYN-{candidate_num:06d}"
+        if repo.get_by_code(candidate) is None:
+            if candidate_num >= seq.next_number:
+                seq.next_number = candidate_num + 1
+            return candidate
+        candidate_num += 1
+
+
 def create_patient(
     session: Session,
     payload: PatientCreateRequest,
@@ -69,16 +104,20 @@ def create_patient(
     request_id: Optional[str] = None,
 ) -> PatientRecordResponse:
     repo = PatientRepository(session)
-    if repo.get_by_code(payload.patient_code) is not None:
-        raise ApiError(
-            status_code=409,
-            code="DUPLICATE_PATIENT_CODE",
-            message=f"Patient code '{payload.patient_code}' already exists.",
-        )
+    if payload.patient_code is not None:
+        if repo.get_by_code(payload.patient_code) is not None:
+            raise ApiError(
+                status_code=409,
+                code="DUPLICATE_PATIENT_CODE",
+                message=f"Patient code '{payload.patient_code}' already exists.",
+            )
+        assigned_code = payload.patient_code
+    else:
+        assigned_code = _allocate_patient_code(session, repo)
 
     patient = repo.create(
         PatientCreate(
-            patient_code=payload.patient_code,
+            patient_code=assigned_code,
             display_name=payload.display_name,
             synthetic_age_years=payload.synthetic_age_years,
             synthetic_sex=payload.synthetic_sex,

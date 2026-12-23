@@ -18,19 +18,21 @@ test.describe("Jatayuu CKD Package 3 Clinical Workflows", () => {
     await expect(page.getByText("Active Synthetic Patients")).toBeVisible();
     await expect(page.getByText("Model Unavailable")).toBeVisible();
 
-    // Workflow B: Navigate to Patients -> Register -> Search -> Profile -> Edit
+    // Workflow B: Navigate to Patients -> Auto-code Register -> Search -> Profile -> Edit
     await page.getByRole("link", { name: "Patients", exact: true }).click();
     await expect(page).toHaveURL(/\/staff\/patients$/);
     await page.getByRole("button", { name: "Register Synthetic Patient" }).click();
-    await page.getByLabel("Synthetic Patient Code").fill(patientCode);
-    await page.getByLabel("Synthetic Display Name").fill("Playwright Synthetic Patient");
-    await page.getByLabel("Synthetic Age (Years)").fill("52");
-    await page.getByLabel("Synthetic Sex").selectOption("FEMALE");
+    await page.getByLabel(/Synthetic Display Name/).fill("Playwright Synthetic Patient");
+    await page.getByLabel(/Synthetic Age/).fill("52");
+    await page.getByLabel(/Synthetic Sex/).selectOption("FEMALE");
     await page.getByRole("dialog").getByRole("button", { name: "Register Patient" }).click();
-    await expect(page.getByRole("status")).toContainText(patientCode);
+    const regBanner = page.getByRole("dialog").getByText(/Patient registered with identifier/);
+    await expect(regBanner).toBeVisible();
+    const generatedCode = (await regBanner.locator("strong").textContent()) ?? patientCode;
+    await page.getByRole("button", { name: "Skip for now" }).click();
 
-    await page.getByLabel("Search synthetic patients").fill(patientCode);
-    const row = page.locator("tr", { hasText: patientCode });
+    await page.getByLabel("Search synthetic patients").fill(generatedCode);
+    const row = page.locator("tr", { hasText: generatedCode });
     await expect(row).toBeVisible();
     await row.getByRole("link", { name: "View Profile" }).click();
     await expect(page).toHaveURL(/\/staff\/patients\/.+/);
@@ -41,25 +43,26 @@ test.describe("Jatayuu CKD Package 3 Clinical Workflows", () => {
     await expect(page.getByRole("status")).toContainText("updated");
     await expect(page.getByText("Synthetic Age: 53")).toBeVisible();
 
-    // Workflow C: Record clinical observation -> Verify history & Health Trends
-    await page.getByRole("button", { name: "Record Observation" }).click();
-    await page.getByLabel("Clinical Parameter").selectOption("serum_creatinine");
-    await page.getByLabel(/Measured Value/).fill("1.42");
-    await page.getByRole("button", { name: "Review Observation" }).click();
-    await page.getByRole("button", { name: "Confirm & Save" }).click();
-    await expect(page.getByText("Clinical observation recorded.")).toBeVisible();
+    // Workflow C: Bulk clinical observation entry -> Verify history & Health Trends
+    await page.getByRole("button", { name: "Record Observations" }).click();
+    await page.locator("#bulk-obs-serum_creatinine").fill("1.42");
+    await page.getByRole("button", { name: "Save All Observations" }).click();
+    await expect(page.getByText("Clinical observations recorded.")).toBeVisible();
     await expect(page.getByText("1.42")).toBeVisible();
 
     await page.getByRole("link", { name: "Health Trends" }).first().click();
     await expect(page).toHaveURL(/\/staff\/trends/);
     await expect(page.getByText("1.42 mg/dL")).toBeVisible();
 
-    // Workflow D: 5-step Assessment Wizard -> Validation -> Submission -> History -> Immutability
+    // Workflow D: 5-step Assessment Wizard + REF-10 sidebar highlight check
     await page.getByRole("link", { name: "New Assessment" }).click();
     await expect(page).toHaveURL(/\/staff\/assessments\/new/);
-    await page.getByLabel("Search active synthetic patient").fill(patientCode);
+    await expect(page.getByRole("link", { name: "New Assessment" })).toHaveClass(/active/);
+    await expect(page.getByRole("link", { name: "Assessment History" })).not.toHaveClass(/active/);
+    await page.getByLabel("Search active synthetic patient").fill(generatedCode);
+    await expect(page.locator("#wizard-patient-select option", { hasText: generatedCode })).toHaveCount(1);
     const optionValue = await page
-      .locator("#wizard-patient-select option", { hasText: patientCode })
+      .locator("#wizard-patient-select option", { hasText: generatedCode })
       .getAttribute("value");
     await page.locator("#wizard-patient-select").selectOption(optionValue ?? "");
     await page.getByRole("button", { name: "Next: Clinical Information" }).click();

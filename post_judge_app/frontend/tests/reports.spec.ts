@@ -1,10 +1,8 @@
-import crypto from "node:crypto";
 import fs from "node:fs";
 import { expect, test } from "@playwright/test";
 
 const staffEmail = process.env.PW_STAFF_EMAIL ?? "";
 const staffPassword = process.env.PW_STAFF_PASSWORD ?? "";
-const patientCode = `SYN-P4-${crypto.randomBytes(2).toString("hex").toUpperCase()}`;
 
 test.describe("Jatayuu CKD Package 4 Results, Explainability & PDF Reports", () => {
   test("assessment results, inactive explainability, PDF generation, preview, download, and responsive layout", async ({
@@ -17,31 +15,23 @@ test.describe("Jatayuu CKD Package 4 Results, Explainability & PDF Reports", () 
     await page.getByRole("button", { name: "Sign In" }).click();
     await expect(page).toHaveURL(/\/staff\/dashboard$/);
 
-    // Create synthetic patient + observation + finalized assessment
+    // Create synthetic patient -> connected bulk observation -> New Assessment
     await page.getByRole("link", { name: "Patients", exact: true }).click();
     await page.getByRole("button", { name: "Register Synthetic Patient" }).click();
-    await page.getByLabel("Synthetic Patient Code").fill(patientCode);
-    await page.getByLabel("Synthetic Display Name").fill("Package 4 PDF Patient");
-    await page.getByLabel("Synthetic Age (Years)").fill("60");
-    await page.getByLabel("Synthetic Sex").selectOption("MALE");
+    await page.getByLabel(/Synthetic Display Name/).fill("Package 4 PDF Patient");
+    await page.getByLabel(/Synthetic Age/).fill("60");
+    await page.getByLabel(/Synthetic Sex/).selectOption("MALE");
     await page.getByRole("dialog").getByRole("button", { name: "Register Patient" }).click();
-    await expect(page.getByRole("status")).toContainText(patientCode);
+    const regBanner = page.getByRole("dialog").getByText(/Patient registered with identifier/);
+    await expect(regBanner).toBeVisible();
+    const generatedCode = (await regBanner.locator("strong").textContent()) ?? "";
 
-    await page.getByLabel("Search synthetic patients").fill(patientCode);
-    await page.locator("tr", { hasText: patientCode }).getByRole("link", { name: "View Profile" }).click();
+    await page.locator("#bulk-obs-egfr").fill("51.5");
+    await page.getByRole("button", { name: "Save Observations" }).click();
+    await expect(page.getByText("Saved 1 clinical observation.")).toBeVisible();
 
-    await page.getByRole("button", { name: "Record Observation" }).click();
-    await page.getByLabel("Clinical Parameter").selectOption("egfr");
-    await page.getByLabel(/Measured Value/).fill("51.5");
-    await page.getByRole("button", { name: "Review Observation" }).click();
-    await page.getByRole("button", { name: "Confirm & Save" }).click();
-    await expect(page.getByText("Clinical observation recorded.")).toBeVisible();
-
-    await page.getByRole("link", { name: "New Assessment" }).first().click();
-    const optVal = await page
-      .locator("#wizard-patient-select option", { hasText: patientCode })
-      .getAttribute("value");
-    await page.locator("#wizard-patient-select").selectOption(optVal ?? "");
+    await page.getByRole("dialog").getByRole("link", { name: "New Assessment" }).click();
+    await expect(page).toHaveURL(/\/staff\/assessments\/new\?patientId=.+/);
     await page.getByRole("button", { name: "Next: Clinical Information" }).click();
     await page.locator("input[type='checkbox']").first().check();
     await page.getByRole("button", { name: "Next: Assessment Details" }).click();
@@ -68,7 +58,7 @@ test.describe("Jatayuu CKD Package 4 Results, Explainability & PDF Reports", () 
     // Workflow D: Reports listing -> Preview -> Download
     await page.getByRole("link", { name: "Reports", exact: true }).click();
     await expect(page).toHaveURL(/\/staff\/reports$/);
-    const repRow = page.locator("tr", { hasText: patientCode }).first();
+    const repRow = page.locator("tr", { hasText: generatedCode }).first();
     await expect(repRow).toBeVisible();
 
     await repRow.getByRole("link", { name: "Preview" }).click();

@@ -1,9 +1,14 @@
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 import math
 import re
 from typing import Any, Literal, Optional
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+
+from app.core.clinical_catalog import (
+    CLINICAL_PARAMETERS,
+    validate_and_normalize_observation,
+)
 
 
 SyntheticSex = Literal["FEMALE", "MALE", "OTHER", "UNKNOWN"]
@@ -19,20 +24,15 @@ AssessmentStatus = Literal[
 PredictionStatus = Literal["UNAVAILABLE", "NOT_EXECUTED"]
 
 OBSERVATION_CATALOG: dict[str, dict[str, str]] = {
-    "serum_creatinine": {"label": "Serum Creatinine", "unit": "mg/dL"},
-    "egfr": {"label": "eGFR", "unit": "mL/min/1.73m2"},
-    "uacr": {"label": "UACR", "unit": "mg/g"},
-    "systolic_bp": {"label": "Systolic Blood Pressure", "unit": "mmHg"},
-    "diastolic_bp": {"label": "Diastolic Blood Pressure", "unit": "mmHg"},
-    "blood_urea_nitrogen": {"label": "Blood Urea Nitrogen", "unit": "mg/dL"},
-    "serum_albumin": {"label": "Serum Albumin", "unit": "g/dL"},
-    "hba1c": {"label": "HbA1c", "unit": "%"},
-    "blood_glucose": {"label": "Blood Glucose", "unit": "mg/dL"},
-    "bmi": {"label": "BMI", "unit": "kg/m2"},
-    "potassium": {"label": "Potassium", "unit": "mEq/L"},
-    "sodium": {"label": "Sodium", "unit": "mEq/L"},
-    "uric_acid": {"label": "Uric Acid", "unit": "mg/dL"},
+    key: {"label": spec.label, "unit": spec.canonical_unit}
+    for key, spec in CLINICAL_PARAMETERS.items()
 }
+
+
+def _to_utc(dt: datetime) -> datetime:
+    if dt.tzinfo is None:
+        return dt.replace(tzinfo=timezone.utc)
+    return dt.astimezone(timezone.utc)
 
 PATIENT_CODE_PATTERN = re.compile(r"^[A-Z0-9][A-Z0-9-]{2,63}$")
 
@@ -95,15 +95,19 @@ class ClinicalDashboardResponse(BaseModel):
 class PatientCreateRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    patient_code: str = Field(min_length=3, max_length=64)
+    patient_code: Optional[str] = Field(default=None, min_length=3, max_length=64)
     display_name: str = Field(min_length=2, max_length=120)
-    synthetic_age_years: Optional[int] = Field(default=None, ge=0, le=120)
-    synthetic_sex: Optional[SyntheticSex] = None
+    synthetic_age_years: int = Field(ge=0, le=120)
+    synthetic_sex: SyntheticSex
 
     @field_validator("patient_code")
     @classmethod
-    def validate_patient_code(cls, value: str) -> str:
+    def validate_patient_code(cls, value: Optional[str]) -> Optional[str]:
+        if value is None:
+            return None
         normalized = value.strip().upper()
+        if not normalized:
+            return None
         if not PATIENT_CODE_PATTERN.match(normalized):
             raise ValueError(
                 "Patient code must be 3-64 uppercase alphanumeric or hyphen characters."
@@ -190,13 +194,27 @@ class ObservationCreateRequest(BaseModel):
     is_missing: bool = False
     unit: str = Field(min_length=1, max_length=32)
 
+    canonical_value: Optional[float] = Field(default=None, exclude=True)
+    canonical_unit: Optional[str] = Field(default=None, exclude=True)
+    original_value: Optional[float] = Field(default=None, exclude=True)
+    original_unit: Optional[str] = Field(default=None, exclude=True)
+    conversion_rule_version: Optional[str] = Field(default=None, exclude=True)
+
+    @field_validator("observed_at")
+    @classmethod
+    def normalize_and_check_observed_at(cls, value: datetime) -> datetime:
+        utc_dt = _to_utc(value)
+        if utc_dt > datetime.now(timezone.utc) + timedelta(minutes=10):
+            raise ValueError("Observation timestamp cannot be in the future.")
+        return utc_dt
+
     @field_validator("observation_type")
     @classmethod
     def validate_type(cls, value: str) -> str:
         normalized = value.strip().lower()
-        if normalized not in OBSERVATION_CATALOG:
+        if normalized not in CLINICAL_PARAMETERS:
             raise ValueError(
-                f"Unsupported observation type '{value}'. Supported: {', '.join(sorted(OBSERVATION_CATALOG))}."
+                f"Unsupported observation type '{value}'. Supported: {', '.join(sorted(CLINICAL_PARAMETERS))}."
             )
         return normalized
 
@@ -213,15 +231,74 @@ class ObservationCreateRequest(BaseModel):
 
     @model_validator(mode="after")
     def validate_unit_and_missing(self) -> "ObservationCreateRequest":
-        expected_unit = OBSERVATION_CATALOG[self.observation_type]["unit"]
-        if self.unit.strip() != expected_unit:
-            raise ValueError(
-                f"Unit for {self.observation_type} must be '{expected_unit}'."
-            )
-        if self.is_missing and self.numeric_value is not None:
-            raise ValueError("Missing observations must not carry a numeric_value.")
-        if not self.is_missing and self.numeric_value is None:
-            raise ValueError("Non-missing observations must include a numeric_value.")
+        c_val, c_unit, o_val, o_unit, rule_ver = validate_and_normalize_observation(
+            observation_type=self.observation_type,
+            numeric_value=self.numeric_value,
+            is_missing=self.is_missing,
+            raw_unit=self.unit,
+        )
+        self.canonical_value = c_val
+        self.canonical_unit = c_unit
+        self.original_value = o_val
+        self.original_unit = o_unit
+        self.conversion_rule_version = rule_ver
+        return self
+
+
+class ObservationBulkEntry(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    observation_type: str = Field(min_length=1, max_length=64)
+    numeric_value: Optional[float] = None
+    is_missing: bool = False
+    unit: str = Field(min_length=1, max_length=32)
+
+    canonical_value: Optional[float] = Field(default=None, exclude=True)
+    canonical_unit: Optional[str] = Field(default=None, exclude=True)
+    original_value: Optional[float] = Field(default=None, exclude=True)
+    original_unit: Optional[str] = Field(default=None, exclude=True)
+    conversion_rule_version: Optional[str] = Field(default=None, exclude=True)
+
+    @model_validator(mode="after")
+    def normalize_entry(self) -> "ObservationBulkEntry":
+        self.observation_type = self.observation_type.strip().lower()
+        c_val, c_unit, o_val, o_unit, rule_ver = validate_and_normalize_observation(
+            observation_type=self.observation_type,
+            numeric_value=self.numeric_value,
+            is_missing=self.is_missing,
+            raw_unit=self.unit,
+        )
+        self.canonical_value = c_val
+        self.canonical_unit = c_unit
+        self.original_value = o_val
+        self.original_unit = o_unit
+        self.conversion_rule_version = rule_ver
+        return self
+
+
+class ObservationBulkCreateRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    observed_at: datetime
+    entries: list[ObservationBulkEntry] = Field(min_length=1, max_length=25)
+
+    @field_validator("observed_at")
+    @classmethod
+    def normalize_bulk_observed_at(cls, value: datetime) -> datetime:
+        utc_dt = _to_utc(value)
+        if utc_dt > datetime.now(timezone.utc) + timedelta(minutes=10):
+            raise ValueError("Observation timestamp cannot be in the future.")
+        return utc_dt
+
+    @model_validator(mode="after")
+    def reject_duplicate_types_in_batch(self) -> "ObservationBulkCreateRequest":
+        seen: set[str] = set()
+        for entry in self.entries:
+            if entry.observation_type in seen:
+                raise ValueError(
+                    f"Duplicate observation type '{entry.observation_type}' in bulk submission."
+                )
+            seen.add(entry.observation_type)
         return self
 
 
@@ -235,9 +312,17 @@ class ObservationRecordResponse(BaseModel):
     numeric_value: Optional[float] = None
     is_missing: bool
     unit: Optional[str] = None
+    original_value: Optional[float] = None
+    original_unit: Optional[str] = None
+    conversion_rule_version: Optional[str] = None
     source: str
     is_synthetic: bool
     created_at: datetime
+
+    @field_validator("observed_at", "created_at", mode="after")
+    @classmethod
+    def ensure_utc_tz(cls, value: datetime) -> datetime:
+        return _to_utc(value)
 
 
 class ObservationListResponse(BaseModel):
@@ -272,6 +357,23 @@ class ObservationCatalogItem(BaseModel):
     observation_type: str
     label: str
     unit: str
+    description: str
+    category: str
+    data_type: str
+    canonical_unit: str
+    supported_units: list[str]
+    conversion_notes: dict[str, str]
+    display_precision: int
+    min_value: float
+    max_value: float
+    bounds_inclusive: bool
+    missing_policy: str
+    observation_required: bool
+    assessment_required: bool
+    prediction_requirement_status: str
+    rule_source: str
+    rule_revision: str
+    limitations: str
 
 
 # --- APP-A11: Structured CKD Assessments ---

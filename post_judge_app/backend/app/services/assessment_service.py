@@ -116,10 +116,17 @@ def _build_snapshot(
             {
                 "id": obs.id,
                 "observation_type": obs.observation_type,
-                "observed_at": obs.observed_at.isoformat(),
+                "observed_at": (
+                    obs.observed_at.replace(tzinfo=timezone.utc).isoformat()
+                    if obs.observed_at.tzinfo is None
+                    else obs.observed_at.astimezone(timezone.utc).isoformat()
+                ),
                 "numeric_value": None if obs.is_missing else obs.numeric_value,
                 "is_missing": obs.is_missing,
                 "unit": obs.unit,
+                "original_value": obs.original_value,
+                "original_unit": obs.original_unit,
+                "conversion_rule_version": obs.conversion_rule_version,
             }
             for obs in observations
         ],

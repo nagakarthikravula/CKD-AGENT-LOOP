@@ -1,0 +1,40 @@
+{
+  "package": "STANDALONE_CLINICAL_WORKFLOW_REFINEMENT",
+  "disposition": "STANDALONE_CLINICAL_WORKFLOW_REFINEMENT_COMPLETE_READY_FOR_ACCEPTANCE",
+  "baseline_commit": "fe448cc38aaac04a1db67bc84c8696609ebc842a",
+  "alembic_head": "b2c3d4e5f6a7",
+  "catalog_revision": "ref-cat-v1",
+  "conversion_rule_version": "ref-conv-v1",
+  "supported_parameters_count": 13,
+  "verification": {
+    "backend_pytest": {
+      "passed": 60,
+      "failed": 0,
+      "warnings": 1,
+      "duration_seconds": 20.11
+    },
+    "playwright_chromium": {
+      "passed": 8,
+      "failed": 0,
+      "duration_seconds": 19.3
+    },
+    "frontend_lint": "passed",
+    "typescript_check": "passed",
+    "frontend_build": "passed",
+    "migration_preservation": {
+      "from_revision": "a1b2c3d4e5f6",
+      "to_revision": "b2c3d4e5f6a7",
+      "patients_preserved": 20,
+      "observations_preserved": 320,
+      "exact_digest_match": true,
+      "foreign_key_violations": 0,
+      "integrity_check": "ok"
+    },
+    "safety_invariants": {
+      "prediction_enabled": false,
+      "approved_model_http_status": 503,
+      "predictions_count": 0,
+      "explanations_count": 0
+    }
+  }
+}

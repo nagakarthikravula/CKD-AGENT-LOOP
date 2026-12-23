@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Link, useParams } from "react-router-dom";
 import { Activity, Archive, Edit3, FilePlus2, RotateCcw, TrendingUp } from "lucide-react";
 
+import { BulkObservationForm } from "../components/BulkObservationForm";
 import {
   AlertBanner,
   Button,
@@ -14,7 +15,6 @@ import { AppShellLayout } from "../layouts/AppShellLayout";
 import {
   ApiClientError,
   archivePatient,
-  createPatientObservation,
   getAssessments,
   getObservationCatalog,
   getPatientObservations,
@@ -22,6 +22,7 @@ import {
   restorePatient,
   updatePatient,
 } from "../services/api";
+import { formatISTDateTime } from "../utils/datetime";
 import type {
   AssessmentRecord,
   ObservationCatalogItem,
@@ -54,13 +55,6 @@ export function PatientDetailPage() {
 
   // Observation modal
   const [obsOpen, setObsOpen] = useState(false);
-  const [obsType, setObsType] = useState("serum_creatinine");
-  const [obsDate, setObsDate] = useState(() => new Date().toISOString().slice(0, 16));
-  const [obsValue, setObsValue] = useState("");
-  const [obsMissing, setObsMissing] = useState(false);
-  const [obsReview, setObsReview] = useState(false);
-  const [obsBusy, setObsBusy] = useState(false);
-  const [obsErr, setObsErr] = useState("");
 
   const loadProfile = useCallback(async () => {
     setError("");
@@ -185,53 +179,6 @@ export function PatientDetailPage() {
     }
   }
 
-  const selectedCatalogItem = catalog.find((c) => c.observation_type === obsType);
-
-  function handleValidateObservationForm(event: FormEvent) {
-    event.preventDefault();
-    setObsErr("");
-    if (!obsDate) {
-      setObsErr("Observation date and time are required.");
-      return;
-    }
-    if (!obsMissing) {
-      const num = Number(obsValue);
-      if (obsValue.trim() === "" || !Number.isFinite(num) || num < 0) {
-        setObsErr("Enter a valid non-negative measurement value, or mark as missing.");
-        return;
-      }
-    }
-    setObsReview(true);
-  }
-
-  async function handleSubmitObservation() {
-    if (!selectedCatalogItem) return;
-    setObsBusy(true);
-    setObsErr("");
-    try {
-      await createPatientObservation(patientId, {
-        observation_type: obsType,
-        observed_at: new Date(obsDate).toISOString(),
-        numeric_value: obsMissing ? null : Number(obsValue),
-        is_missing: obsMissing,
-        unit: selectedCatalogItem.unit,
-      });
-      setObsOpen(false);
-      setObsReview(false);
-      setObsValue("");
-      setObsMissing(false);
-      setNotice("Clinical observation recorded.");
-      await loadProfile();
-    } catch (err) {
-      setObsErr(
-        err instanceof ApiClientError ? err.message : "Failed to save observation."
-      );
-      setObsReview(false);
-    } finally {
-      setObsBusy(false);
-    }
-  }
-
   const patient = summary?.patient;
 
   return (
@@ -272,15 +219,8 @@ export function PatientDetailPage() {
                   <Button size="sm" variant="secondary" onClick={openEditModal}>
                     <Edit3 size={14} /> Edit Demographics
                   </Button>
-                  <Button
-                    size="sm"
-                    onClick={() => {
-                      setObsErr("");
-                      setObsReview(false);
-                      setObsOpen(true);
-                    }}
-                  >
-                    <Activity size={14} /> Record Observation
+                  <Button size="sm" onClick={() => setObsOpen(true)}>
+                    <Activity size={14} /> Record Observations
                   </Button>
                   <Link
                     to={`/staff/assessments/new?patientId=${patient.id}`}
@@ -340,13 +280,22 @@ export function PatientDetailPage() {
                           <td><code>{obs.observation_type}</code></td>
                           <td>
                             {obs.is_missing ? (
-                              <StatusBadge tone="warning">Missing</StatusBadge>
+                              <StatusBadge tone="warning">Not recorded</StatusBadge>
                             ) : (
-                              obs.numeric_value
+                              <>
+                                {obs.numeric_value}
+                                {obs.original_value != null &&
+                                  obs.original_unit &&
+                                  obs.original_unit !== obs.unit && (
+                                    <span className="muted-text" style={{ fontSize: "0.78rem", marginLeft: "4px" }}>
+                                      (entered {obs.original_value} {obs.original_unit})
+                                    </span>
+                                  )}
+                              </>
                             )}
                           </td>
                           <td>{obs.unit ?? "—"}</td>
-                          <td>{new Date(obs.observed_at).toLocaleString()}</td>
+                          <td>{formatISTDateTime(obs.observed_at)}</td>
                         </tr>
                       ))}
                     </tbody>
@@ -488,92 +437,20 @@ export function PatientDetailPage() {
 
       <ModalDialog
         open={obsOpen}
-        title="Record Clinical Observation"
+        title="Record Clinical Observations (Bulk Entry)"
         onClose={() => setObsOpen(false)}
       >
-        {obsErr && <AlertBanner tone="error">{obsErr}</AlertBanner>}
-
-        {!obsReview ? (
-          <form onSubmit={handleValidateObservationForm} noValidate>
-            <div className="form-field">
-              <label className="form-label" htmlFor="obs-type">
-                Clinical Parameter
-              </label>
-              <select
-                id="obs-type"
-                className="form-select"
-                value={obsType}
-                onChange={(e) => setObsType(e.target.value)}
-              >
-                {catalog.map((c) => (
-                  <option key={c.observation_type} value={c.observation_type}>
-                    {c.label} ({c.unit})
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <TextField
-              id="obs-date"
-              label="Observation Date & Time"
-              type="datetime-local"
-              value={obsDate}
-              onChange={(e) => setObsDate(e.target.value)}
-            />
-
-            <div className="form-field">
-              <label style={{ display: "flex", alignItems: "center", gap: "8px", fontSize: "0.9rem" }}>
-                <input
-                  type="checkbox"
-                  checked={obsMissing}
-                  onChange={(e) => {
-                    setObsMissing(e.target.checked);
-                    if (e.target.checked) setObsValue("");
-                  }}
-                />
-                Mark measurement as missing (no value recorded)
-              </label>
-            </div>
-
-            {!obsMissing && (
-              <TextField
-                id="obs-value"
-                label={`Measured Value (${selectedCatalogItem?.unit ?? ""})`}
-                type="number"
-                step="any"
-                min={0}
-                value={obsValue}
-                onChange={(e) => setObsValue(e.target.value)}
-              />
-            )}
-
-            <div className="modal-actions">
-              <Button type="button" variant="secondary" onClick={() => setObsOpen(false)}>
-                Cancel
-              </Button>
-              <Button type="submit">Review Observation</Button>
-            </div>
-          </form>
-        ) : (
-          <div>
-            <AlertBanner tone="info">
-              Review the synthetic observation before saving. Historical clinical measurements cannot be silently overwritten.
-            </AlertBanner>
-            <div style={{ display: "grid", gap: "8px", fontSize: "0.92rem", marginBottom: "14px" }}>
-              <div><strong>Parameter:</strong> {selectedCatalogItem?.label}</div>
-              <div><strong>Value:</strong> {obsMissing ? "Missing (not recorded)" : `${obsValue} ${selectedCatalogItem?.unit ?? ""}`}</div>
-              <div><strong>Observed At:</strong> {new Date(obsDate).toLocaleString()}</div>
-            </div>
-            <div className="modal-actions">
-              <Button variant="secondary" onClick={() => setObsReview(false)} disabled={obsBusy}>
-                Back
-              </Button>
-              <Button onClick={() => void handleSubmitObservation()} disabled={obsBusy}>
-                {obsBusy ? "Saving..." : "Confirm & Save"}
-              </Button>
-            </div>
-          </div>
-        )}
+        <div style={{ maxHeight: "65vh", overflowY: "auto", paddingRight: "4px" }}>
+          <BulkObservationForm
+            patientId={patientId}
+            catalog={catalog}
+            onSaved={async () => {
+              setObsOpen(false);
+              setNotice("Clinical observations recorded.");
+              await loadProfile();
+            }}
+          />
+        </div>
       </ModalDialog>
     </AppShellLayout>
   );
