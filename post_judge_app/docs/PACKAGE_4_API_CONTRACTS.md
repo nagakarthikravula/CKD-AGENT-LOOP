@@ -1,11 +1,15 @@
-# Package 4 API Contracts (`APP-A13` – `APP-A16`)
+# Package 4 — API Contracts
 
-All endpoints require an authenticated, `APPROVED` `CLINICAL_STAFF` session cookie (`jatayuu_access_token`). `POST` endpoints require `X-CSRF-Token` matching `jatayuu_csrf_token`.
+Authoritative implemented endpoints for Package 4 (`APP-A13` to `APP-A16`):
 
-- `GET /api/v1/assessments/{assessment_id}/results` -> `AssessmentResultResponse`: returns immutable snapshot patient/observations, clearly separated `current_patient`, `report_eligible`, `model_available=false`, `prediction_executed=false`, `explanation_available=false`, and `status_notice`.
-- `GET /api/v1/assessments/{assessment_id}/explanations` -> `ExplanationAvailabilityResponse`: returns `prediction_executed=false`, `explanation_available=false`, `model_available=false`, `reason_code` (`MODEL_UNAVAILABLE` | `ASSESSMENT_NOT_SUBMITTED`), `predicted_outcome=null`, `feature_contributions=null`.
-- `POST /api/v1/assessments/{assessment_id}/reports` -> `201 AssessmentReportResponse`: generates versioned A4 PDF report for `SUBMITTED_AWAITING_MODEL` assessments with valid snapshot (`409` otherwise).
-- `GET /api/v1/reports` (`search`, `patient_id`, `assessment_id`, `status`, `date_from`, `date_to`, `limit<=100`, `offset`) -> `AssessmentReportListResponse`.
-- `GET /api/v1/reports/{report_id}` -> `AssessmentReportResponse`.
-- `GET /api/v1/reports/{report_id}/download` -> `200 application/pdf` (`Content-Disposition: attachment; filename="jatayuu-assessment-report-{short_id}.pdf"`, `Cache-Control: private, no-store`).
-- `GET /api/v1/reports/{report_id}/preview` -> `200 application/pdf` (`Content-Disposition: inline; filename="jatayuu-assessment-report-{short_id}.pdf"`, `Cache-Control: private, no-store`).
+| Method | Path | Auth & CSRF | Purpose |
+|---|---|---|---|
+| `GET` | `/api/v1/assessments/{assessment_id}/results` | `require_clinical_staff` | Return immutable snapshot results and inactive prediction status (`prediction_executed=false`). |
+| `GET` | `/api/v1/assessments/{assessment_id}/explanations` | `require_clinical_staff` | Return inactive explainability status (`explanation_available=false`, `items=[]`). |
+| `POST` | `/api/v1/assessments/{assessment_id}/reports` | `require_clinical_staff` + `X-CSRF-Token` | Generate versioned immutable synthetic PDF report for a `SUBMITTED_AWAITING_MODEL` assessment (`201 Created`). |
+| `GET` | `/api/v1/reports` | `require_clinical_staff` | Paginated, filterable listing of generated synthetic assessment reports. |
+| `GET` | `/api/v1/reports/{report_id}` | `require_clinical_staff` | Retrieve persisted metadata and SHA-256 digest for a report. |
+| `GET` | `/api/v1/reports/{report_id}/preview` | `require_clinical_staff` | Stream verified PDF bytes with `Content-Disposition: inline` and `Cache-Control: private, no-store`. |
+| `GET` | `/api/v1/reports/{report_id}/download` | `require_clinical_staff` | Stream verified PDF bytes with `Content-Disposition: attachment` and `Cache-Control: private, no-store`. |
+
+> Note (`P4-Q01`): `POST /api/v1/reports/{report_id}/archive` is **not** implemented in Package 4; generated reports are immutable records (`GENERATED`).

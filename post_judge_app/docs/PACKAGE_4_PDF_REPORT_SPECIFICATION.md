@@ -1,6 +1,11 @@
-# Package 4 PDF Report Specification (`APP-A15`)
+# Package 4 — PDF Report Specification
 
-- **PDF Engine**: `reportlab==4.5.1` (local A4 generation, zero external services or headless browser dependency).
-- **Storage Architecture**: Metadata persisted in `assessment_reports`; PDF bytes stored atomically in `Settings.report_storage_dir` (default `post_judge_app/data/reports/`, excluded from Git and outside any public static web root) using relative `storage_key` (`{report_id}.pdf`), bounded at `5 MiB` (`max_report_bytes`).
-- **Integrity & Safety**: All user-originated strings escaped via `xml.sax.saxutils.escape`; path-traversal checks enforce `is_relative_to(base_dir)`; SHA-256 verified on every download/preview (`409 REPORT_CONTENT_CORRUPTED` on mismatch, `404 REPORT_CONTENT_UNAVAILABLE` if missing).
-- **Required Sections**: Header (`Jatayuu - CKD` / `Synthetic Assessment Summary Report`), Prominent Development Disclaimer (`SYNTHETIC DEVELOPMENT DATA — NOT FOR CLINICAL USE`), Captured Snapshot Patient Info, Clinical Observation Summary (`repeatRows=1`, `Not recorded` for missing values), Assessment Info, Prediction Status (`Prediction not executed`), Explanation Status (`Model explanation unavailable`), and Numbered Footer (`Page X of Y`).
+- **Library:** `reportlab==4.5.1` (verified with `pypdf==6.21.4`, `pillow==13.0.0`)
+- **Template Version:** `p4-v1`
+- **Page Size & Margins:** A4, 18 mm left/right/top margins, **23 mm** bottom margin
+- **Per-Page Footer (`_NumberedCanvas._draw_footer`):**
+  - Divider rule at `20 mm`
+  - Prominent synthetic-data warning on **every page** at `16 mm`: `SYNTHETIC DATA — NOT FOR CLINICAL USE`
+  - Metadata & pagination at `10.5 mm`: `Report: <id> | Assessment: <id> | Template: p4-v1` and `Page X of Y`
+- **Sections:** Header + Amber Prototype Banner, Patient Information (Captured Snapshot), Clinical Observation Summary (`repeatRows=1`, missing values rendered as `Not recorded`), Assessment Information, Prediction Status (`Prediction not executed. No approved model is currently available.`), Explanation Status (`Model explanation unavailable because no authorized prediction has been executed.`).
+- **Storage & Integrity:** Atomic temp-file write + `os.replace` under `REPORT_STORAGE_DIR` (outside `public/`), 5 MiB size limit (`413`), SHA-256 verification on preview/download (`409` on mismatch, `404` on missing), orphan-file cleanup on DB failure.

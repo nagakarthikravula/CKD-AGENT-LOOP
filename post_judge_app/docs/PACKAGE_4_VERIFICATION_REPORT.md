@@ -1,9 +1,10 @@
-# Package 4 Verification Report (`APP-A13` – `APP-A17`)
+# Package 4 — Verification Report (V2 Qualification Closure)
 
-- **Backend Regression (`post_judge_app\.venv\Scripts\python.exe`)**:
-  - `pip check`: `No broken requirements found.`
-  - `python -m pytest -v`: `50 collected, 50 passed, 0 failed, 0 skipped, 0 deselected, 1 warning` (`14.54s`), including snapshot integrity, inactive explainability, `pypdf` multi-page PDF text & escaping verification, SHA-256 digest & corruption/missing checks, path-traversal guard, and concurrent `submit_assessment` / sequential `report_version` checks.
-- **Frontend Verification**: `npm run lint` (`0` errors), `npx tsc -b` (`0` errors), `npm run build` (passed).
-- **Playwright Chromium Suite**: `7 passed, 0 failed` (`14.7s`) across `auth.spec.ts` (3), `clinical.spec.ts` (2), and `reports.spec.ts` (2), verifying assessment results, inactive explainability, PDF generation, preview `iframe`, `%PDF-` download, and desktop (`1280x800`) / mobile (`390x844`) layouts.
-- **Migration Preservation**: `05464d525cfc -> 7ca67947a9bd` preserved `users: 2`, `staff_access_requests: 1`, `patients: 20`, `clinical_observations: 320`, `assessments: 2`, `audit_events: 1` (`Exact Match: True`, `fk_on=1`, `fk_violations=0`, `integrity_check=ok`).
-- **Visual PDF Inspection**: Generated `sample_standard_report.pdf` (1 page) and `sample_multipage_report.pdf` (2 pages) verified via `pypdf.PdfReader` for sections A–H, repeated table headers, `Not recorded` missingness, `Page X of Y`, and disclaimers.
+- **Python Interpreter:** `post_judge_app/.venv/Scripts/python.exe` (Python 3.12.0)
+- **Dependency Integrity:** `pip check` -> `No broken requirements found.`
+- **Backend Pytest (V2):** `51 passed, 1 warning in 13.73s` (`p4_v2_pytest.txt`)
+- **Frontend Lint / TypeScript / Build:** `npm run lint` (0 errors), `npx tsc -b` (0 errors), `npm run build` (passed) (`p4_v2_frontend_checks.txt`)
+- **Playwright Chromium:** `7 passed (15.3s)` (`p4_v2_playwright.txt`)
+- **Database Migration:** `7ca67947a9bd (head)`, 20 synthetic patients and 320 observations preserved, `fk_violations=0`, `integrity_check=ok` (`p4_migration_evidence.txt`)
+- **Authenticated Clean-Room (V2):** `51 passed, 1 warning in 14.43s`, `PRE_COUNTS/POST_COUNTS predictions=0 explanations=0`, full 15-point API/PDF/safety flow verified (`p4_v2_clean_room.txt`)
+- **PDF Visual Inspection:** `sample_standard_report.pdf` (1 page) and `sample_multipage_report.pdf` (2 pages) rendered and visually inspected (`sample_standard_page1.png`, `sample_multipage_page1.png`, `sample_multipage_page2.png`).

@@ -2,7 +2,7 @@ from datetime import datetime, timezone
 import json
 from typing import Any, Optional
 
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
 from app.core.exceptions import ApiError
@@ -380,10 +380,28 @@ def submit_assessment(
         )
         session.refresh(assessment)
 
-    assessment.assessment_status = "SUBMITTED_AWAITING_MODEL"
-    assessment.prediction_status = "NOT_EXECUTED"
-    assessment.submitted_at = datetime.now(timezone.utc)
-    assessment.submitted_by_user_id = staff_user.id
+    now = datetime.now(timezone.utc)
+    update_result = session.execute(
+        update(Assessment)
+        .where(
+            Assessment.id == assessment.id,
+            Assessment.assessment_status == "VALIDATED",
+        )
+        .values(
+            assessment_status="SUBMITTED_AWAITING_MODEL",
+            prediction_status="NOT_EXECUTED",
+            submitted_at=now,
+            submitted_by_user_id=staff_user.id,
+            updated_at=now,
+        )
+    )
+    if update_result.rowcount != 1:
+        session.rollback()
+        raise ApiError(
+            status_code=409,
+            code="ASSESSMENT_ALREADY_SUBMITTED",
+            message="Assessment has already been submitted.",
+        )
 
     AuditEventRepository(session).create(
         AuditEventCreate(

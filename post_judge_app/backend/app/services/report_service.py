@@ -7,6 +7,7 @@ import tempfile
 from typing import Optional
 from uuid import uuid4
 
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
@@ -149,37 +150,59 @@ def generate_assessment_report(
         raise
 
     repo = ReportRepository(session)
-    report_version = repo.get_next_version(assessment.id)
+    report: Optional[AssessmentReport] = None
+    max_attempts = 6
+    try:
+        for attempt in range(max_attempts):
+            try:
+                report_version = repo.get_next_version(assessment.id)
+                candidate = AssessmentReport(
+                    id=report_id,
+                    assessment_id=assessment.id,
+                    generated_by_user_id=staff_user.id,
+                    report_type=report_type,
+                    template_version=REPORT_TEMPLATE_VERSION,
+                    report_version=report_version,
+                    lifecycle_status="GENERATED",
+                    content_sha256=content_sha256,
+                    assessment_snapshot_sha256=snapshot_sha256,
+                    content_size_bytes=len(pdf_bytes),
+                    storage_key=storage_key,
+                    is_synthetic=True,
+                    created_at=generated_at,
+                )
+                repo.create(candidate)
+                AuditEventRepository(session).create(
+                    AuditEventCreate(
+                        actor_user_id=staff_user.id,
+                        event_type="REPORT_GENERATED",
+                        entity_type="assessment_report",
+                        entity_id=candidate.id,
+                        outcome="SUCCESS",
+                        request_id=request_id,
+                        summary=(
+                            f"Generated synthetic PDF report v{report_version} "
+                            f"for assessment {assessment.id}."
+                        ),
+                    )
+                )
+                session.commit()
+                report = candidate
+                break
+            except IntegrityError:
+                session.rollback()
+                if attempt == max_attempts - 1:
+                    raise ApiError(
+                        status_code=409,
+                        code="REPORT_VERSION_CONFLICT",
+                        message="Concurrent report generation conflict; please retry.",
+                    )
+    except Exception:
+        session.rollback()
+        target_path.unlink(missing_ok=True)
+        raise
 
-    report = AssessmentReport(
-        id=report_id,
-        assessment_id=assessment.id,
-        generated_by_user_id=staff_user.id,
-        report_type=report_type,
-        template_version=REPORT_TEMPLATE_VERSION,
-        report_version=report_version,
-        lifecycle_status="GENERATED",
-        content_sha256=content_sha256,
-        assessment_snapshot_sha256=snapshot_sha256,
-        content_size_bytes=len(pdf_bytes),
-        storage_key=storage_key,
-        is_synthetic=True,
-        created_at=generated_at,
-    )
-    repo.create(report)
-
-    AuditEventRepository(session).create(
-        AuditEventCreate(
-            actor_user_id=staff_user.id,
-            event_type="REPORT_GENERATED",
-            entity_type="assessment_report",
-            entity_id=report.id,
-            outcome="SUCCESS",
-            request_id=request_id,
-            summary=f"Generated synthetic PDF report v{report_version} for assessment {assessment.id}.",
-        )
-    )
-    session.commit()
+    assert report is not None
     session.refresh(report)
     return _to_report_response(report, patient)
 

@@ -339,6 +339,10 @@ def test_pdf_generation_content_multipage_escaping_and_lifecycle(report_env):
 
     reader = PdfReader(BytesIO(dl.content))
     assert len(reader.pages) >= 2
+    for page in reader.pages:
+        page_text = page.extract_text() or ""
+        assert "SYNTHETIC DATA" in page_text
+        assert "NOT FOR CLINICAL USE" in page_text
     full_text = "\n".join(page.extract_text() or "" for page in reader.pages)
     assert "Jatayuu - CKD" in full_text
     assert "Synthetic Assessment Summary Report" in full_text
@@ -457,16 +461,159 @@ def test_concurrent_submission_and_report_generation_safety(report_env):
         )
         assert sub_events == 1
 
-    # Sequential repeated report generation creates distinct immutable versions (1, 2).
-    r1 = client.post(f"/api/v1/assessments/{aid}/reports", headers=headers)
-    r2 = client.post(f"/api/v1/assessments/{aid}/reports", headers=headers)
-    assert r1.status_code == 201 and r2.status_code == 201
-    assert r1.json()["report_version"] == 1
-    assert r2.json()["report_version"] == 2
+    # Concurrent report generation across separate sessions allocates unique versions and files.
+    def generate_once() -> tuple[int, dict]:
+        with TestClient(app) as c:
+            c.cookies.update(cookies)
+            resp = c.post(f"/api/v1/assessments/{aid}/reports", headers=headers)
+            return resp.status_code, resp.json()
+
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        gen_results = list(pool.map(lambda _: generate_once(), range(4)))
+
+    assert [status for status, _ in gen_results] == [201, 201, 201, 201]
+    versions = sorted(body["report_version"] for _, body in gen_results)
+    assert versions == [1, 2, 3, 4]
+    report_ids = {body["id"] for _, body in gen_results}
+    assert len(report_ids) == 4
+
+    storage_dir = report_env["storage_dir"]
+    for _, body in gen_results:
+        pdf_file = storage_dir / f"{body['id']}.pdf"
+        assert pdf_file.is_file()
+        assert hashlib.sha256(pdf_file.read_bytes()).hexdigest() == body["content_sha256"]
+
     with session_scope(factory) as session:
         rep_count = session.scalar(
             select(func.count())
             .select_from(AssessmentReport)
             .where(AssessmentReport.assessment_id == aid)
         )
-        assert rep_count == 2
+        assert rep_count == 4
+
+
+def test_report_security_storage_failure_and_size_limits(report_env, monkeypatch):
+    from app.models.entities import Assessment
+    from app.repositories.audit_repository import AuditEventRepository
+
+    client: TestClient = report_env["client"]
+    factory = report_env["factory"]
+    storage_dir: Path = report_env["storage_dir"]
+
+    # 1. Anonymous access rejected on all result/explanation/report endpoints.
+    assert client.get("/api/v1/reports").status_code == 401
+    assert client.get("/api/v1/reports/nonexistent").status_code == 401
+    assert client.get("/api/v1/reports/nonexistent/download").status_code == 401
+    assert client.get("/api/v1/reports/nonexistent/preview").status_code == 401
+    client.cookies.set(settings.csrf_cookie_name, "anon-csrf")
+    assert (
+        client.post(
+            "/api/v1/assessments/nonexistent/reports",
+            headers={settings.csrf_header_name: "anon-csrf"},
+        ).status_code
+        == 401
+    )
+    client.cookies.clear()
+    assert client.get("/api/v1/assessments/nonexistent/results").status_code == 401
+    assert client.get("/api/v1/assessments/nonexistent/explanations").status_code == 401
+
+    _login_staff(client)
+    pid, aid = _create_submitted_assessment(client, patient_code="SYN-SEC-0001")
+
+    # 2. Missing CSRF rejected on report generation.
+    assert client.post(f"/api/v1/assessments/{aid}/reports").status_code == 403
+
+    # 3. Draft / non-finalized assessment rejected for report generation.
+    draft = client.post(
+        "/api/v1/assessments",
+        json={
+            "patient_id": pid,
+            "assessment_cutoff_at": "2026-12-01T10:00:00Z",
+            "selected_observation_ids": [],
+        },
+        headers=_csrf_headers(client),
+    ).json()
+    assert (
+        client.post(
+            f"/api/v1/assessments/{draft['id']}/reports",
+            headers=_csrf_headers(client),
+        ).status_code
+        == 409
+    )
+
+    # 4. Maximum report size limit enforced (413) with no DB row or file written.
+    assert settings.max_report_bytes == 5 * 1024 * 1024
+    monkeypatch.setattr(settings, "max_report_bytes", 100)
+    oversized = client.post(
+        f"/api/v1/assessments/{aid}/reports",
+        headers=_csrf_headers(client),
+    )
+    assert oversized.status_code == 413
+    assert len(list(storage_dir.glob("*.pdf"))) == 0
+    monkeypatch.undo()
+    monkeypatch.setattr(settings, "report_storage_dir", str(storage_dir))
+
+    # 5. DB commit/audit failure rolls back DB and cleans up orphan PDF file.
+    def _boom(*_args, **_kwargs):
+        raise RuntimeError("Simulated persistence failure")
+
+    monkeypatch.setattr(AuditEventRepository, "create", _boom)
+    with pytest.raises(RuntimeError, match="Simulated persistence failure"):
+        client.post(
+            f"/api/v1/assessments/{aid}/reports",
+            headers=_csrf_headers(client),
+        )
+    monkeypatch.undo()
+    monkeypatch.setattr(settings, "report_storage_dir", str(storage_dir))
+    assert len(list(storage_dir.glob("*.pdf"))) == 0
+    with session_scope(factory) as session:
+        assert session.scalar(select(func.count()).select_from(AssessmentReport)) == 0
+
+    # 6. Unexpected unapproved Prediction/Explanation rows remain hidden.
+    with session_scope(factory) as session:
+        pred = Prediction(
+            assessment_id=aid,
+            model_identity="unauthorized-test",
+            model_version="0.0.0",
+            probability=0.42,
+            prediction_horizon="365d",
+            prediction_cutoff_at=datetime.now(timezone.utc),
+            run_provenance="test-only",
+        )
+        session.add(pred)
+        session.flush()
+        session.add(
+            Explanation(
+                prediction_id=pred.id,
+                explanation_method="SHAP",
+                feature_name="egfr",
+                signed_contribution=0.1,
+                contribution_scale="log_odds",
+                explanation_version="0",
+            )
+        )
+    res_hidden = client.get(f"/api/v1/assessments/{aid}/results").json()
+    exp_hidden = client.get(f"/api/v1/assessments/{aid}/explanations").json()
+    assert res_hidden["prediction_executed"] is False
+    assert exp_hidden["prediction_executed"] is False
+    assert exp_hidden["explanation_available"] is False
+
+    # 7. Missing/corrupted snapshot on finalized assessment rejected (409).
+    with session_scope(factory) as session:
+        row = session.get(Assessment, aid)
+        assert row is not None
+        row.input_snapshot_json = "{not-valid-json"
+    assert (
+        client.post(
+            f"/api/v1/assessments/{aid}/reports",
+            headers=_csrf_headers(client),
+        ).status_code
+        == 409
+    )
+
+    # 8. Disabled staff loses access even with existing session cookie.
+    with session_scope(factory) as session:
+        staff = session.scalar(select(User).where(User.email == "rep.staff@hospital.org"))
+        assert staff is not None
+        staff.account_status = "DISABLED"
+    assert client.get("/api/v1/reports").status_code == 403

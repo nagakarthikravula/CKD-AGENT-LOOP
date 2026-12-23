@@ -39,6 +39,14 @@ class _NumberedCanvas(canvas.Canvas):
 
     def _draw_footer(self, page_count: int) -> None:
         self.saveState()
+        self.setStrokeColor(BORDER_GRAY)
+        self.setLineWidth(0.4)
+        self.line(18 * mm, 20 * mm, A4[0] - 18 * mm, 20 * mm)
+
+        self.setFont("Helvetica-Bold", 7.5)
+        self.setFillColor(WARN_TEXT)
+        self.drawString(18 * mm, 16 * mm, "SYNTHETIC DATA — NOT FOR CLINICAL USE")
+
         self.setFont("Helvetica", 8)
         self.setFillColor(colors.HexColor("#475569"))
         left_text = (
@@ -47,8 +55,8 @@ class _NumberedCanvas(canvas.Canvas):
             f"Template: {self._footer_meta['template_version']}"
         )
         right_text = f"Page {self._pageNumber} of {page_count}"
-        self.drawString(18 * mm, 12 * mm, left_text[:105])
-        self.drawRightString(A4[0] - 18 * mm, 12 * mm, right_text)
+        self.drawString(18 * mm, 10.5 * mm, left_text[:105])
+        self.drawRightString(A4[0] - 18 * mm, 10.5 * mm, right_text)
         self.restoreState()
 
 
@@ -81,7 +89,7 @@ def build_assessment_pdf(
         leftMargin=18 * mm,
         rightMargin=18 * mm,
         topMargin=18 * mm,
-        bottomMargin=20 * mm,
+        bottomMargin=23 * mm,
         title=f"Jatayuu - CKD Synthetic Assessment Summary Report ({report_id})",
         author="Jatayuu - CKD Research Prototype",
     )
