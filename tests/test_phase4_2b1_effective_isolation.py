@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import errno
 import inspect
 import os
 import subprocess
@@ -155,6 +156,15 @@ def test_r52_r53_r54_r55_r56_effective_runtime_cgroup_ro_and_canaries(
     monkeypatch.setattr(rt, "Path", _make_fake_path_router(orig_path, overrides))
     monkeypatch.setattr(rt.os, "getuid", lambda: 10001, raising=False)
     monkeypatch.setattr(rt.os, "getgid", lambda: 10001, raising=False)
+    orig_os_open = os.open
+
+    def _mock_os_open(path_arg, flags, *a, **kw):
+        if str(path_arg).replace("\\", "/") == "/workspace/input/synthetic_train.csv":
+            assert not (flags & (getattr(os, "O_CREAT", 0) | getattr(os, "O_TRUNC", 0) | getattr(os, "O_APPEND", 0)))
+            raise PermissionError(errno.EROFS, "EROFS simulated read-only mount")
+        return orig_os_open(path_arg, flags, *a, **kw)
+
+    monkeypatch.setattr(rt.os, "open", _mock_os_open)
     monkeypatch.setattr(rt.tempfile, "NamedTemporaryFile", lambda **_kw: open(tmp_dir / "probe.sh", "w+", encoding="utf-8"))
     monkeypatch.setattr(rt.os, "chmod", lambda *_a, **_kw: None)
 

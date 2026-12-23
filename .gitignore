@@ -60,3 +60,17 @@ Thumbs.db
 
 # Notebook checkpoints
 .ipynb_checkpoints/
+
+# Runtime state, genuine ledgers, and isolated MLflow home (Phase 13 / M1-A25)
+/runtime/phase8/
+/runtime/mlflow_local_home/
+/runtime/phase*/
+*.lock
+
+# Unapproved repo-root duplicate config (preserves configs/ml/development.yaml)
+/development.yaml
+
+# Patient-level or temporary evidence outputs
+patient_outputs/
+temp/
+tmp/

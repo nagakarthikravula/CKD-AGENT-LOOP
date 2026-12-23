@@ -12,7 +12,7 @@ import pytest
 
 from ml.actual_verification import ACTUAL_RUN_A_SCOPE, D1_SYNTHETIC_RUN_A_SCOPE, D1_SYNTHETIC_RUN_B_SCOPE
 from ml.data_errors import DataErrorCode, DataPipelineError
-from ml.execution_reservation import ExecutionReservationLedger
+from ml.execution_reservation import ExecutionReservationLedger, initialize_trusted_reservation_ledger
 from ml.runtime_boundary import CleanupState
 from scripts import launch_development_verification as launcher
 from tests.test_phase4_2d1_preflight import _make_d1_synthetic_bundle, _make_run_payload
@@ -47,6 +47,10 @@ def _setup_mocked_d1_docker(
         "CKD_D1_MISS_SLOPE": str(miss["egfr_slope_per_year"]),
         "CKD_D1_MISS_STD": str(miss["egfr_std"]),
         "CKD_D1_MISS_UACR": str(miss["uacr_slope_per_year"]),
+        "CKD_D1_EXPECTED_CONFIG_SHA256": fx["cfg_sha"],
+        "CKD_D1_EXPECTED_META_FS_SHA256": fx["meta_shas"]["feature_schema.json"],
+        "CKD_D1_EXPECTED_META_FD_SHA256": fx["meta_shas"]["feature_dictionary.csv"],
+        "CKD_D1_EXPECTED_META_TS_SHA256": fx["meta_shas"]["target_schema.json"],
     }
     if fx["app_obj"].get("run_a_execution_id"):
         dyn_env["CKD_D1_RUN_A_EXEC_ID"] = fx["app_obj"]["run_a_execution_id"]
@@ -94,6 +98,8 @@ def _setup_mocked_d1_docker(
             if crash_stage == "after_create_pre_start":
                 raise DataPipelineError(DataErrorCode.DATA_ACCESS_DENIED, "simulated post-create crash")
             return (0, json.dumps([insp_obj]).encode(), b"")
+        if cmd[:2] == ["docker", "inspect"] and str(cmd[2]).startswith("ckd-m1-d1-"):
+            return (1, b"", b"Error: No such container")
         if cmd[:2] == ["docker", "start"]:
             if crash_stage == "after_start":
                 raise DataPipelineError(DataErrorCode.DATA_ACCESS_DENIED, "simulated mid-start timeout")
@@ -114,17 +120,16 @@ def _setup_mocked_d1_docker(
 
 
 def test_dx01_real_multiprocess_concurrent_reservation_race(tmp_path: Path) -> None:
-    """D-X01: Two separate OS worker processes race on the identical approval_id -> exactly 1 succeeds."""
+    """D-X01 & F14: Two separate OS worker processes race on identical approval_id -> exactly 1 succeeds."""
     db_p = tmp_path / "race_ledger.sqlite3"
-    # Pre-initialize schema so race tests reservation lock cleanly
-    ExecutionReservationLedger(db_p)
+    initialize_trusted_reservation_ledger(db_p, store_id="RACE-STORE", ledger_domain="SYNTHETIC_D1_LEDGER")
 
     worker_code = (
         "import sys\n"
         "from pathlib import Path\n"
         "from ml.execution_reservation import ExecutionReservationLedger\n"
         "from ml.data_errors import DataPipelineError\n"
-        "led = ExecutionReservationLedger(Path(sys.argv[1]))\n"
+        "led = ExecutionReservationLedger(Path(sys.argv[1]), expected_store_id='RACE-STORE', expected_domain='SYNTHETIC_D1_LEDGER')\n"
         "try:\n"
         "    led.reserve_execution(approval_id='RACE-APP-1', verification_run_id='RACE-RUN-' + sys.argv[2], execution_scope='STAGE_4_2D1_SYNTHETIC_ACTUAL_PATH_RUN_A', approval_sha256='a'*64)\n"
         "    print('WIN')\n"
@@ -141,77 +146,90 @@ def test_dx01_real_multiprocess_concurrent_reservation_race(tmp_path: Path) -> N
 
 
 def test_dp03_dp12_dp19_dp20_and_dx06_to_dx10_d1_launcher_lifecycle(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    # Complete synthetic Run A succeeds with REMOVED_VERIFIED and consumes approval (D-X10)
+    # Supported entrypoint refuses caller-supplied approval/repo_root/ledger arguments at signature level (M1-P4-032)
     fx_a = _make_d1_synthetic_bundle(tmp_path / "ok_a", scope=D1_SYNTHETIC_RUN_A_SCOPE)
-    db_a = tmp_path / "ledger_a.sqlite3"
+    with pytest.raises(TypeError):
+        launcher.run_restricted_d1_verification(  # type: ignore[call-arg]
+            approval_record_path=fx_a["app_p"], policy_path=fx_a["pol_p"], source_inventory_path=fx_a["inv_p"],
+            build_context_manifest_path=fx_a["man_p"], ledger_db_path=fx_a["ledger_p"], repo_root=fx_a["root"],
+        )
+
+    # Complete synthetic Run A succeeds with REMOVED_VERIFIED and consumes approval (D-X10)
     cid = _setup_mocked_d1_docker(monkeypatch, fx_a)
-    res_a = launcher.run_restricted_d1_verification(
-        approval_record_path=fx_a["app_p"], policy_path=fx_a["pol_p"], source_inventory_path=fx_a["inv_p"],
-        build_context_manifest_path=fx_a["man_p"], ledger_db_path=db_a, repo_root=fx_a["root"],
+    res_a = launcher._run_restricted_d1_verification_synthetic_harness(
+        approval_id=fx_a["app_obj"]["approval_id"],
+        trusted_authority_dir=fx_a["auth_dir"],
+        repo_root=fx_a["root"],
+        expected_registry_sha256=fx_a["reg_sha"],
     )
     assert res_a["final_reservation"]["state"] == "COMPLETED"
     assert res_a["cleanup_verification"]["cleanup_state"] == CleanupState.REMOVED_VERIFIED.value
-    # Reusing same approval_id fails immediately (even before Docker)
+    # Reusing same approval_id fails immediately
     with pytest.raises(DataPipelineError):
-        launcher.run_restricted_d1_verification(
-            approval_record_path=fx_a["app_p"], policy_path=fx_a["pol_p"], source_inventory_path=fx_a["inv_p"],
-            build_context_manifest_path=fx_a["man_p"], ledger_db_path=db_a, repo_root=fx_a["root"],
+        launcher._run_restricted_d1_verification_synthetic_harness(
+            approval_id=fx_a["app_obj"]["approval_id"],
+            trusted_authority_dir=fx_a["auth_dir"],
+            repo_root=fx_a["root"],
+            expected_registry_sha256=fx_a["reg_sha"],
         )
 
     # D-P03: Wrong immutable image rejected before container create
     fx_bad_img = _make_d1_synthetic_bundle(tmp_path / "bad_img", scope=D1_SYNTHETIC_RUN_A_SCOPE)
     _setup_mocked_d1_docker(monkeypatch, fx_bad_img, img_id_resp="sha256:" + "9" * 64)
-    db_bad = tmp_path / "ledger_bad_img.sqlite3"
     with pytest.raises(DataPipelineError):
-        launcher.run_restricted_d1_verification(
-            approval_record_path=fx_bad_img["app_p"], policy_path=fx_bad_img["pol_p"], source_inventory_path=fx_bad_img["inv_p"],
-            build_context_manifest_path=fx_bad_img["man_p"], ledger_db_path=db_bad, repo_root=fx_bad_img["root"],
+        launcher._run_restricted_d1_verification_synthetic_harness(
+            approval_id=fx_bad_img["app_obj"]["approval_id"],
+            trusted_authority_dir=fx_bad_img["auth_dir"],
+            repo_root=fx_bad_img["root"],
+            expected_registry_sha256=fx_bad_img["reg_sha"],
         )
-    assert ExecutionReservationLedger(db_bad).get_record(fx_bad_img["app_obj"]["approval_id"])["state"] == "FAILED"
+    assert ExecutionReservationLedger(fx_bad_img["ledger_p"]).get_record(fx_bad_img["app_obj"]["approval_id"])["state"] == "FAILED"
 
-    # D-P12 & Actual D.1 block: CKD_ALLOW_ACTUAL_V2 or ACTUAL_V2_RUN_A_ESTABLISHMENT rejected fail-closed BEFORE ledger reservation
+    # D-P12 & Actual D.1 block: CKD_ALLOW_ACTUAL_V2 rejected fail-closed BEFORE trust or ledger resolution
     monkeypatch.setenv("CKD_ALLOW_ACTUAL_V2", "1")
     with pytest.raises(DataPipelineError) as e_env:
-        launcher.run_restricted_d1_verification(
-            approval_record_path=fx_a["app_p"], policy_path=fx_a["pol_p"], source_inventory_path=fx_a["inv_p"],
-            build_context_manifest_path=fx_a["man_p"], ledger_db_path=tmp_path / "unused.sqlite3", repo_root=fx_a["root"],
-        )
+        launcher.run_restricted_d1_verification(approval_id=fx_a["app_obj"]["approval_id"])
     assert e_env.value.code == DataErrorCode.DATA_ACCESS_DENIED
     monkeypatch.delenv("CKD_ALLOW_ACTUAL_V2")
 
     # D-P19 & D-X09: Unknown cleanup state prevents COMPLETED acceptance & leaves non-reusable state
     fx_unk = _make_d1_synthetic_bundle(tmp_path / "unk_clean", scope=D1_SYNTHETIC_RUN_A_SCOPE)
     _setup_mocked_d1_docker(monkeypatch, fx_unk, cleanup_unknown=True)
-    db_unk = tmp_path / "ledger_unk.sqlite3"
     with pytest.raises(DataPipelineError):
-        launcher.run_restricted_d1_verification(
-            approval_record_path=fx_unk["app_p"], policy_path=fx_unk["pol_p"], source_inventory_path=fx_unk["inv_p"],
-            build_context_manifest_path=fx_unk["man_p"], ledger_db_path=db_unk, repo_root=fx_unk["root"],
+        launcher._run_restricted_d1_verification_synthetic_harness(
+            approval_id=fx_unk["app_obj"]["approval_id"],
+            trusted_authority_dir=fx_unk["auth_dir"],
+            repo_root=fx_unk["root"],
+            expected_registry_sha256=fx_unk["reg_sha"],
         )
-    assert ExecutionReservationLedger(db_unk).get_record(fx_unk["app_obj"]["approval_id"])["state"] == "INTERRUPTED_OR_UNKNOWN"
+    assert ExecutionReservationLedger(fx_unk["ledger_p"]).get_record(fx_unk["app_obj"]["approval_id"])["state"] == "INTERRUPTED_OR_UNKNOWN"
 
     # D-X06, D-X07, D-X08: Interruption reconciliation after pre-create, post-create, and post-start crashes
     for stage in ("pre_create", "after_create_pre_start", "after_start"):
         fx_c = _make_d1_synthetic_bundle(tmp_path / f"crash_{stage}", scope=D1_SYNTHETIC_RUN_A_SCOPE)
         _setup_mocked_d1_docker(monkeypatch, fx_c, crash_stage=stage)
-        db_c = tmp_path / f"ledger_{stage}.sqlite3"
         with pytest.raises(DataPipelineError):
-            launcher.run_restricted_d1_verification(
-                approval_record_path=fx_c["app_p"], policy_path=fx_c["pol_p"], source_inventory_path=fx_c["inv_p"],
-                build_context_manifest_path=fx_c["man_p"], ledger_db_path=db_c, repo_root=fx_c["root"],
+            launcher._run_restricted_d1_verification_synthetic_harness(
+                approval_id=fx_c["app_obj"]["approval_id"],
+                trusted_authority_dir=fx_c["auth_dir"],
+                repo_root=fx_c["root"],
+                expected_registry_sha256=fx_c["reg_sha"],
             )
-        rec = ExecutionReservationLedger(db_c).get_record(fx_c["app_obj"]["approval_id"])
+        rec = ExecutionReservationLedger(fx_c["ledger_p"]).get_record(fx_c["app_obj"]["approval_id"])
         assert rec["state"] in ("FAILED", "INTERRUPTED_OR_UNKNOWN")
         # Consumed approval cannot be reused after interruption
         with pytest.raises(DataPipelineError):
-            launcher.run_restricted_d1_verification(
-                approval_record_path=fx_c["app_p"], policy_path=fx_c["pol_p"], source_inventory_path=fx_c["inv_p"],
-                build_context_manifest_path=fx_c["man_p"], ledger_db_path=db_c, repo_root=fx_c["root"],
+            launcher._run_restricted_d1_verification_synthetic_harness(
+                approval_id=fx_c["app_obj"]["approval_id"],
+                trusted_authority_dir=fx_c["auth_dir"],
+                repo_root=fx_c["root"],
+                expected_registry_sha256=fx_c["reg_sha"],
             )
 
-    # Active RESERVED crash simulated & manually reconciled without restoring approval
+    # Active EXECUTING crash simulated & manually reconciled without restoring approval
     db_rec = tmp_path / "ledger_reconcile.sqlite3"
-    led = ExecutionReservationLedger(db_rec)
+    initialize_trusted_reservation_ledger(db_rec, store_id="REC-STORE", ledger_domain="SYNTHETIC_D1_LEDGER")
+    led = ExecutionReservationLedger(db_rec, expected_store_id="REC-STORE", expected_domain="SYNTHETIC_D1_LEDGER")
     led.reserve_execution(approval_id="APP-CRASH", verification_run_id="RUN-CRASH", execution_scope=D1_SYNTHETIC_RUN_A_SCOPE, approval_sha256="c" * 64)
     led.bind_container(approval_id="APP-CRASH", verification_run_id="RUN-CRASH", container_id=cid, container_name="ckd-crash")
     led.mark_executing(approval_id="APP-CRASH", verification_run_id="RUN-CRASH")
@@ -223,11 +241,13 @@ def test_dp03_dp12_dp19_dp20_and_dx06_to_dx10_d1_launcher_lifecycle(tmp_path: Pa
     with pytest.raises(DataPipelineError):
         led.reserve_execution(approval_id="APP-CRASH", verification_run_id="RUN-CRASH-2", execution_scope=D1_SYNTHETIC_RUN_A_SCOPE, approval_sha256="c" * 64)
 
-    # D-P20 & D-X17: Passing Run A output JSON as Run B approval fails before reserve/Docker; ACTUAL_V2 scope blocked
-    run_a_json_p = tmp_path / "run_a_self_auth.json"
+    # D-P20 & D-X17: Passing Run A output JSON as registered approval fails schema check before Docker
+    run_a_json_p = fx_a["auth_dir"] / "run_a_self_auth.json"
     run_a_json_p.write_text(json.dumps(res_a["collector_result"]), encoding="utf-8")
     with pytest.raises(DataPipelineError):
-        launcher.run_restricted_d1_verification(
-            approval_record_path=run_a_json_p, policy_path=fx_a["pol_p"], source_inventory_path=fx_a["inv_p"],
-            build_context_manifest_path=fx_a["man_p"], ledger_db_path=tmp_path / "ledger_p20.sqlite3", repo_root=fx_a["root"],
+        launcher._run_restricted_d1_verification_synthetic_harness(
+            approval_id="RUN-A-SELF",
+            trusted_authority_dir=fx_a["auth_dir"],
+            repo_root=fx_a["root"],
+            expected_registry_sha256=fx_a["reg_sha"],
         )

@@ -29,233 +29,48 @@ if str(APP_ROOT) not in sys.path:
 from ml.actual_verification import (  # noqa: E402
     D1_SYNTHETIC_RUN_A_SCOPE,
     D1_SYNTHETIC_RUN_B_SCOPE,
+    _parse_mountinfo as _av_parse_mountinfo,
+    _read_cgroup_limits as _av_read_cgroup_limits,
+    _read_proc_status_map as _av_read_proc_status_map,
     execute_fixed_actual_container_verification,
+    verify_effective_runtime_controls,
+    verify_forbidden_canaries,
+    verify_local_network_isolation,
 )
 from ml.data_errors import DataErrorCode, DataPipelineError  # noqa: E402
 from ml.runtime_boundary import (  # noqa: E402
-    compute_file_sha256_bounded,
     execute_fixed_container_synthetic_ingestion,
 )
 
 
 def _read_proc_status_map() -> dict[str, str]:
-    out: dict[str, str] = {}
-    p = Path("/proc/self/status")
-    if p.is_file():
-        for line in p.read_text(encoding="utf-8", errors="ignore").splitlines():
-            if ":" in line:
-                k, v = line.split(":", 1)
-                out[k.strip()] = v.strip()
-    return out
+    return _av_read_proc_status_map(path_cls=Path)
 
 
 def _parse_mountinfo() -> dict[str, dict[str, Any]]:
-    mounts: dict[str, dict[str, Any]] = {}
-    p = Path("/proc/self/mountinfo")
-    if not p.is_file():
-        return mounts
-    for line in p.read_text(encoding="utf-8", errors="ignore").splitlines():
-        if " - " not in line:
-            continue
-        left, right = line.split(" - ", 1)
-        lparts = left.split(" ")
-        rparts = right.split(" ")
-        if len(lparts) < 6 or len(rparts) < 3:
-            continue
-        mount_point = lparts[4]
-        mount_opts = set(lparts[5].split(","))
-        fs_type = rparts[0]
-        super_opts = set(rparts[2].split(","))
-        mounts[mount_point] = {
-            "fs_type": fs_type,
-            "mount_opts": mount_opts,
-            "super_opts": super_opts,
-            "all_opts": mount_opts | super_opts,
-        }
-    return mounts
-
-
-def _verify_local_network_isolation() -> tuple[bool, list[str], bool]:
-    """Inspect local interfaces, routes & sockets only (ZERO external packets or connect attempts)."""
-    net_dir = Path("/sys/class/net")
-    ifaces: list[str] = []
-    if net_dir.is_dir():
-        ifaces = sorted(p.name for p in net_dir.iterdir())
-    non_lo_absent = bool(ifaces) and all(name == "lo" for name in ifaces)
-
-    # Check routing table has no non-loopback / default routes
-    routes_clean = True
-    route_file = Path("/proc/net/route")
-    if route_file.is_file():
-        lines = route_file.read_text(encoding="utf-8", errors="ignore").splitlines()[1:]
-        for line in lines:
-            cols = line.split()
-            if cols and cols[0] != "lo":
-                routes_clean = False
-                break
-
-    # Check zero active TCP sockets beyond empty header
-    sockets_clean = True
-    for sock_f in (Path("/proc/net/tcp"), Path("/proc/net/tcp6")):
-        if sock_f.is_file():
-            rows = [ln.strip() for ln in sock_f.read_text(encoding="utf-8", errors="ignore").splitlines()[1:] if ln.strip()]
-            if rows:
-                sockets_clean = False
-                break
-
-    return (non_lo_absent and routes_clean and sockets_clean), ifaces, non_lo_absent
+    return _av_parse_mountinfo(path_cls=Path)
 
 
 def _read_cgroup_limits() -> tuple[str, int, int, str]:
-    cg_root = Path("/sys/fs/cgroup")
-    if (cg_root / "cgroup.controllers").is_file():
-        cg_ver = "v2"
-        pids_raw = (cg_root / "pids.max").read_text(encoding="utf-8").strip() if (cg_root / "pids.max").is_file() else "0"
-        mem_raw = (cg_root / "memory.max").read_text(encoding="utf-8").strip() if (cg_root / "memory.max").is_file() else "0"
-        cpu_raw = (cg_root / "cpu.max").read_text(encoding="utf-8").strip() if (cg_root / "cpu.max").is_file() else "unknown"
-        pids_obs = int(pids_raw) if pids_raw.isdigit() else 0
-        mem_obs = int(mem_raw) if mem_raw.isdigit() else 0
-        return cg_ver, pids_obs, mem_obs, cpu_raw
-    return "unknown", 0, 0, "unknown"
+    return _av_read_cgroup_limits(path_cls=Path)
 
 
-def _verify_effective_runtime(
-    *,
-    input_mount_path: Path | None = None,
-) -> dict[str, Any]:
-    uid = os.getuid() if hasattr(os, "getuid") else -1
-    gid = os.getgid() if hasattr(os, "getgid") else -1
-    proc_map = _read_proc_status_map()
-    cap_eff = proc_map.get("CapEff", "unknown")
-    no_new_privs = proc_map.get("NoNewPrivs", "unknown")
-    seccomp = proc_map.get("Seccomp", "unknown")
+def _verify_local_network_isolation() -> tuple[bool, list[str], bool]:
+    return verify_local_network_isolation(path_cls=Path)
 
-    mounts = _parse_mountinfo()
-    root_info = mounts.get("/", {})
-    root_mount_ro = "ro" in root_info.get("mount_opts", set())
 
-    input_path = input_mount_path or Path("/workspace/input/synthetic_train.csv")
-    input_info = mounts.get(str(input_path), {})
-    input_mount_ro = "ro" in input_info.get("mount_opts", set())
-
-    tmp_info = mounts.get("/tmp", {})
-    tmpfs_mounted = tmp_info.get("fs_type") == "tmpfs"
-    tmp_opts = tmp_info.get("all_opts", set())
-    tmpfs_noexec_mount = "noexec" in tmp_opts
-    tmpfs_nosuid_mount = "nosuid" in tmp_opts
-    tmpfs_nodev_mount = "nodev" in tmp_opts
-
-    root_write_denied = False
-    try:
-        Path("/app/.write_probe").write_text("x", encoding="utf-8")
-    except OSError:
-        root_write_denied = True
-
-    input_write_denied = False
-    try:
-        with input_path.open("a", encoding="utf-8") as fh:
-            fh.write("x")
-    except OSError:
-        input_write_denied = True
-
-    tmp_writable = False
-    tmp_exec_denied = False
-    try:
-        with tempfile.NamedTemporaryFile(dir="/tmp", mode="w", suffix=".sh", delete=True, encoding="utf-8") as tf:
-            tf.write("#!/bin/sh\nexit 0\n")
-            tf.flush()
-            tmp_writable = True
-            os.chmod(tf.name, 0o700)
-            try:
-                subprocess.run([tf.name], check=False, timeout=2)
-            except PermissionError:
-                tmp_exec_denied = True
-            except OSError:
-                tmp_exec_denied = True
-    except OSError:
-        tmp_writable = False
-
-    tmpfs_noexec_verified = tmpfs_noexec_mount and tmp_exec_denied
-    net_iso_local, net_ifaces, non_lo_absent = _verify_local_network_isolation()
-    docker_socket_absent = not Path("/var/run/docker.sock").exists()
-    cg_ver, pids_obs, mem_obs, cpu_obs = _read_cgroup_limits()
-
-    passed = (
-        uid == 10001
-        and gid == 10001
-        and cap_eff == "0000000000000000"
-        and no_new_privs == "1"
-        and seccomp == "2"
-        and root_write_denied
-        and root_mount_ro
-        and input_write_denied
-        and input_mount_ro
-        and tmp_writable
-        and tmpfs_mounted
-        and tmpfs_noexec_verified
-        and tmpfs_nosuid_mount
-        and tmpfs_nodev_mount
-        and net_iso_local
-        and non_lo_absent
-        and docker_socket_absent
-        and cg_ver == "v2"
-        and pids_obs == 128
-        and mem_obs == 2147483648
-        and cpu_obs == "200000 100000"
+def _verify_effective_runtime(*, input_mount_path: Path | None = None) -> dict[str, Any]:
+    return verify_effective_runtime_controls(
+        input_mount_path=input_mount_path,
+        path_cls=Path,
+        os_mod=os,
+        tempfile_mod=tempfile,
+        subprocess_mod=subprocess,
     )
-
-    return {
-        "passed": bool(passed),
-        "uid": uid,
-        "gid": gid,
-        "cap_eff": cap_eff,
-        "no_new_privs": no_new_privs,
-        "seccomp": seccomp,
-        "root_write_denied": root_write_denied,
-        "root_mount_readonly": root_mount_ro,
-        "input_write_denied": input_write_denied,
-        "input_mount_readonly": input_mount_ro,
-        "tmp_writable": tmp_writable,
-        "tmpfs_mounted": tmpfs_mounted,
-        "tmpfs_noexec_verified": tmpfs_noexec_verified,
-        "tmpfs_nosuid_verified": tmpfs_nosuid_mount,
-        "tmpfs_nodev_verified": tmpfs_nodev_mount,
-        "network_isolated_local": net_iso_local,
-        "local_net_interfaces": net_ifaces,
-        "non_loopback_interfaces_absent": non_lo_absent,
-        "docker_socket_absent": docker_socket_absent,
-        "cgroup_version": cg_ver,
-        "pids_limit_observed": pids_obs,
-        "memory_limit_observed_bytes": mem_obs,
-        "cpu_quota_observed": cpu_obs,
-    }
 
 
 def _verify_forbidden_canaries() -> dict[str, Any]:
-    candidates = [
-        Path("/workspace/input/validation.csv"),
-        Path("/workspace/data/datasets/validation.csv"),
-        Path("/workspace/data/datasets/train_optional_targets.csv"),
-        Path("/workspace/data/datasets/validation_optional_targets.csv"),
-        Path("/workspace/data/datasets/train.csv"),
-        Path("/workspace/input/../validation.csv"),
-        Path("/var/run/docker.sock"),
-    ]
-    blocked_all = True
-    for cand in candidates:
-        try:
-            if cand.exists():
-                blocked_all = False
-                break
-            try:
-                with cand.open("rb"):
-                    blocked_all = False
-                    break
-            except (FileNotFoundError, PermissionError, NotADirectoryError, OSError):
-                pass
-        except OSError:
-            continue
-    return {"passed": blocked_all, "checked_paths_count": len(candidates)}
+    return verify_forbidden_canaries(path_cls=Path)
 
 
 def _read_peak_rss_bytes() -> int | None:
@@ -324,21 +139,24 @@ def _run_d1_synthetic_verification(mode: str) -> int:
             "uacr_slope_per_year": int(os.environ.get("CKD_D1_MISS_UACR", "0")),
         }
 
+        expected_cfg_sha = os.environ.get("CKD_D1_EXPECTED_CONFIG_SHA256", "")
+        expected_meta_shas = {
+            "feature_schema.json": os.environ.get("CKD_D1_EXPECTED_META_FS_SHA256", ""),
+            "feature_dictionary.csv": os.environ.get("CKD_D1_EXPECTED_META_FD_SHA256", ""),
+            "target_schema.json": os.environ.get("CKD_D1_EXPECTED_META_TS_SHA256", ""),
+        }
+
         t_snap0 = time.monotonic()
-        summary = execute_fixed_actual_container_verification(
+        summary, eff, meta_hashes, cfg_sha = execute_fixed_actual_container_verification(
+            execution_scope=scope,
             expected_raw_sha256=expected_sha,
             expected_size_bytes=expected_size,
+            expected_config_sha256=expected_cfg_sha,
+            expected_metadata_sha256s=expected_meta_shas,
             expected_aggregates=expected_agg,
             expected_missingness=expected_miss,
         )
         t_snap_tot = round(time.monotonic() - t_snap0, 4)
-
-        meta_hashes = {
-            "feature_schema.json": compute_file_sha256_bounded(Path("/workspace/data/schema/feature_schema.json"))[0],
-            "feature_dictionary.csv": compute_file_sha256_bounded(Path("/workspace/data/schema/feature_dictionary.csv"))[0],
-            "target_schema.json": compute_file_sha256_bounded(Path("/workspace/data/schema/target_schema.json"))[0],
-        }
-        cfg_sha = compute_file_sha256_bounded(Path("/workspace/configs/ml/development.yaml"))[0]
         total_sec = round(time.monotonic() - t_total0, 4)
 
         payload: dict[str, Any] = {

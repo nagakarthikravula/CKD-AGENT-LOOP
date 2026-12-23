@@ -34,7 +34,10 @@ if str(REPO_ROOT) not in sys.path:
 from ml.actual_verification import (  # noqa: E402
     ACTUAL_D1_SCOPES,
     D1_SYNTHETIC_RUN_B_SCOPE,
+    SYNTHETIC_D1_SCOPES,
+    D1AuthorityBundle,
     D1RuntimePolicy,
+    _load_and_verify_d1_authority_bundle_for_synthetic_test,
     load_and_verify_d1_authority_bundle,
     parse_and_validate_run_a_output,
     parse_and_validate_run_b_output,
@@ -515,60 +518,133 @@ def run_restricted_synthetic_verification(
             _cleanup_container_verified(cid, timeout_seconds=budgets.cleanup_timeout_seconds)
 
 
-def run_restricted_d1_verification(
+def reconcile_container_by_execution_identity(
     *,
-    approval_record_path: Path,
-    policy_path: Path,
-    source_inventory_path: Path,
-    build_context_manifest_path: Path,
-    ledger_db_path: Path,
-    repo_root: Path = REPO_ROOT,
+    container_name: str | None,
+    expected_run_id: str,
+    expected_image_id: str,
+    timeout_seconds: float = 30.0,
 ) -> dict[str, Any]:
-    """Trusted D.1 host launcher enforcing same-snapshot authority, atomic SQLite reservation, metadata-only host checks & Run A/B contracts.
+    """Reconcile CREATION_PENDING / missing container_id using verified daemon & correlation metadata (M1-P4-029)."""
+    try:
+        ping_rc, ping_out, _ = run_bounded_subprocess(
+            ["docker", "info", "--format", "{{.OSType}}"], timeout_seconds=timeout_seconds
+        )
+    except DataPipelineError:
+        return {"cleanup_state": CleanupState.CLEANUP_STATE_UNKNOWN.value, "container_id": None}
+    if ping_rc != 0 or ping_out.decode("utf-8", errors="replace").strip().lower() != "linux":
+        return {"cleanup_state": CleanupState.CLEANUP_STATE_UNKNOWN.value, "container_id": None}
 
-    Actual execution scopes (`ACTUAL_V2_RUN_A_ESTABLISHMENT`, `ACTUAL_V2_RUN_B_REPRODUCIBILITY`)
-    and `data/datasets/train.csv` are unconditionally blocked during Stage 4.2.D.1 BEFORE
-    reservation or container operations.
-    """
-    if os.environ.get("CKD_ALLOW_ACTUAL_V2"):
-        raise DataPipelineError(DataErrorCode.DATA_ACCESS_DENIED, "Environment override cannot enable actual execution.")
+    candidate_ids: set[str] = set()
+    filters: list[str] = [f"label=ckd_d1_run_id={expected_run_id}"]
+    if container_name:
+        filters.append(f"name=^/{container_name}$")
 
-    bundle = load_and_verify_d1_authority_bundle(
-        approval_record_path=approval_record_path,
-        policy_path=policy_path,
-        repo_root=repo_root,
-        source_inventory_path=source_inventory_path,
-        build_context_manifest_path=build_context_manifest_path,
-    )
+    for flt in filters:
+        try:
+            ps_rc, ps_out, _ = run_bounded_subprocess(
+                ["docker", "ps", "-a", "--no-trunc", "--filter", flt, "--format", "{{json .}}"],
+                timeout_seconds=timeout_seconds,
+            )
+        except DataPipelineError:
+            return {"cleanup_state": CleanupState.CLEANUP_STATE_UNKNOWN.value, "container_id": None}
+        if ps_rc != 0:
+            return {"cleanup_state": CleanupState.CLEANUP_STATE_UNKNOWN.value, "container_id": None}
+        for ln in ps_out.decode("utf-8", errors="replace").splitlines():
+            if not ln.strip():
+                continue
+            try:
+                entry = json.loads(ln)
+            except Exception:
+                return {"cleanup_state": CleanupState.CLEANUP_STATE_UNKNOWN.value, "container_id": None}
+            cid = str(entry.get("ID", "")).strip()
+            if cid:
+                candidate_ids.add(cid)
+
+    if len(candidate_ids) > 1:
+        return {"cleanup_state": CleanupState.CLEANUP_STATE_UNKNOWN.value, "container_id": None}
+
+    if len(candidate_ids) == 1:
+        cid = next(iter(candidate_ids))
+        try:
+            i_rc, i_out, _ = run_bounded_subprocess(["docker", "inspect", cid], timeout_seconds=timeout_seconds)
+        except DataPipelineError:
+            return {"cleanup_state": CleanupState.CLEANUP_STATE_UNKNOWN.value, "container_id": cid}
+        if i_rc != 0:
+            return {"cleanup_state": CleanupState.CLEANUP_STATE_UNKNOWN.value, "container_id": cid}
+        try:
+            insp = json.loads(i_out.decode("utf-8", errors="strict"))[0]
+        except Exception:
+            return {"cleanup_state": CleanupState.CLEANUP_STATE_UNKNOWN.value, "container_id": cid}
+        labels = ((insp.get("Config") or {}).get("Labels") or {})
+        if (
+            insp.get("Image") != expected_image_id
+            or labels.get("ckd_d1_run_id") != expected_run_id
+            or (container_name and str(insp.get("Name", "")).lstrip("/") != container_name)
+        ):
+            # Conflicting identity: DO NOT stop or remove unrelated container!
+            return {
+                "cleanup_state": CleanupState.CLEANUP_STATE_UNKNOWN.value,
+                "container_id": cid,
+                "error_code": "CONTAINER_IDENTITY_CONFLICT",
+            }
+        cinfo = inspect_cleanup_state(cid, timeout_seconds=timeout_seconds)
+        return {**cinfo, "container_id": cid}
+
+    # Zero matching containers found by ps filters on verified engine; confirm negative lookup by name
+    if container_name:
+        try:
+            ni_rc, _, ni_err = run_bounded_subprocess(
+                ["docker", "inspect", container_name], timeout_seconds=timeout_seconds
+            )
+        except DataPipelineError:
+            return {"cleanup_state": CleanupState.CLEANUP_STATE_UNKNOWN.value, "container_id": None}
+        if ni_rc == 0 or "no such container" not in ni_err.decode("utf-8", errors="replace").lower():
+            return {"cleanup_state": CleanupState.CLEANUP_STATE_UNKNOWN.value, "container_id": None}
+
+    return {"cleanup_state": "NO_CONTAINER_CREATED", "container_id": None}
+
+
+def _execute_d1_with_trusted_bundle(
+    *,
+    bundle: D1AuthorityBundle,
+) -> dict[str, Any]:
     app = bundle.approval
     pol = bundle.policy
     inv = bundle.source_inventory
+    workspace_root = bundle.workspace_root
 
-    # Strict Stage D.1 boundary: actual V2 scopes and train.csv remain blocked prior to reservation/docker!
     if (
         app.execution_scope in ACTUAL_D1_SCOPES
+        or app.execution_scope not in SYNTHETIC_D1_SCOPES
         or app.actual_data_execution_enabled is not False
         or pol.actual_data_execution_enabled is not False
+        or bundle.registry.trusted_ledger_domain != "SYNTHETIC_D1_LEDGER"
         or "data/datasets" in app.expected_dataset_relpath.lower().replace("\\", "/")
     ):
         raise DataPipelineError(
             DataErrorCode.DATA_ACCESS_DENIED,
-            "Actual V2 execution is prohibited during Stage 4.2.D.1 (synthetic verification only).",
+            "Actual V2 execution is prohibited during Stage 4.2.D.1 ADD-01 (synthetic verification only).",
         )
 
-    ledger = ExecutionReservationLedger(ledger_db_path)
+    ledger = ExecutionReservationLedger(
+        bundle.trusted_ledger_path,
+        expected_store_id=bundle.registry.trusted_ledger_store_id,
+        expected_domain=bundle.registry.trusted_ledger_domain,
+    )
     reservation = ledger.reserve_execution(
         approval_id=app.approval_id,
         verification_run_id=app.verification_run_id,
         execution_scope=app.execution_scope,
         approval_sha256=bundle.approval_sha256,
+        expected_image_id=app.approved_image_id,
     )
 
     cid = ""
-    container_created = False
+    cname = ""
+    creation_attempted = False
     cleanup_done = False
     try:
-        # Engine & image identity check before mount prep
         engine_info = verify_approved_local_docker_engine(pol)
         rc_img, out_img, _ = run_bounded_subprocess(
             ["docker", "inspect", app.approved_image_id],
@@ -577,14 +653,13 @@ def run_restricted_d1_verification(
         if rc_img != 0 or json.loads(out_img.decode("utf-8", errors="strict"))[0]["Id"] != app.approved_image_id:
             raise DataPipelineError(DataErrorCode.DATA_ACCESS_DENIED, "Candidate or approved immutable image mismatch.")
 
-        # Metadata-only host mount validation (ZERO host file reads/hashes!)
         mount_specs: list[ValidatedMountSpec] = []
         for s in inv.sources:
             spec = validate_host_actual_mount_spec(
-                repo_root / s.relative_path,
+                workspace_root / s.relative_path,
                 destination=s.destination,
                 policy=pol,
-                approved_root=repo_root / s.approved_root_relpath,
+                approved_root=workspace_root / s.approved_root_relpath,
                 expected_sha256=s.expected_sha256,
                 expected_size_bytes=s.expected_size_bytes,
                 read_only=True,
@@ -610,13 +685,20 @@ def run_restricted_d1_verification(
             "CKD_D1_MISS_SLOPE": str(miss["egfr_slope_per_year"]),
             "CKD_D1_MISS_STD": str(miss["egfr_std"]),
             "CKD_D1_MISS_UACR": str(miss["uacr_slope_per_year"]),
+            "CKD_D1_EXPECTED_CONFIG_SHA256": app.config_sha256,
+            "CKD_D1_EXPECTED_META_FS_SHA256": app.metadata_sha256s["feature_schema.json"],
+            "CKD_D1_EXPECTED_META_FD_SHA256": app.metadata_sha256s["feature_dictionary.csv"],
+            "CKD_D1_EXPECTED_META_TS_SHA256": app.metadata_sha256s["target_schema.json"],
         }
         if app.run_a_execution_id is not None:
             dyn_env["CKD_D1_RUN_A_EXEC_ID"] = app.run_a_execution_id
 
         cname = f"ckd-m1-d1-{uuid.uuid4().hex[:10]}"
         create_cmd = [
-            "docker", "create", "--name", cname, "--label", "ckd_stage=4_2d1",
+            "docker", "create", "--name", cname,
+            "--label", "ckd_stage=4_2d1",
+            "--label", f"ckd_d1_run_id={app.verification_run_id}",
+            "--label", f"ckd_d1_approval_id={app.approval_id}",
             "--user", sec.user, "--read-only", "--network", sec.network_mode,
             "--cap-drop", "ALL", "--security-opt", "no-new-privileges:true",
             "--pids-limit", str(sec.pids_limit), "--memory", sec.memory_limit,
@@ -633,10 +715,18 @@ def run_restricted_d1_verification(
         for m in mount_specs:
             revalidate_mount_metadata_only(m)
 
+        # M1-P4-029: Persist CREATION_PENDING intent & correlation identity BEFORE calling docker create
+        ledger.mark_creation_pending(
+            approval_id=app.approval_id,
+            verification_run_id=app.verification_run_id,
+            container_name=cname,
+            expected_image_id=app.approved_image_id,
+        )
+        creation_attempted = True
+
         cr_rc, cr_out, _ = run_bounded_subprocess(create_cmd, timeout_seconds=budgets.inspect_timeout_seconds)
         if cr_rc != 0:
             raise DataPipelineError(DataErrorCode.DATA_ACCESS_DENIED, "Failed creating D.1 container.")
-        container_created = True
         cid = cr_out.decode("utf-8", errors="strict").strip()
         ledger.bind_container(approval_id=app.approval_id, verification_run_id=app.verification_run_id, container_id=cid, container_name=cname)
 
@@ -704,14 +794,29 @@ def run_restricted_d1_verification(
             "collector_result": collector_result,
         }
     except Exception as exc:
-        cstate = "NO_CONTAINER_CREATED"
-        if container_created and cid and not cleanup_done:
+        recovered_cid: str | None = cid or None
+        if cleanup_done:
+            cstate = CleanupState.REMOVED_VERIFIED.value
+        elif creation_attempted and cid:
             try:
                 cinfo = inspect_cleanup_state(cid, timeout_seconds=pol.execution_budgets.cleanup_timeout_seconds)
                 cstate = cinfo["cleanup_state"]
             except Exception:
                 cstate = CleanupState.CLEANUP_STATE_UNKNOWN.value
-        term = "FAILED" if cstate in ("REMOVED_VERIFIED", "NO_CONTAINER_CREATED") else "INTERRUPTED_OR_UNKNOWN"
+        elif creation_attempted:
+            rec_info = reconcile_container_by_execution_identity(
+                container_name=cname or None,
+                expected_run_id=app.verification_run_id,
+                expected_image_id=app.approved_image_id,
+                timeout_seconds=pol.execution_budgets.cleanup_timeout_seconds,
+            )
+            cstate = str(rec_info.get("cleanup_state", CleanupState.CLEANUP_STATE_UNKNOWN.value))
+            if rec_info.get("container_id"):
+                recovered_cid = str(rec_info["container_id"])
+        else:
+            cstate = "NO_CONTAINER_CREATED"
+
+        term = "FAILED" if cstate in (CleanupState.REMOVED_VERIFIED.value, "NO_CONTAINER_CREATED") else "INTERRUPTED_OR_UNKNOWN"
         ecode = exc.code.value if isinstance(exc, DataPipelineError) else type(exc).__name__
         try:
             ledger.finalize_execution(
@@ -720,7 +825,41 @@ def run_restricted_d1_verification(
                 terminal_state=term,
                 cleanup_state=cstate,
                 error_code=ecode,
+                container_id=recovered_cid,
             )
         except Exception:
             pass
         raise
+
+
+def run_restricted_d1_verification(*, approval_id: str) -> dict[str, Any]:
+    """Supported D.1 launcher accepting ONLY registered approval_id; trust root & digest come from operator anchor (M1-P4-032)."""
+    if os.environ.get("CKD_ALLOW_ACTUAL_V2"):
+        raise DataPipelineError(DataErrorCode.DATA_ACCESS_DENIED, "Environment override cannot enable actual execution.")
+    bundle = load_and_verify_d1_authority_bundle(approval_id=approval_id)
+    return _execute_d1_with_trusted_bundle(bundle=bundle)
+
+
+def _run_restricted_d1_verification_synthetic_harness(
+    *,
+    approval_id: str,
+    trusted_authority_dir: Path,
+    repo_root: Path,
+    expected_registry_sha256: str,
+    expected_ledger_store_id: str | None = None,
+) -> dict[str, Any]:
+    """Test-only synthetic harness bound strictly to isolated temp workspace & SYNTHETIC_D1_LEDGER domain."""
+    if os.environ.get("CKD_ALLOW_ACTUAL_V2"):
+        raise DataPipelineError(DataErrorCode.DATA_ACCESS_DENIED, "Environment override cannot enable actual execution.")
+    if repo_root.resolve(strict=False) == REPO_ROOT.resolve(strict=False):
+        raise DataPipelineError(DataErrorCode.DATA_ACCESS_DENIED, "Test harness cannot target primary workspace root.")
+    bundle = _load_and_verify_d1_authority_bundle_for_synthetic_test(
+        approval_id=approval_id,
+        trusted_authority_dir=trusted_authority_dir,
+        synthetic_workspace_root=repo_root,
+        expected_registry_sha256=expected_registry_sha256,
+        expected_ledger_store_id=expected_ledger_store_id,
+    )
+    if bundle.approval.execution_scope not in SYNTHETIC_D1_SCOPES or bundle.registry.trusted_ledger_domain != "SYNTHETIC_D1_LEDGER":
+        raise DataPipelineError(DataErrorCode.DATA_ACCESS_DENIED, "Synthetic harness restricted strictly to synthetic D.1 scopes.")
+    return _execute_d1_with_trusted_bundle(bundle=bundle)

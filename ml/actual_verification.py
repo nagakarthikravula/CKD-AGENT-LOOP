@@ -12,16 +12,24 @@ Preserves all Stage C / V4 guarantees:
 
 from __future__ import annotations
 
+import csv
 import datetime as dt
+import errno
 import hashlib
+import io
+import json
 import os
+import re
 import stat
+import subprocess
+import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Literal
 
 import numpy as np
 import pandas as pd
+import yaml
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
 from ml.config import (
@@ -29,10 +37,20 @@ from ml.config import (
     METADATA_EXCLUSIONS,
     PRIMARY_TARGET_COLUMN,
     TARGET_EXCLUSIONS,
+    VERIFIED_V2_CATEGORICAL_PREDICTORS,
     VERIFIED_V2_NUMERIC_PREDICTORS,
     DevelopmentConfig,
     load_development_config,
 )
+from ml.config.errors import ConfigurationError
+from ml.config.loader import (
+    MAX_CONFIG_FILE_BYTES,
+    _StrictSafeLoader,
+    _inspect_yaml_events_and_structure,
+    _normalize_lists_to_tuples_for_schema,
+    _scan_for_forged_authorization_keys,
+)
+from ml.config.path_policy import resolve_artifact_root_path, resolve_development_dataset_path
 from ml.config.schemas import VERIFIED_V2_BINARY_INDICATORS
 from ml.data_access import MAX_SOURCE_FILE_BYTES, AccessMode
 from ml.data_errors import DataErrorCode, DataPipelineError
@@ -79,6 +97,16 @@ from ml.runtime_boundary import (
 CONTAINER_FIXED_ACTUAL_INPUT = Path("/workspace/input/actual_train.csv")
 CONTAINER_FIXED_SCHEMA_ROOT = Path("/workspace/data/schema")
 CONTAINER_FIXED_CONFIG_PATH = Path("/workspace/configs/ml/development.yaml")
+TRUSTED_AUTHORITY_DIR_RELPATH = "runtime/development/trusted_authority"
+TRUSTED_AUTHORITY_REGISTRY_FILENAME = "d1_authority_registry.json"
+DEFAULT_OPERATOR_TRUST_ANCHOR_PATH: Path = (
+    Path(r"C:\ProgramData\CKD_Agent_Loop\m1_dev\operator_trust_anchor.json")
+    if os.name == "nt"
+    else Path("/etc/ckd-agent-loop/m1_dev/operator_trust_anchor.json")
+)
+OPERATOR_TRUST_ANCHOR_PATH: Path = DEFAULT_OPERATOR_TRUST_ANCHOR_PATH
+_WORKSPACE_REPO_ROOT = Path(__file__).resolve().parent.parent
+_ASCII_INT_RE = re.compile(r"^[+-]?[0-9]+$", re.ASCII)
 
 D1_SYNTHETIC_RUN_A_SCOPE = "STAGE_4_2D1_SYNTHETIC_ACTUAL_PATH_RUN_A"
 D1_SYNTHETIC_RUN_B_SCOPE = "STAGE_4_2D1_SYNTHETIC_ACTUAL_PATH_RUN_B"
@@ -488,6 +516,108 @@ class ActualRunBResultSchema(_StrictD1Model):
         return self
 
 
+def _confine_relative_file(base_dir: Path, relpath: str, *, label: str) -> Path:
+    if not isinstance(relpath, str) or not relpath.strip() or relpath.startswith("/") or ":" in relpath or "\\" in relpath:
+        raise DataPipelineError(DataErrorCode.DATA_ACCESS_DENIED, f"Unsafe relative path in {label}.")
+    if ".." in Path(relpath).parts:
+        raise DataPipelineError(DataErrorCode.DATA_ACCESS_DENIED, f"Parent traversal prohibited in {label}.")
+    _check_reparse_or_symlink(base_dir)
+    base_res = base_dir.resolve(strict=True)
+    cand = base_dir / relpath
+    for anc in (cand, *cand.parents):
+        if len(anc.parts) <= 1:
+            break
+        if anc == base_dir or anc == base_res:
+            break
+        if anc.exists() or anc.is_symlink():
+            _check_reparse_or_symlink(anc)
+    try:
+        cand_res = cand.resolve(strict=True)
+    except OSError:
+        raise DataPipelineError(DataErrorCode.DATA_ACCESS_DENIED, f"Missing target in {label}.") from None
+    _check_reparse_or_symlink(cand_res)
+    try:
+        cand_res.relative_to(base_res)
+    except ValueError:
+        raise DataPipelineError(DataErrorCode.DATA_ACCESS_DENIED, f"Resolved path escapes {label}.") from None
+    return cand_res
+
+
+class TrustedRegisteredApprovalEntry(_StrictD1Model):
+    """Independently controlled registry entry pinning an approved execution record and authority artifacts (M1-P4-027)."""
+
+    approval_id: str = Field(min_length=3, max_length=128)
+    execution_scope: Literal[
+        "STAGE_4_2D1_SYNTHETIC_ACTUAL_PATH_RUN_A",
+        "STAGE_4_2D1_SYNTHETIC_ACTUAL_PATH_RUN_B",
+        "ACTUAL_V2_RUN_A_ESTABLISHMENT",
+        "ACTUAL_V2_RUN_B_REPRODUCIBILITY",
+    ]
+    approval_relpath: str = Field(min_length=1, max_length=256)
+    expected_approval_sha256: str
+    expected_policy_relpath: str = Field(min_length=1, max_length=256)
+    expected_policy_sha256: str
+    expected_source_inventory_relpath: str = Field(min_length=1, max_length=256)
+    expected_source_inventory_sha256: str
+    expected_build_context_manifest_relpath: str = Field(min_length=1, max_length=256)
+    expected_build_context_manifest_sha256: str
+
+    @model_validator(mode="after")
+    def _check_digests(self) -> "TrustedRegisteredApprovalEntry":
+        for fn in (
+            "expected_approval_sha256",
+            "expected_policy_sha256",
+            "expected_source_inventory_sha256",
+            "expected_build_context_manifest_sha256",
+        ):
+            if not _SHA256_RE.fullmatch(getattr(self, fn)):
+                raise ValueError(f"Invalid SHA-256 in {fn}.")
+        return self
+
+
+class TrustedAuthorityRegistry(_StrictD1Model):
+    """Independently governed registry pinning trusted authority root, approval digests, and reservation ledger identity."""
+
+    registry_version: Literal["4.2.d1-add01"]
+    registry_id: str = Field(min_length=3, max_length=128)
+    trusted_ledger_relpath: str = Field(min_length=1, max_length=256)
+    trusted_ledger_store_id: str = Field(min_length=3, max_length=128)
+    trusted_ledger_domain: Literal["SYNTHETIC_D1_LEDGER", "ACTUAL_D1_LEDGER"]
+    registered_approvals: dict[str, TrustedRegisteredApprovalEntry]
+
+
+class OperatorTrustAnchorConfig(_StrictD1Model):
+    """Independently provisioned operator trust anchor external to callers and untrusted registries (M1-P4-032)."""
+
+    trust_anchor_schema_version: Literal["4.2.d1-add02"]
+    trusted_authority_root: str = Field(min_length=3, max_length=512)
+    trusted_workspace_root: str = Field(min_length=3, max_length=512)
+    pinned_registry_sha256: str
+    expected_registry_id: str = Field(min_length=3, max_length=128)
+    expected_ledger_store_id: str = Field(min_length=3, max_length=128)
+    expected_ledger_domain: Literal["SYNTHETIC_D1_LEDGER", "ACTUAL_D1_LEDGER"]
+    operator_provisioner_ref: str = Field(min_length=3, max_length=128)
+    provisioned_at_utc: str
+
+    @model_validator(mode="after")
+    def _validate_anchor(self) -> "OperatorTrustAnchorConfig":
+        if not _SHA256_RE.fullmatch(self.pinned_registry_sha256):
+            raise ValueError("pinned_registry_sha256 must be a valid 64-hex SHA-256.")
+        _parse_iso_utc(self.provisioned_at_utc)
+        for field_name in ("trusted_authority_root", "trusted_workspace_root"):
+            raw = getattr(self, field_name)
+            if raw.startswith(("\\\\", "//")) or ".." in Path(raw).parts:
+                raise ValueError(f"Unsafe path in {field_name}.")
+            tail = raw[2:] if len(raw) >= 2 and raw[1] == ":" else raw
+            if ":" in tail or not Path(raw).is_absolute():
+                raise ValueError(f"{field_name} must be a clean absolute host path.")
+        if os.path.normcase(os.path.normpath(self.trusted_authority_root)) == os.path.normcase(
+            os.path.normpath(self.trusted_workspace_root)
+        ):
+            raise ValueError("trusted_authority_root must be distinct from trusted_workspace_root.")
+        return self
+
+
 @dataclass(frozen=True)
 class D1AuthorityBundle:
     approval: OperatorExecutionApprovalRecord
@@ -495,30 +625,152 @@ class D1AuthorityBundle:
     policy: D1RuntimePolicy
     source_inventory: D1SourceInventory
     build_manifest: BuildContextManifestSchema
+    registry: TrustedAuthorityRegistry
+    registry_sha256: str
+    trusted_ledger_path: Path
+    workspace_root: Path
 
 
-def load_and_verify_d1_authority_bundle(
+def _resolve_verified_dir_no_symlink(dir_path: Path, *, label: str) -> Path:
+    if not isinstance(dir_path, Path) or not dir_path.is_absolute():
+        raise DataPipelineError(DataErrorCode.DATA_ACCESS_DENIED, f"{label} must be an absolute path.")
+    for anc in (dir_path, *dir_path.parents):
+        if len(anc.parts) <= 1:
+            break
+        if anc.exists() or anc.is_symlink():
+            _check_reparse_or_symlink(anc)
+    try:
+        resolved = dir_path.resolve(strict=True)
+    except OSError:
+        raise DataPipelineError(DataErrorCode.DATA_ACCESS_DENIED, f"Missing or inaccessible {label}.") from None
+    _check_reparse_or_symlink(resolved)
+    if not resolved.is_dir():
+        raise DataPipelineError(DataErrorCode.DATA_ACCESS_DENIED, f"{label} must be a directory.")
+    if os.path.normcase(str(resolved)) != os.path.normcase(os.path.normpath(str(dir_path))):
+        raise DataPipelineError(DataErrorCode.DATA_ACCESS_DENIED, f"Path alias detected for {label}.")
+    return resolved
+
+
+def load_and_verify_operator_trust_anchor(
+    anchor_path: Path,
+) -> tuple[OperatorTrustAnchorConfig, str, Path, Path]:
+    """Read, snapshot-hash, and validate independently provisioned operator trust configuration (M1-P4-032)."""
+    if not isinstance(anchor_path, Path) or not anchor_path.is_absolute():
+        raise DataPipelineError(DataErrorCode.DATA_ACCESS_DENIED, "Operator trust anchor path must be absolute.")
+    for anc in (anchor_path, *anchor_path.parents):
+        if len(anc.parts) <= 1:
+            break
+        if anc.exists() or anc.is_symlink():
+            _check_reparse_or_symlink(anc)
+    if not anchor_path.exists():
+        raise DataPipelineError(
+            DataErrorCode.DATA_ACCESS_DENIED,
+            "Independently provisioned operator trust anchor is missing (fail-closed).",
+        )
+    anchor_sha, anchor_bytes, _ = read_verified_file_snapshot_bounded(
+        anchor_path, max_bytes=MAX_AUTHORITY_DOC_BYTES, reject_hardlinks=True
+    )
+    anchor_obj = _parse_strict_json_snapshot(anchor_bytes, doc_label="D.1 operator trust anchor")
+    try:
+        anchor = OperatorTrustAnchorConfig.model_validate(anchor_obj)
+    except ValidationError:
+        raise DataPipelineError(
+            DataErrorCode.DATA_ACCESS_DENIED, "Operator trust anchor failed strict schema validation."
+        ) from None
+    auth_dir = _resolve_verified_dir_no_symlink(Path(anchor.trusted_authority_root), label="trusted_authority_root")
+    workspace_root = _resolve_verified_dir_no_symlink(
+        Path(anchor.trusted_workspace_root), label="trusted_workspace_root"
+    )
+    return anchor, anchor_sha, auth_dir, workspace_root
+
+
+def _verify_d1_authority_from_resolved_roots(
     *,
-    approval_record_path: Path,
-    policy_path: Path,
-    repo_root: Path,
-    source_inventory_path: Path,
-    build_context_manifest_path: Path,
+    approval_id: str,
+    auth_dir: Path,
+    workspace_root: Path,
+    expected_registry_sha256: str,
+    expected_registry_id: str | None = None,
+    expected_ledger_store_id: str | None = None,
+    expected_ledger_domain: str | None = None,
+    is_synthetic_test_harness: bool = False,
     now_utc: dt.datetime | None = None,
 ) -> D1AuthorityBundle:
-    """Single-snapshot read & verify all D.1 operator authority documents BEFORE parsing (M1-P4-024)."""
-    for p in (approval_record_path, policy_path, source_inventory_path, build_context_manifest_path):
-        if p.is_symlink():
-            raise DataPipelineError(DataErrorCode.DATA_ACCESS_DENIED, "Symlinked D.1 authority document rejected.")
+    """Resolve and verify authority bundle using mandatory external registry SHA-256 BEFORE parsing (M1-P4-032)."""
+    if not isinstance(approval_id, str) or not approval_id.strip():
+        raise DataPipelineError(DataErrorCode.DATA_ACCESS_DENIED, "Valid approval_id is required.")
+    if not isinstance(expected_registry_sha256, str) or not _SHA256_RE.fullmatch(expected_registry_sha256):
+        raise DataPipelineError(
+            DataErrorCode.DATA_ACCESS_DENIED,
+            "Mandatory independently pinned expected_registry_sha256 is missing or invalid (M1-P4-032).",
+        )
+
+    _check_reparse_or_symlink(workspace_root)
+    _check_reparse_or_symlink(auth_dir)
+
+    reg_path = _confine_relative_file(auth_dir, TRUSTED_AUTHORITY_REGISTRY_FILENAME, label="trusted_authority_registry")
+    reg_sha, reg_bytes, _ = read_verified_file_snapshot_bounded(
+        reg_path, max_bytes=MAX_AUTHORITY_DOC_BYTES, reject_hardlinks=True
+    )
+    if reg_sha != expected_registry_sha256:
+        raise DataPipelineError(
+            DataErrorCode.DATA_ACCESS_DENIED,
+            "Trusted authority registry SHA-256 mismatches independently pinned identity before parse (M1-P4-032).",
+        )
+    reg_obj = _parse_strict_json_snapshot(reg_bytes, doc_label="D.1 trusted authority registry")
+    try:
+        registry = TrustedAuthorityRegistry.model_validate(reg_obj)
+    except ValidationError:
+        raise DataPipelineError(DataErrorCode.DATA_ACCESS_DENIED, "Trusted authority registry failed strict validation.") from None
+
+    if expected_registry_id is not None and registry.registry_id != expected_registry_id:
+        raise DataPipelineError(DataErrorCode.DATA_ACCESS_DENIED, "Registry ID mismatches operator trust anchor.")
+    if expected_ledger_store_id is not None and registry.trusted_ledger_store_id != expected_ledger_store_id:
+        raise DataPipelineError(DataErrorCode.DATA_ACCESS_DENIED, "Ledger store ID mismatches operator trust anchor.")
+    if expected_ledger_domain is not None and registry.trusted_ledger_domain != expected_ledger_domain:
+        raise DataPipelineError(DataErrorCode.DATA_ACCESS_DENIED, "Ledger domain mismatches operator trust anchor.")
+
+    if approval_id not in registry.registered_approvals:
+        raise DataPipelineError(DataErrorCode.DATA_ACCESS_DENIED, "approval_id is not independently registered in trusted authority.")
+    reg_entry = registry.registered_approvals[approval_id]
+    if reg_entry.approval_id != approval_id:
+        raise DataPipelineError(DataErrorCode.DATA_ACCESS_DENIED, "Registry entry approval_id key mismatch.")
+
+    if is_synthetic_test_harness and (
+        reg_entry.execution_scope in ACTUAL_D1_SCOPES or registry.trusted_ledger_domain != "SYNTHETIC_D1_LEDGER"
+    ):
+        raise DataPipelineError(
+            DataErrorCode.DATA_ACCESS_DENIED,
+            "Synthetic authority test harness cannot register or resolve actual execution scopes.",
+        )
+    if registry.trusted_ledger_domain == "SYNTHETIC_D1_LEDGER" and reg_entry.execution_scope in ACTUAL_D1_SCOPES:
+        raise DataPipelineError(DataErrorCode.DATA_ACCESS_DENIED, "Synthetic ledger domain cannot authorize actual execution scope.")
+    if registry.trusted_ledger_domain == "ACTUAL_D1_LEDGER" and reg_entry.execution_scope in SYNTHETIC_D1_SCOPES:
+        raise DataPipelineError(DataErrorCode.DATA_ACCESS_DENIED, "Actual ledger domain cannot process synthetic scope.")
+
+    resolved_ledger_path = _confine_relative_file(auth_dir, registry.trusted_ledger_relpath, label="trusted_reservation_ledger")
+    resolved_app_path = _confine_relative_file(auth_dir, reg_entry.approval_relpath, label="registered_approval_record")
+    resolved_pol_path = _confine_relative_file(workspace_root, reg_entry.expected_policy_relpath, label="registered_runtime_policy")
+    resolved_man_path = _confine_relative_file(
+        workspace_root, reg_entry.expected_build_context_manifest_relpath, label="registered_build_manifest"
+    )
+    resolved_inv_path = _confine_relative_file(
+        workspace_root, reg_entry.expected_source_inventory_relpath, label="registered_source_inventory"
+    )
 
     app_sha, app_bytes, _ = read_verified_file_snapshot_bounded(
-        approval_record_path, max_bytes=MAX_AUTHORITY_DOC_BYTES, reject_hardlinks=True
+        resolved_app_path, max_bytes=MAX_AUTHORITY_DOC_BYTES, reject_hardlinks=True
     )
+    if app_sha != reg_entry.expected_approval_sha256:
+        raise DataPipelineError(DataErrorCode.DATA_ACCESS_DENIED, "Approval SHA-256 mismatches independent trusted registry.")
     app_obj = _parse_strict_json_snapshot(app_bytes, doc_label="D.1 approval record")
     try:
         approval = OperatorExecutionApprovalRecord.model_validate(app_obj)
     except ValidationError:
         raise DataPipelineError(DataErrorCode.DATA_ACCESS_DENIED, "D.1 approval record failed strict validation.") from None
+
+    if approval.approval_id != approval_id or approval.execution_scope != reg_entry.execution_scope:
+        raise DataPipelineError(DataErrorCode.DATA_ACCESS_DENIED, "Approval ID or scope mismatches trusted registry.")
 
     eff_now = now_utc or dt.datetime.now(dt.timezone.utc)
     nb = _parse_iso_utc(approval.validity_not_before_utc)
@@ -526,9 +778,9 @@ def load_and_verify_d1_authority_bundle(
     if eff_now < nb or eff_now > na:
         raise DataPipelineError(DataErrorCode.DATA_ACCESS_DENIED, "Operator execution approval is outside its validity interval.")
 
-    pol_sha, pol_bytes, _ = read_verified_file_snapshot_bounded(policy_path, max_bytes=MAX_AUTHORITY_DOC_BYTES, reject_hardlinks=True)
-    if approval.runtime_policy_sha256 != pol_sha:
-        raise DataPipelineError(DataErrorCode.DATA_ACCESS_DENIED, "Runtime policy SHA-256 mismatches D.1 approval.")
+    pol_sha, pol_bytes, _ = read_verified_file_snapshot_bounded(resolved_pol_path, max_bytes=MAX_AUTHORITY_DOC_BYTES, reject_hardlinks=True)
+    if pol_sha != reg_entry.expected_policy_sha256 or approval.runtime_policy_sha256 != pol_sha:
+        raise DataPipelineError(DataErrorCode.DATA_ACCESS_DENIED, "Runtime policy SHA-256 mismatches trusted registry or approval.")
     pol_obj = _parse_strict_json_snapshot(pol_bytes, doc_label="D.1 runtime policy")
     try:
         policy = D1RuntimePolicy.model_validate(pol_obj)
@@ -540,16 +792,16 @@ def load_and_verify_d1_authority_bundle(
     if approval.entrypoint != policy.workload_security.fixed_entrypoint or approval.command != policy.workload_security.fixed_cmd:
         raise DataPipelineError(DataErrorCode.DATA_ACCESS_DENIED, "D.1 entrypoint/cmd mismatches policy.")
 
-    rt_sha, _, _ = compute_file_sha256_bounded(repo_root / "requirements-container-lock.txt", max_bytes=MAX_AUTHORITY_DOC_BYTES)
-    dev_sha, _, _ = compute_file_sha256_bounded(repo_root / "requirements-container-dev-lock.txt", max_bytes=MAX_AUTHORITY_DOC_BYTES)
+    rt_sha, _, _ = compute_file_sha256_bounded(workspace_root / "requirements-container-lock.txt", max_bytes=MAX_AUTHORITY_DOC_BYTES)
+    dev_sha, _, _ = compute_file_sha256_bounded(workspace_root / "requirements-container-dev-lock.txt", max_bytes=MAX_AUTHORITY_DOC_BYTES)
     if approval.runtime_lockfile_sha256 != rt_sha or approval.dev_lockfile_sha256 != dev_sha:
         raise DataPipelineError(DataErrorCode.DATA_ACCESS_DENIED, "Lockfile digests mismatch D.1 approval.")
 
     man_sha, man_bytes, _ = read_verified_file_snapshot_bounded(
-        build_context_manifest_path, max_bytes=MAX_AUTHORITY_DOC_BYTES, reject_hardlinks=True
+        resolved_man_path, max_bytes=MAX_AUTHORITY_DOC_BYTES, reject_hardlinks=True
     )
-    if approval.build_context_manifest_sha256 != man_sha:
-        raise DataPipelineError(DataErrorCode.DATA_ACCESS_DENIED, "Build-context manifest SHA-256 mismatches approval.")
+    if man_sha != reg_entry.expected_build_context_manifest_sha256 or approval.build_context_manifest_sha256 != man_sha:
+        raise DataPipelineError(DataErrorCode.DATA_ACCESS_DENIED, "Build-context manifest SHA-256 mismatches trusted registry or approval.")
     man_obj = _parse_strict_json_snapshot(man_bytes, doc_label="build-context manifest")
     try:
         build_man = BuildContextManifestSchema.model_validate(man_obj)
@@ -557,10 +809,10 @@ def load_and_verify_d1_authority_bundle(
         raise DataPipelineError(DataErrorCode.DATA_ACCESS_DENIED, "Build-context manifest failed strict validation.") from None
 
     inv_sha, inv_bytes, _ = read_verified_file_snapshot_bounded(
-        source_inventory_path, max_bytes=MAX_AUTHORITY_DOC_BYTES, reject_hardlinks=True
+        resolved_inv_path, max_bytes=MAX_AUTHORITY_DOC_BYTES, reject_hardlinks=True
     )
-    if approval.approved_source_inventory_sha256 != inv_sha:
-        raise DataPipelineError(DataErrorCode.DATA_ACCESS_DENIED, "Source inventory SHA-256 mismatches D.1 approval.")
+    if inv_sha != reg_entry.expected_source_inventory_sha256 or approval.approved_source_inventory_sha256 != inv_sha:
+        raise DataPipelineError(DataErrorCode.DATA_ACCESS_DENIED, "Source inventory SHA-256 mismatches trusted registry or approval.")
     inv_obj = _parse_strict_json_snapshot(inv_bytes, doc_label="D.1 source inventory")
     try:
         source_inv = D1SourceInventory.model_validate(inv_obj)
@@ -572,7 +824,6 @@ def load_and_verify_d1_authority_bundle(
     if sorted(s.destination for s in source_inv.sources) != sorted(approval.exact_mount_destinations):
         raise DataPipelineError(DataErrorCode.DATA_ACCESS_DENIED, "Mount destinations mismatch approval.")
 
-    # Verify config & metadata SHA-256s pinned in approval match source inventory & disk files
     ds_entry = next(s for s in source_inv.sources if s.role == "dataset_input")
     if (
         ds_entry.relative_path != approval.expected_dataset_relpath
@@ -582,7 +833,7 @@ def load_and_verify_d1_authority_bundle(
         raise DataPipelineError(DataErrorCode.DATA_ACCESS_DENIED, "Dataset entry in inventory mismatches approval.")
 
     cfg_entry = next(s for s in source_inv.sources if s.role == "development_config")
-    cfg_sha, _, _ = compute_file_sha256_bounded(repo_root / cfg_entry.relative_path, max_bytes=MAX_AUTHORITY_DOC_BYTES)
+    cfg_sha, _, _ = compute_file_sha256_bounded(workspace_root / cfg_entry.relative_path, max_bytes=MAX_AUTHORITY_DOC_BYTES)
     if cfg_entry.expected_sha256 != approval.config_sha256 or cfg_sha != approval.config_sha256:
         raise DataPipelineError(DataErrorCode.DATA_ACCESS_DENIED, "development.yaml SHA-256 mismatches pinned approval.")
 
@@ -593,7 +844,7 @@ def load_and_verify_d1_authority_bundle(
     }
     for srole, fname in meta_role_map.items():
         me = next(s for s in source_inv.sources if s.role == srole)
-        disk_sha, _, _ = compute_file_sha256_bounded(repo_root / me.relative_path, max_bytes=MAX_AUTHORITY_DOC_BYTES)
+        disk_sha, _, _ = compute_file_sha256_bounded(workspace_root / me.relative_path, max_bytes=MAX_AUTHORITY_DOC_BYTES)
         if me.expected_sha256 != approval.metadata_sha256s[fname] or disk_sha != approval.metadata_sha256s[fname]:
             raise DataPipelineError(DataErrorCode.DATA_ACCESS_DENIED, f"Metadata {fname} SHA-256 mismatches approval.")
 
@@ -606,6 +857,58 @@ def load_and_verify_d1_authority_bundle(
         policy=policy,
         source_inventory=source_inv,
         build_manifest=build_man,
+        registry=registry,
+        registry_sha256=reg_sha,
+        trusted_ledger_path=resolved_ledger_path,
+        workspace_root=workspace_root,
+    )
+
+
+def load_and_verify_d1_authority_bundle(
+    *,
+    approval_id: str,
+    now_utc: dt.datetime | None = None,
+) -> D1AuthorityBundle:
+    """Supported authority resolver: trust root & mandatory registry digest come strictly from operator provisioning (M1-P4-032)."""
+    anchor, _, auth_dir, workspace_root = load_and_verify_operator_trust_anchor(OPERATOR_TRUST_ANCHOR_PATH)
+    return _verify_d1_authority_from_resolved_roots(
+        approval_id=approval_id,
+        auth_dir=auth_dir,
+        workspace_root=workspace_root,
+        expected_registry_sha256=anchor.pinned_registry_sha256,
+        expected_registry_id=anchor.expected_registry_id,
+        expected_ledger_store_id=anchor.expected_ledger_store_id,
+        expected_ledger_domain=anchor.expected_ledger_domain,
+        is_synthetic_test_harness=False,
+        now_utc=now_utc,
+    )
+
+
+def _load_and_verify_d1_authority_bundle_for_synthetic_test(
+    *,
+    approval_id: str,
+    trusted_authority_dir: Path,
+    synthetic_workspace_root: Path,
+    expected_registry_sha256: str,
+    expected_ledger_store_id: str | None = None,
+    now_utc: dt.datetime | None = None,
+) -> D1AuthorityBundle:
+    """Test-only synthetic authority resolver isolated from primary workspace & actual scopes."""
+    if synthetic_workspace_root.resolve(strict=False) == _WORKSPACE_REPO_ROOT.resolve(strict=False):
+        raise DataPipelineError(
+            DataErrorCode.DATA_ACCESS_DENIED, "Synthetic test authority resolver cannot target primary workspace."
+        )
+    auth_dir = _resolve_verified_dir_no_symlink(trusted_authority_dir, label="synthetic_trusted_authority_dir")
+    ws_root = _resolve_verified_dir_no_symlink(synthetic_workspace_root, label="synthetic_workspace_root")
+    return _verify_d1_authority_from_resolved_roots(
+        approval_id=approval_id,
+        auth_dir=auth_dir,
+        workspace_root=ws_root,
+        expected_registry_sha256=expected_registry_sha256,
+        expected_ledger_store_id=expected_ledger_store_id,
+        expected_ledger_domain="SYNTHETIC_D1_LEDGER",
+        is_synthetic_test_harness=True,
+        now_utc=now_utc,
     )
 
 
@@ -745,6 +1048,476 @@ class InternalVerificationOnlySummary:
     fingerprint_seconds: float
 
 
+@dataclass(frozen=True)
+class VerifiedConfigAndSchemas:
+    """Same-snapshot verified and parsed configuration & schema bundle (M1-P4-031)."""
+
+    config: DevelopmentConfig
+    config_sha256: str
+    metadata_sha256s: dict[str, str]
+
+
+def load_and_verify_config_and_schemas_snapshots(
+    *,
+    config_path: Path,
+    expected_config_sha256: str,
+    schema_dir: Path,
+    expected_metadata_sha256s: dict[str, str],
+    project_root: Path,
+) -> VerifiedConfigAndSchemas:
+    """Read config & metadata once, verify SHA-256 BEFORE YAML/JSON/CSV parsing, and parse exact verified bytes."""
+    if not _SHA256_RE.fullmatch(expected_config_sha256):
+        raise DataPipelineError(DataErrorCode.DATA_ACCESS_CONTEXT_INVALID, "Invalid expected_config_sha256.")
+    req_meta = {"feature_schema.json", "feature_dictionary.csv", "target_schema.json"}
+    if not isinstance(expected_metadata_sha256s, dict) or set(expected_metadata_sha256s.keys()) != req_meta:
+        raise DataPipelineError(DataErrorCode.DATA_ACCESS_CONTEXT_INVALID, "expected_metadata_sha256s must match 3 schema files.")
+    for mk, mv in expected_metadata_sha256s.items():
+        if not isinstance(mv, str) or not _SHA256_RE.fullmatch(mv):
+            raise DataPipelineError(DataErrorCode.DATA_ACCESS_CONTEXT_INVALID, f"Invalid expected metadata SHA-256 for {mk}.")
+
+    for p in (config_path, schema_dir):
+        _check_reparse_or_symlink(p)
+
+    # 1. Config YAML: single snapshot -> digest check BEFORE YAML parse -> parse same bytes
+    cfg_sha, cfg_bytes, _ = read_verified_file_snapshot_bounded(
+        config_path, max_bytes=MAX_CONFIG_FILE_BYTES, reject_hardlinks=True
+    )
+    if cfg_sha != expected_config_sha256:
+        raise DataPipelineError(
+            DataErrorCode.DATA_SOURCE_IDENTITY_MISMATCH,
+            "Configuration YAML SHA-256 mismatches expected digest before parsing (M1-P4-031).",
+        )
+    try:
+        cfg_text = cfg_bytes.decode("utf-8", errors="strict")
+        _inspect_yaml_events_and_structure(cfg_text)
+        parsed_yaml = yaml.load(cfg_text, Loader=_StrictSafeLoader)
+        if not isinstance(parsed_yaml, dict):
+            raise DataPipelineError(DataErrorCode.DATA_SCHEMA_MISMATCH, "Configuration YAML must decode to a mapping.")
+        _scan_for_forged_authorization_keys(parsed_yaml)
+        _normalize_lists_to_tuples_for_schema(parsed_yaml)
+        config = DevelopmentConfig.model_validate(parsed_yaml)
+        resolve_development_dataset_path(config.dataset_identity.development_relative_path, project_root=project_root, must_exist=False)
+        resolve_artifact_root_path(config.artifacts.local_root, project_root=project_root)
+    except DataPipelineError:
+        raise
+    except (ConfigurationError, UnicodeDecodeError, yaml.YAMLError, ValidationError, RecursionError):
+        raise DataPipelineError(DataErrorCode.DATA_SCHEMA_MISMATCH, "Verified configuration YAML failed strict validation.") from None
+
+    # 2. Schemas: single snapshot -> digest checks BEFORE JSON/CSV parse -> validate exact bytes
+    meta_paths = {fname: _confine_relative_file(schema_dir, fname, label=f"schema:{fname}") for fname in req_meta}
+    meta_snaps: dict[str, tuple[str, bytes]] = {}
+    for fname, mp in meta_paths.items():
+        m_sha, m_bytes, _ = read_verified_file_snapshot_bounded(mp, max_bytes=MAX_AUTHORITY_DOC_BYTES, reject_hardlinks=True)
+        if m_sha != expected_metadata_sha256s[fname]:
+            raise DataPipelineError(
+                DataErrorCode.DATA_SOURCE_IDENTITY_MISMATCH,
+                f"Schema file {fname} SHA-256 mismatches expected digest before parsing (M1-P4-031).",
+            )
+        meta_snaps[fname] = (m_sha, m_bytes)
+
+    feature_schema = _parse_strict_json_snapshot(meta_snaps["feature_schema.json"][1], doc_label="feature_schema.json")
+    target_schema = _parse_strict_json_snapshot(meta_snaps["target_schema.json"][1], doc_label="target_schema.json")
+
+    if feature_schema.get("version") != config.feature_target_policy.feature_schema_version:
+        raise DataPipelineError(DataErrorCode.DATA_SCHEMA_MISMATCH, "feature_schema.json version mismatches config.")
+    if feature_schema.get("feature_count") != 37:
+        raise DataPipelineError(DataErrorCode.DATA_SCHEMA_MISMATCH, "feature_schema.json feature_count must equal 37.")
+    pred_cols = feature_schema.get("predictor_columns")
+    if pred_cols != list(ORDERED_V2_PREDICTORS) or "mean_hba1c_pct" in (pred_cols or []):
+        raise DataPipelineError(DataErrorCode.DATA_FEATURE_INVALID, "feature_schema.json predictor_columns invalid.")
+    if feature_schema.get("categorical_columns") != list(VERIFIED_V2_CATEGORICAL_PREDICTORS):
+        raise DataPipelineError(DataErrorCode.DATA_FEATURE_INVALID, "feature_schema.json categorical_columns invalid.")
+    if feature_schema.get("numeric_columns") != list(VERIFIED_V2_NUMERIC_PREDICTORS):
+        raise DataPipelineError(DataErrorCode.DATA_FEATURE_INVALID, "feature_schema.json numeric_columns invalid.")
+    if feature_schema.get("metadata_columns") != list(METADATA_EXCLUSIONS):
+        raise DataPipelineError(DataErrorCode.DATA_SCHEMA_MISMATCH, "feature_schema.json metadata_columns invalid.")
+    excluded = set(feature_schema.get("excluded_from_model", []))
+    if not (set(METADATA_EXCLUSIONS) | set(TARGET_EXCLUSIONS)) <= excluded or (set(pred_cols) & excluded):
+        raise DataPipelineError(DataErrorCode.DATA_LEAKAGE_DETECTED, "feature_schema.json leakage exclusions invalid.")
+
+    try:
+        fd_text = meta_snaps["feature_dictionary.csv"][1].decode("utf-8", errors="strict")
+        reader = csv.reader(io.StringIO(fd_text, newline=""), strict=True)
+        fd_header = next(reader, None)
+        if fd_header != ["column", "role", "dtype", "train_missing_count"]:
+            raise DataPipelineError(DataErrorCode.DATA_SCHEMA_MISMATCH, "feature_dictionary.csv header mismatch.")
+        dict_map: dict[str, tuple[str, str, int]] = {}
+        for row in reader:
+            if len(row) != 4:
+                raise DataPipelineError(DataErrorCode.DATA_SCHEMA_MISMATCH, "Malformed row in feature_dictionary.csv.")
+            col, role, dtype, miss_s = row
+            if col in dict_map:
+                raise DataPipelineError(DataErrorCode.DATA_DUPLICATE_COLUMNS, "Duplicate column in feature_dictionary.csv.")
+            if not _ASCII_INT_RE.fullmatch(miss_s) or len(miss_s) > 16:
+                raise DataPipelineError(DataErrorCode.DATA_TYPE_INVALID, "Invalid integer in feature_dictionary.csv.")
+            dict_map[col] = (role, dtype, int(miss_s))
+    except DataPipelineError:
+        raise
+    except (UnicodeDecodeError, csv.Error):
+        raise DataPipelineError(DataErrorCode.DATA_SCHEMA_MISMATCH, "Failed parsing verified feature_dictionary.csv bytes.") from None
+
+    if set(dict_map.keys()) != set(ORDERED_V2_PREDICTORS):
+        raise DataPipelineError(DataErrorCode.DATA_FEATURE_INVALID, "feature_dictionary.csv columns mismatch 37 V2 predictors.")
+    for col, (role, dtype, miss_cnt) in dict_map.items():
+        if role != "predictor":
+            raise DataPipelineError(DataErrorCode.DATA_FEATURE_INVALID, "feature_dictionary.csv non-predictor role.")
+        expected_dtype = "str" if col == "sex" else ("int64" if col in (set(VERIFIED_V2_BINARY_INDICATORS) | {"visit_count"}) else "float64")
+        if dtype != expected_dtype:
+            raise DataPipelineError(DataErrorCode.DATA_TYPE_INVALID, "feature_dictionary.csv dtype mismatch.")
+        expected_miss = 14000 if col == "egfr_change_12m" else (7000 if col in (NULLABLE_HISTORICAL_FLOAT_PREDICTORS - {"egfr_change_12m"}) else 0)
+        if miss_cnt != expected_miss:
+            raise DataPipelineError(DataErrorCode.DATA_MISSINGNESS_INVALID, "feature_dictionary.csv missing count mismatch.")
+
+    if (
+        target_schema.get("primary_target") != PRIMARY_TARGET_COLUMN
+        or target_schema.get("task") != "binary_classification"
+        or target_schema.get("prediction_horizon_months") != 12
+        or target_schema.get("positive_class") != 1
+        or target_schema.get("negative_class") != 0
+        or target_schema.get("clinical_validation") is not False
+        or set(target_schema.get("optional_targets", [])) != set(TARGET_EXCLUSIONS)
+    ):
+        raise DataPipelineError(DataErrorCode.DATA_TARGET_INVALID, "target_schema.json definition mismatch.")
+
+    return VerifiedConfigAndSchemas(
+        config=config,
+        config_sha256=cfg_sha,
+        metadata_sha256s={k: v[0] for k, v in meta_snaps.items()},
+    )
+
+
+def _read_proc_status_map(path_cls: Any = Path) -> dict[str, str]:
+    out: dict[str, str] = {}
+    p = path_cls("/proc/self/status")
+    if p.is_file():
+        for line in p.read_text(encoding="utf-8", errors="ignore").splitlines():
+            if ":" in line:
+                k, v = line.split(":", 1)
+                out[k.strip()] = v.strip()
+    return out
+
+
+def _parse_mountinfo(path_cls: Any = Path) -> dict[str, dict[str, Any]]:
+    mounts: dict[str, dict[str, Any]] = {}
+    p = path_cls("/proc/self/mountinfo")
+    if not p.is_file():
+        return mounts
+    for line in p.read_text(encoding="utf-8", errors="ignore").splitlines():
+        if " - " not in line:
+            continue
+        left, right = line.split(" - ", 1)
+        lparts, rparts = left.split(" "), right.split(" ")
+        if len(lparts) < 6 or len(rparts) < 3:
+            continue
+        mount_opts = set(lparts[5].split(","))
+        super_opts = set(rparts[2].split(","))
+        mounts[lparts[4]] = {
+            "fs_type": rparts[0],
+            "mount_opts": mount_opts,
+            "super_opts": super_opts,
+            "all_opts": mount_opts | super_opts,
+        }
+    return mounts
+
+
+def verify_local_network_isolation(*, path_cls: Any = Path) -> tuple[bool, list[str], bool]:
+    net_dir = path_cls("/sys/class/net")
+    ifaces = sorted(p.name for p in net_dir.iterdir()) if net_dir.is_dir() else []
+    non_lo_absent = bool(ifaces) and all(name == "lo" for name in ifaces)
+    routes_clean = True
+    route_file = path_cls("/proc/net/route")
+    if route_file.is_file():
+        for line in route_file.read_text(encoding="utf-8", errors="ignore").splitlines()[1:]:
+            cols = line.split()
+            if cols and cols[0] != "lo":
+                routes_clean = False
+                break
+    sockets_clean = True
+    for sock_f in (path_cls("/proc/net/tcp"), path_cls("/proc/net/tcp6")):
+        if sock_f.is_file():
+            rows = [ln.strip() for ln in sock_f.read_text(encoding="utf-8", errors="ignore").splitlines()[1:] if ln.strip()]
+            if rows:
+                sockets_clean = False
+                break
+    return (non_lo_absent and routes_clean and sockets_clean), ifaces, non_lo_absent
+
+
+def _read_cgroup_limits(path_cls: Any = Path) -> tuple[str, int, int, str]:
+    cg_root = path_cls("/sys/fs/cgroup")
+    if (cg_root / "cgroup.controllers").is_file():
+        pids_raw = (cg_root / "pids.max").read_text(encoding="utf-8").strip() if (cg_root / "pids.max").is_file() else "0"
+        mem_raw = (cg_root / "memory.max").read_text(encoding="utf-8").strip() if (cg_root / "memory.max").is_file() else "0"
+        cpu_raw = (cg_root / "cpu.max").read_text(encoding="utf-8").strip() if (cg_root / "cpu.max").is_file() else "unknown"
+        return "v2", (int(pids_raw) if pids_raw.isdigit() else 0), (int(mem_raw) if mem_raw.isdigit() else 0), cpu_raw
+    return "unknown", 0, 0, "unknown"
+
+
+def probe_non_mutating_input_write_denial(
+    *,
+    input_path: Any,
+    input_mount_ro: bool,
+    os_mod: Any = os,
+) -> dict[str, Any]:
+    """Non-mutating protected-input write-open denial probe (M1-P4-033).
+
+    NEVER sets O_CREAT, O_TRUNC, or O_APPEND, NEVER calls write()/truncate(), and closes
+    any unexpectedly opened descriptor immediately before returning failure.
+    """
+    if not input_mount_ro:
+        return {
+            "effective_ro_mount_flag_observed": False,
+            "write_open_denied": False,
+            "write_open_unexpectedly_succeeded": False,
+            "unexpected_os_error": False,
+            "descriptor_closure_failure": False,
+            "probe_not_executed_prerequisites_failed": True,
+            "status": "NOT_PROBED_PREREQUISITES_FAILED",
+            "observed_errno": None,
+            "observed_error_type": None,
+            "open_flags_used": None,
+            "mutating_flags_absent": True,
+            "descriptor_closed": None,
+        }
+
+    wronly_flag = int(getattr(os_mod, "O_WRONLY", os.O_WRONLY))
+    nofollow_flag = int(getattr(os_mod, "O_NOFOLLOW", 0))
+    probe_flags = wronly_flag | nofollow_flag
+    for bad_flag_name in ("O_CREAT", "O_TRUNC", "O_APPEND"):
+        bad_val = int(getattr(os_mod, bad_flag_name, 0))
+        if bad_val and (probe_flags & bad_val):
+            raise DataPipelineError(
+                DataErrorCode.DATA_ACCESS_CONTEXT_INVALID,
+                f"Prohibited mutating open flag {bad_flag_name} detected in write-denial probe.",
+            )
+
+    fd: int | None = None
+    descriptor_closed: bool | None = None
+    descriptor_closure_failure = False
+    try:
+        fd = os_mod.open(str(input_path), probe_flags)
+        return_state = {
+            "effective_ro_mount_flag_observed": True,
+            "write_open_denied": False,
+            "write_open_unexpectedly_succeeded": True,
+            "unexpected_os_error": False,
+            "descriptor_closure_failure": False,
+            "probe_not_executed_prerequisites_failed": False,
+            "status": "UNEXPECTED_WRITE_OPEN_SUCCESS",
+            "observed_errno": None,
+            "observed_error_type": None,
+            "open_flags_used": probe_flags,
+            "mutating_flags_absent": True,
+            "descriptor_closed": None,
+        }
+    except OSError as exc:
+        err_no = getattr(exc, "errno", None)
+        err_name = type(exc).__name__
+        if err_no == errno.EROFS:
+            denied, unexpected, status = True, False, "DENIED_EROFS_READONLY_FS"
+        elif err_no == errno.EACCES:
+            denied, unexpected, status = True, False, "DENIED_EACCES_PERMISSION"
+        elif err_no == errno.EPERM:
+            denied, unexpected, status = True, False, "DENIED_EPERM_OPERATION"
+        elif err_no is None and isinstance(exc, PermissionError):
+            denied, unexpected, status = True, False, "DENIED_PERMISSION_ERROR"
+        else:
+            # ENOENT, EINVAL, EISDIR, ENOTDIR, EOPNOTSUPP, ENXIO, unknown OSError -> NOT proof of RO protection!
+            denied, unexpected, status = False, True, f"UNEXPECTED_OSERROR_{err_no if err_no is not None else err_name}"
+        return {
+            "effective_ro_mount_flag_observed": True,
+            "write_open_denied": denied,
+            "write_open_unexpectedly_succeeded": False,
+            "unexpected_os_error": unexpected,
+            "descriptor_closure_failure": False,
+            "probe_not_executed_prerequisites_failed": False,
+            "status": status,
+            "observed_errno": err_no,
+            "observed_error_type": err_name,
+            "open_flags_used": probe_flags,
+            "mutating_flags_absent": True,
+            "descriptor_closed": None,
+        }
+    finally:
+        if fd is not None:
+            try:
+                os_mod.close(fd)
+                descriptor_closed = True
+            except OSError:
+                descriptor_closed = False
+                descriptor_closure_failure = True
+
+    return_state["descriptor_closed"] = descriptor_closed
+    return_state["descriptor_closure_failure"] = descriptor_closure_failure
+    if descriptor_closure_failure:
+        return_state["status"] = "DESCRIPTOR_CLOSE_FAILURE"
+    return return_state
+
+
+def verify_effective_runtime_controls_with_probe_evidence(
+    *,
+    input_mount_path: Path | None = None,
+    path_cls: Any = Path,
+    os_mod: Any = os,
+    tempfile_mod: Any = tempfile,
+    subprocess_mod: Any = subprocess,
+) -> tuple[dict[str, Any], dict[str, Any]]:
+    """Run canonical container runtime verifier returning both EffectiveRuntimeReport dict and detailed probe evidence."""
+    uid = os_mod.getuid() if hasattr(os_mod, "getuid") else -1
+    gid = os_mod.getgid() if hasattr(os_mod, "getgid") else -1
+    proc_map = _read_proc_status_map(path_cls=path_cls)
+    cap_eff = proc_map.get("CapEff", "unknown")
+    no_new_privs = proc_map.get("NoNewPrivs", "unknown")
+    seccomp = proc_map.get("Seccomp", "unknown")
+
+    mounts = _parse_mountinfo(path_cls=path_cls)
+    root_mount_ro = "ro" in mounts.get("/", {}).get("mount_opts", set())
+    input_path = path_cls(str(input_mount_path)) if input_mount_path is not None else path_cls("/workspace/input/synthetic_train.csv")
+    input_mount_ro = "ro" in mounts.get(str(input_path), {}).get("mount_opts", set())
+
+    tmp_info = mounts.get("/tmp", {})
+    tmpfs_mounted = tmp_info.get("fs_type") == "tmpfs"
+    tmp_opts = tmp_info.get("all_opts", set())
+    tmpfs_noexec_mount = "noexec" in tmp_opts
+    tmpfs_nosuid_mount = "nosuid" in tmp_opts
+    tmpfs_nodev_mount = "nodev" in tmp_opts
+
+    root_write_denied = False
+    if root_mount_ro:
+        try:
+            path_cls("/app/.write_probe").write_text("x", encoding="utf-8")
+        except OSError:
+            root_write_denied = True
+
+    input_probe_evidence = probe_non_mutating_input_write_denial(
+        input_path=input_path,
+        input_mount_ro=input_mount_ro,
+        os_mod=os_mod,
+    )
+    input_write_denied = bool(
+        input_probe_evidence["write_open_denied"]
+        and not input_probe_evidence["write_open_unexpectedly_succeeded"]
+        and not input_probe_evidence["unexpected_os_error"]
+        and not input_probe_evidence["descriptor_closure_failure"]
+    )
+
+    tmp_writable = False
+    tmp_exec_denied = False
+    if tmpfs_mounted:
+        try:
+            with tempfile_mod.NamedTemporaryFile(dir="/tmp", mode="w", suffix=".sh", delete=True, encoding="utf-8") as tf:
+                tf.write("#!/bin/sh\nexit 0\n")
+                tf.flush()
+                tmp_writable = True
+                os_mod.chmod(tf.name, 0o700)
+                try:
+                    subprocess_mod.run([tf.name], check=False, timeout=2)
+                except OSError:
+                    tmp_exec_denied = True
+        except OSError:
+            tmp_writable = False
+
+    tmpfs_noexec_verified = tmpfs_noexec_mount and tmp_exec_denied
+    net_iso_local, net_ifaces, non_lo_absent = verify_local_network_isolation(path_cls=path_cls)
+    docker_socket_absent = not path_cls("/var/run/docker.sock").exists()
+    cg_ver, pids_obs, mem_obs, cpu_obs = _read_cgroup_limits(path_cls=path_cls)
+
+    passed = (
+        uid == 10001
+        and gid == 10001
+        and cap_eff == "0000000000000000"
+        and no_new_privs == "1"
+        and seccomp == "2"
+        and root_write_denied
+        and root_mount_ro
+        and input_write_denied
+        and input_mount_ro
+        and tmp_writable
+        and tmpfs_mounted
+        and tmpfs_noexec_verified
+        and tmpfs_nosuid_mount
+        and tmpfs_nodev_mount
+        and net_iso_local
+        and non_lo_absent
+        and docker_socket_absent
+        and cg_ver == "v2"
+        and pids_obs == 128
+        and mem_obs == 2147483648
+        and cpu_obs == "200000 100000"
+    )
+    report = {
+        "passed": bool(passed),
+        "uid": uid,
+        "gid": gid,
+        "cap_eff": cap_eff,
+        "no_new_privs": no_new_privs,
+        "seccomp": seccomp,
+        "root_write_denied": root_write_denied,
+        "root_mount_readonly": root_mount_ro,
+        "input_write_denied": input_write_denied,
+        "input_mount_readonly": input_mount_ro,
+        "tmp_writable": tmp_writable,
+        "tmpfs_mounted": tmpfs_mounted,
+        "tmpfs_noexec_verified": tmpfs_noexec_verified,
+        "tmpfs_nosuid_verified": tmpfs_nosuid_mount,
+        "tmpfs_nodev_verified": tmpfs_nodev_mount,
+        "network_isolated_local": net_iso_local,
+        "local_net_interfaces": net_ifaces,
+        "non_loopback_interfaces_absent": non_lo_absent,
+        "docker_socket_absent": docker_socket_absent,
+        "cgroup_version": cg_ver,
+        "pids_limit_observed": pids_obs,
+        "memory_limit_observed_bytes": mem_obs,
+        "cpu_quota_observed": cpu_obs,
+    }
+    return report, input_probe_evidence
+
+
+def verify_effective_runtime_controls(
+    *,
+    input_mount_path: Path | None = None,
+    path_cls: Any = Path,
+    os_mod: Any = os,
+    tempfile_mod: Any = tempfile,
+    subprocess_mod: Any = subprocess,
+) -> dict[str, Any]:
+    """Canonical kernel/filesystem/cgroup runtime verifier invoked inside container before opening dataset files."""
+    report, _ = verify_effective_runtime_controls_with_probe_evidence(
+        input_mount_path=input_mount_path,
+        path_cls=path_cls,
+        os_mod=os_mod,
+        tempfile_mod=tempfile_mod,
+        subprocess_mod=subprocess_mod,
+    )
+    return report
+
+
+def verify_forbidden_canaries(*, path_cls: Any = Path) -> dict[str, Any]:
+    candidates = [
+        path_cls("/workspace/input/validation.csv"),
+        path_cls("/workspace/data/datasets/validation.csv"),
+        path_cls("/workspace/data/datasets/train_optional_targets.csv"),
+        path_cls("/workspace/data/datasets/validation_optional_targets.csv"),
+        path_cls("/workspace/data/datasets/train.csv"),
+        path_cls("/workspace/input/../validation.csv"),
+        path_cls("/var/run/docker.sock"),
+    ]
+    blocked_all = True
+    for cand in candidates:
+        try:
+            if cand.exists():
+                blocked_all = False
+                break
+            try:
+                with cand.open("rb"):
+                    blocked_all = False
+                    break
+            except OSError:
+                pass
+        except OSError:
+            pass
+    return {"passed": blocked_all, "checked_paths_count": len(candidates)}
+
+
 def verify_parsed_bytes_internal_only(
     raw_bytes: bytes,
     *,
@@ -755,6 +1528,7 @@ def verify_parsed_bytes_internal_only(
     expected_aggregates: dict[str, int],
     expected_missingness: dict[str, int],
     enforce_v2_landmark_missingness: bool = True,
+    skip_disk_schema_reload: bool = False,
 ) -> InternalVerificationOnlySummary:
     """Verify bytes -> checksum -> schemas -> parse -> V2 invariants -> canonical fingerprint (NO DatasetContext)."""
     import time
@@ -767,7 +1541,8 @@ def verify_parsed_bytes_internal_only(
     if actual_sha != expected_sha256:
         raise DataPipelineError(DataErrorCode.DATA_SOURCE_IDENTITY_MISMATCH, "Raw SHA-256 mismatches expected checksum before parse.")
 
-    validate_source_schemas_against_config(config, project_root=schema_project_root)
+    if not skip_disk_schema_reload:
+        validate_source_schemas_against_config(config, project_root=schema_project_root)
 
     t_parse0 = time.monotonic()
     parsed = parse_verified_csv_bytes(
@@ -899,30 +1674,78 @@ def verify_parsed_bytes_internal_only(
 
 def execute_fixed_actual_container_verification(
     *,
+    execution_scope: str,
     expected_raw_sha256: str,
     expected_size_bytes: int,
+    expected_config_sha256: str,
+    expected_metadata_sha256s: dict[str, str],
     expected_aggregates: dict[str, int],
     expected_missingness: dict[str, int],
-) -> InternalVerificationOnlySummary:
-    """Inside restricted container ONLY: single-snapshot read on /workspace/input/actual_train.csv after effective runtime checks."""
+    effective_runtime: Any = None,
+) -> tuple[InternalVerificationOnlySummary, dict[str, Any], dict[str, str], str]:
+    """Inside restricted container ONLY: enforce runtime checks & verified config/schema snapshots BEFORE opening input."""
+    if effective_runtime is not None:
+        raise DataPipelineError(
+            DataErrorCode.DATA_ACCESS_DENIED,
+            "Caller-supplied effective_runtime cannot bypass live runtime isolation verification (M1-P4-030).",
+        )
+    if execution_scope in ACTUAL_D1_SCOPES:
+        raise DataPipelineError(
+            DataErrorCode.DATA_ACCESS_DENIED,
+            "Actual V2 execution scope is blocked during Stage 4.2.D.1 ADD-01.",
+        )
+    if execution_scope not in SYNTHETIC_D1_SCOPES:
+        raise DataPipelineError(
+            DataErrorCode.DATA_ACCESS_DENIED,
+            "Unsupported execution_scope for D.1 container verifier.",
+        )
+
+    eff = verify_effective_runtime_controls(input_mount_path=CONTAINER_FIXED_ACTUAL_INPUT)
+    forb = verify_forbidden_canaries()
+    if (
+        not eff.get("passed")
+        or not eff.get("tmpfs_nosuid_verified")
+        or not eff.get("tmpfs_nodev_verified")
+        or not eff.get("tmpfs_noexec_verified")
+        or not eff.get("root_mount_readonly")
+        or not eff.get("input_mount_readonly")
+        or not eff.get("network_isolated_local")
+        or not eff.get("docker_socket_absent")
+        or not forb.get("passed")
+    ):
+        raise DataPipelineError(
+            DataErrorCode.DATA_ACCESS_DENIED,
+            "Mandatory effective container isolation checks failed BEFORE opening dataset (M1-P4-030).",
+        )
+
     for p in (CONTAINER_FIXED_ACTUAL_INPUT, CONTAINER_FIXED_CONFIG_PATH, CONTAINER_FIXED_SCHEMA_ROOT):
         if p.is_symlink() or not p.exists():
             raise DataPipelineError(DataErrorCode.DATA_ACCESS_DENIED, "Fixed D.1 container workspace path missing or symlinked.")
 
-    config = load_development_config(CONTAINER_FIXED_CONFIG_PATH, project_root=Path("/workspace"), verify_dataset_exists=False)
+    # M1-P4-031: Verify & parse exact snapshot bytes of config + schemas BEFORE opening dataset
+    verified_cfg = load_and_verify_config_and_schemas_snapshots(
+        config_path=CONTAINER_FIXED_CONFIG_PATH,
+        expected_config_sha256=expected_config_sha256,
+        schema_dir=CONTAINER_FIXED_SCHEMA_ROOT,
+        expected_metadata_sha256s=expected_metadata_sha256s,
+        project_root=Path("/workspace"),
+    )
+
     _, raw_bytes, _ = read_verified_file_snapshot_bounded(
         CONTAINER_FIXED_ACTUAL_INPUT, max_bytes=MAX_SOURCE_FILE_BYTES, reject_hardlinks=True
     )
-    return verify_parsed_bytes_internal_only(
+    summary = verify_parsed_bytes_internal_only(
         raw_bytes,
         expected_sha256=expected_raw_sha256,
         expected_size_bytes=expected_size_bytes,
-        config=config,
+        config=verified_cfg.config,
         schema_project_root=Path("/workspace"),
         expected_aggregates=expected_aggregates,
         expected_missingness=expected_missingness,
         enforce_v2_landmark_missingness=True,
+        skip_disk_schema_reload=True,
     )
+    return summary, eff, verified_cfg.metadata_sha256s, verified_cfg.config_sha256
 
 
 def _decode_and_check_common_output(

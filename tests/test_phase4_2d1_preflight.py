@@ -16,6 +16,7 @@ import pytest
 from ml.actual_verification import (
     D1_SYNTHETIC_RUN_A_SCOPE,
     D1_SYNTHETIC_RUN_B_SCOPE,
+    _load_and_verify_d1_authority_bundle_for_synthetic_test,
     execute_fixed_actual_container_verification,
     load_and_verify_d1_authority_bundle,
     parse_and_validate_run_a_output,
@@ -28,7 +29,7 @@ from ml.data_access import AccessMode, AuthorityProvenance, DevelopmentAccessCon
 from ml.data_context import DatasetContext, DatasetValidationReport
 from ml.data_errors import DataErrorCode, DataPipelineError
 from ml.data_loader import load_development_data
-from ml.execution_reservation import ExecutionReservationLedger
+from ml.execution_reservation import ExecutionReservationLedger, initialize_trusted_reservation_ledger
 from ml.runtime_boundary import parse_and_validate_collector_output
 from scripts import verify_development_runtime as rt
 from tests.phase4_fixtures import build_synthetic_rows, load_test_dev_config, rows_to_csv_bytes
@@ -106,6 +107,8 @@ def _make_d1_synthetic_bundle(
         "CKD_D1_EXPECTED_ROWS", "CKD_D1_EXPECTED_PATIENTS", "CKD_D1_EXPECTED_POS",
         "CKD_D1_EXPECTED_NEG", "CKD_D1_MISS_12M", "CKD_D1_MISS_6M", "CKD_D1_MISS_SLOPE",
         "CKD_D1_MISS_STD", "CKD_D1_MISS_UACR", "CKD_D1_RUN_A_EXEC_ID",
+        "CKD_D1_EXPECTED_CONFIG_SHA256", "CKD_D1_EXPECTED_META_FS_SHA256",
+        "CKD_D1_EXPECTED_META_FD_SHA256", "CKD_D1_EXPECTED_META_TS_SHA256",
     ]
     pol_obj["workload_security"]["expected_env_values"] = {
         "PYTHONNOUSERSITE": "1",
@@ -224,14 +227,46 @@ def _make_d1_synthetic_bundle(
         "run_a_evidence_sha256": run_a_ev_sha,
         "expected_canonical_fingerprint": canonical_fp,
     }
-    app_p = root / "d1_app.json"
+    auth_dir = root / "trusted_authority"
+    auth_dir.mkdir(parents=True, exist_ok=True)
+    app_p = auth_dir / "d1_app.json"
     app_p.write_text(json.dumps(app_obj), encoding="utf-8")
 
+    store_id = f"SYN-STORE-{scope[-5:]}"
+    ledger_p = auth_dir / "d1_ledger.sqlite3"
+    if not ledger_p.exists():
+        initialize_trusted_reservation_ledger(ledger_p, store_id=store_id, ledger_domain="SYNTHETIC_D1_LEDGER")
+
+    reg_obj = {
+        "registry_version": "4.2.d1-add01",
+        "registry_id": f"SYN-REG-{scope[-5:]}",
+        "trusted_ledger_relpath": "d1_ledger.sqlite3",
+        "trusted_ledger_store_id": store_id,
+        "trusted_ledger_domain": "SYNTHETIC_D1_LEDGER",
+        "registered_approvals": {
+            app_obj["approval_id"]: {
+                "approval_id": app_obj["approval_id"],
+                "execution_scope": scope,
+                "approval_relpath": "d1_app.json",
+                "expected_approval_sha256": _sha_f(app_p),
+                "expected_policy_relpath": "d1_policy.json",
+                "expected_policy_sha256": _sha_f(pol_p),
+                "expected_source_inventory_relpath": "d1_inv.json",
+                "expected_source_inventory_sha256": _sha_f(inv_p),
+                "expected_build_context_manifest_relpath": "d1_man.json",
+                "expected_build_context_manifest_sha256": _sha_f(man_p),
+            }
+        },
+    }
+    reg_p = auth_dir / "d1_authority_registry.json"
+    reg_p.write_text(json.dumps(reg_obj), encoding="utf-8")
+
     return {
-        "root": root, "pol_p": pol_p, "man_p": man_p, "inv_p": inv_p, "app_p": app_p,
-        "syn_p": syn_p, "syn_b": syn_b, "syn_sha": syn_sha, "agg": agg, "miss": miss,
-        "meta_shas": meta_shas, "cfg_sha": cfg_sha, "pol_obj": pol_obj, "app_obj": app_obj,
-        "inv_obj": inv_obj, "header": header, "rows": rows,
+        "root": root, "auth_dir": auth_dir, "reg_p": reg_p, "reg_sha": _sha_f(reg_p),
+        "ledger_p": ledger_p, "store_id": store_id, "pol_p": pol_p, "man_p": man_p,
+        "inv_p": inv_p, "app_p": app_p, "syn_p": syn_p, "syn_b": syn_b, "syn_sha": syn_sha,
+        "agg": agg, "miss": miss, "meta_shas": meta_shas, "cfg_sha": cfg_sha,
+        "pol_obj": pol_obj, "app_obj": app_obj, "inv_obj": inv_obj, "header": header, "rows": rows,
     }
 
 
@@ -284,25 +319,46 @@ def test_dp01_to_dp16_authority_mounts_validation_and_runtime_gating(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     fx = _make_d1_synthetic_bundle(tmp_path)
-    bundle = load_and_verify_d1_authority_bundle(
-        approval_record_path=fx["app_p"], policy_path=fx["pol_p"], repo_root=fx["root"],
-        source_inventory_path=fx["inv_p"], build_context_manifest_path=fx["man_p"],
+    bundle = _load_and_verify_d1_authority_bundle_for_synthetic_test(
+        approval_id=fx["app_obj"]["approval_id"],
+        expected_registry_sha256=fx["reg_sha"],
+        synthetic_workspace_root=fx["root"],
+        trusted_authority_dir=fx["auth_dir"],
     )
 
-    # D-P01: Missing approval rejected before opening any source
-    with pytest.raises(DataPipelineError):
-        load_and_verify_d1_authority_bundle(
-            approval_record_path=tmp_path / "absent_app.json", policy_path=fx["pol_p"],
-            repo_root=fx["root"], source_inventory_path=fx["inv_p"], build_context_manifest_path=fx["man_p"],
+    # M1-P4-027 / M1-P4-032: Supported entrypoint rejects caller-supplied approval/repo_root arguments!
+    with pytest.raises(TypeError):
+        load_and_verify_d1_authority_bundle(  # type: ignore[call-arg]
+            approval_record_path=fx["app_p"], policy_path=fx["pol_p"], repo_root=fx["root"],
+            source_inventory_path=fx["inv_p"], build_context_manifest_path=fx["man_p"],
         )
 
-    # D-P02 & D-X13 & D-X14 & D-X15: Synthetic B3 approval cannot validate as D.1, expired approval rejected, wrong config/metadata hash rejected
-    bad_b3 = tmp_path / "b3_old.json"
+    # D-P01: Missing / unregistered approval rejected before opening any source
+    with pytest.raises(DataPipelineError):
+        _load_and_verify_d1_authority_bundle_for_synthetic_test(
+            approval_id="APP-UNREGISTERED-999",
+            expected_registry_sha256=fx["reg_sha"],
+            synthetic_workspace_root=fx["root"],
+            trusted_authority_dir=fx["auth_dir"],
+        )
+
+    # D-P02 & D-X13 & D-X14 & D-X15: Registry-registered tampered approval / expired / wrong config or metadata rejected
+    bad_b3 = fx["auth_dir"] / "b3_old.json"
     bad_b3.write_text(json.dumps({"record_version": "4.2.3", "execution_scope": "STAGE_4_2B3_SYNTHETIC_VERIFICATION"}), encoding="utf-8")
+    reg_mut = json.loads(fx["reg_p"].read_text(encoding="utf-8"))
+    reg_mut["registered_approvals"]["APP-B3"] = {
+        **reg_mut["registered_approvals"][fx["app_obj"]["approval_id"]],
+        "approval_id": "APP-B3",
+        "approval_relpath": "b3_old.json",
+        "expected_approval_sha256": _sha_f(bad_b3),
+    }
+    fx["reg_p"].write_text(json.dumps(reg_mut), encoding="utf-8")
     with pytest.raises(DataPipelineError) as e_dp02:
-        load_and_verify_d1_authority_bundle(
-            approval_record_path=bad_b3, policy_path=fx["pol_p"], repo_root=fx["root"],
-            source_inventory_path=fx["inv_p"], build_context_manifest_path=fx["man_p"],
+        _load_and_verify_d1_authority_bundle_for_synthetic_test(
+            approval_id="APP-B3",
+            expected_registry_sha256=_sha_f(fx["reg_p"]),
+            synthetic_workspace_root=fx["root"],
+            trusted_authority_dir=fx["auth_dir"],
         )
     assert e_dp02.value.code == DataErrorCode.DATA_ACCESS_DENIED
 
@@ -313,12 +369,17 @@ def test_dp01_to_dp16_authority_mounts_validation_and_runtime_gating(
     ):
         a2 = copy.deepcopy(fx["app_obj"])
         a2.update(override)
-        ap2 = tmp_path / "app_bad.json"
+        ap2 = fx["auth_dir"] / "app_bad.json"
         ap2.write_text(json.dumps(a2), encoding="utf-8")
+        reg_mut["registered_approvals"][a2["approval_id"]]["approval_relpath"] = "app_bad.json"
+        reg_mut["registered_approvals"][a2["approval_id"]]["expected_approval_sha256"] = _sha_f(ap2)
+        fx["reg_p"].write_text(json.dumps(reg_mut), encoding="utf-8")
         with pytest.raises(DataPipelineError):
-            load_and_verify_d1_authority_bundle(
-                approval_record_path=ap2, policy_path=fx["pol_p"], repo_root=fx["root"],
-                source_inventory_path=fx["inv_p"], build_context_manifest_path=fx["man_p"],
+            _load_and_verify_d1_authority_bundle_for_synthetic_test(
+                approval_id=a2["approval_id"],
+                expected_registry_sha256=_sha_f(fx["reg_p"]),
+                synthetic_workspace_root=fx["root"],
+                trusted_authority_dir=fx["auth_dir"],
             )
 
     # D-P04, D-P06, D-P07, D-P08, D-X18: Metadata-only host check never reads source bytes & rejects bad path/prohibited/RW
@@ -535,18 +596,21 @@ def test_dp17_dp21_dp24_and_dx01_to_dx16_result_contracts_and_antiforgery(tmp_pa
 
     # D-X02..D-X05: SQLite ledger restart persistence, dup exec ID, interrupted/locked fail-closed
     db_p = tmp_path / "ledger.sqlite3"
-    led1 = ExecutionReservationLedger(db_p)
+    initialize_trusted_reservation_ledger(db_p, store_id="TEST-STORE", ledger_domain="SYNTHETIC_D1_LEDGER")
+    led1 = ExecutionReservationLedger(db_p, expected_store_id="TEST-STORE", expected_domain="SYNTHETIC_D1_LEDGER")
     led1.reserve_execution(approval_id="APP-1", verification_run_id="RUN-1", execution_scope=D1_SYNTHETIC_RUN_A_SCOPE, approval_sha256="a" * 64)
     # D-X03: Duplicate verification_run_id rejected even with new approval_id
     with pytest.raises(DataPipelineError):
         led1.reserve_execution(approval_id="APP-2", verification_run_id="RUN-1", execution_scope=D1_SYNTHETIC_RUN_A_SCOPE, approval_sha256="b" * 64)
     # D-X02: New instance (restart simulation) still blocks reuse of APP-1
-    led2 = ExecutionReservationLedger(db_p)
+    led2 = ExecutionReservationLedger(db_p, expected_store_id="TEST-STORE", expected_domain="SYNTHETIC_D1_LEDGER")
     with pytest.raises(DataPipelineError):
         led2.reserve_execution(approval_id="APP-1", verification_run_id="RUN-2", execution_scope=D1_SYNTHETIC_RUN_A_SCOPE, approval_sha256="a" * 64)
-    # D-X05: Invalid/unwritable persistence fails closed
+    # D-X05: Invalid/unwritable or missing ledger fails closed without auto-creating
     with pytest.raises(DataPipelineError):
         ExecutionReservationLedger(tmp_path)  # directory cannot be opened as SQLite file!
+    with pytest.raises(DataPipelineError):
+        ExecutionReservationLedger(tmp_path / "never_initialized.sqlite3")
 
 
 def test_dx16_and_21000_row_scale_dry_run_determinism(tmp_path: Path) -> None:
@@ -562,15 +626,19 @@ def test_dx16_and_21000_row_scale_dry_run_determinism(tmp_path: Path) -> None:
     )
     bad_ev = copy.deepcopy(fx_b["app_obj"])
     bad_ev["run_a_evidence_sha256"] = "not-a-sha256"
-    bad_p = tmp_path / "bad_run_b_ev.json"
+    bad_p = fx_b["auth_dir"] / "bad_run_b_ev.json"
     bad_p.write_text(json.dumps(bad_ev), encoding="utf-8")
+    reg_b = json.loads(fx_b["reg_p"].read_text(encoding="utf-8"))
+    aid_b = bad_ev["approval_id"]
+    reg_b["registered_approvals"][aid_b]["approval_relpath"] = "bad_run_b_ev.json"
+    reg_b["registered_approvals"][aid_b]["expected_approval_sha256"] = _sha_f(bad_p)
+    fx_b["reg_p"].write_text(json.dumps(reg_b), encoding="utf-8")
     with pytest.raises(DataPipelineError):
-        load_and_verify_d1_authority_bundle(
-            approval_record_path=bad_p,
-            policy_path=fx_b["pol_p"],
-            repo_root=fx_b["root"],
-            source_inventory_path=fx_b["inv_p"],
-            build_context_manifest_path=fx_b["man_p"],
+        _load_and_verify_d1_authority_bundle_for_synthetic_test(
+            approval_id=aid_b,
+            expected_registry_sha256=_sha_f(fx_b["reg_p"]),
+            synthetic_workspace_root=fx_b["root"],
+            trusted_authority_dir=fx_b["auth_dir"],
         )
 
     # 21,000-row scale dry-run inside isolated tmp_path matching independent reference fingerprint
