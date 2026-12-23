@@ -6,7 +6,13 @@ import { AdminAuditPage } from "./pages/AdminAuditPage";
 import { AdminDashboardPage } from "./pages/AdminDashboardPage";
 import { AdminRequestsPage } from "./pages/AdminRequestsPage";
 import { AdminStaffPage } from "./pages/AdminStaffPage";
+import { AssessmentDetailPage } from "./pages/AssessmentDetailPage";
+import { AssessmentHistoryPage } from "./pages/AssessmentHistoryPage";
+import { HealthTrendsPage } from "./pages/HealthTrendsPage";
 import { LoginPage } from "./pages/LoginPage";
+import { NewAssessmentPage } from "./pages/NewAssessmentPage";
+import { PatientDetailPage } from "./pages/PatientDetailPage";
+import { PatientsPage } from "./pages/PatientsPage";
 import { PendingModulePage } from "./pages/PendingModulePage";
 import { ProfileSettingsPage } from "./pages/ProfileSettingsPage";
 import { RegisterPage } from "./pages/RegisterPage";
@@ -90,10 +96,15 @@ function App() {
             path="/staff/patients"
             element={
               <ProtectedRoute allowedRole="CLINICAL_STAFF">
-                <PendingModulePage
-                  title="Patients"
-                  description="Synthetic patient directory and longitudinal observation management will be implemented in Package 3."
-                />
+                <PatientsPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/staff/patients/:patientId"
+            element={
+              <ProtectedRoute allowedRole="CLINICAL_STAFF">
+                <PatientDetailPage />
               </ProtectedRoute>
             }
           />
@@ -101,10 +112,7 @@ function App() {
             path="/staff/assessments/new"
             element={
               <ProtectedRoute allowedRole="CLINICAL_STAFF">
-                <PendingModulePage
-                  title="New Assessment"
-                  description="Clinical assessment intake and validation workflows will be implemented in Package 3."
-                />
+                <NewAssessmentPage />
               </ProtectedRoute>
             }
           />
@@ -112,10 +120,15 @@ function App() {
             path="/staff/assessments"
             element={
               <ProtectedRoute allowedRole="CLINICAL_STAFF">
-                <PendingModulePage
-                  title="Assessment History"
-                  description="Historical assessment review will be implemented in Package 3."
-                />
+                <AssessmentHistoryPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/staff/assessments/:assessmentId"
+            element={
+              <ProtectedRoute allowedRole="CLINICAL_STAFF">
+                <AssessmentDetailPage />
               </ProtectedRoute>
             }
           />
@@ -123,10 +136,7 @@ function App() {
             path="/staff/trends"
             element={
               <ProtectedRoute allowedRole="CLINICAL_STAFF">
-                <PendingModulePage
-                  title="Health Trends"
-                  description="Longitudinal parameter trend visualizations will be implemented in Package 3."
-                />
+                <HealthTrendsPage />
               </ProtectedRoute>
             }
           />

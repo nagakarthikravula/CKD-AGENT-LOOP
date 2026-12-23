@@ -130,6 +130,14 @@ class Patient(Base):
     synthetic_sex: Mapped[Optional[str]] = mapped_column(String(16), nullable=True)
     is_synthetic: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    archived_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    archived_by_user_id: Mapped[Optional[str]] = mapped_column(
+        String(36),
+        ForeignKey("users.id", ondelete="SET NULL"),
+        nullable=True,
+    )
     created_by_user_id: Mapped[Optional[str]] = mapped_column(
         String(36),
         ForeignKey("users.id", ondelete="SET NULL"),
@@ -187,6 +195,11 @@ class ClinicalObservation(Base):
         String(64), nullable=False, default="synthetic_fixture"
     )
     is_synthetic: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    recorded_by_user_id: Mapped[Optional[str]] = mapped_column(
+        String(36),
+        ForeignKey("users.id", ondelete="SET NULL"),
+        nullable=True,
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, default=utc_now
     )
@@ -198,8 +211,12 @@ class Assessment(Base):
     __tablename__ = "assessments"
     __table_args__ = (
         CheckConstraint(
-            "assessment_status IN ('DRAFT', 'UNAVAILABLE', 'READY_FOR_MODEL', 'COMPLETED')",
+            "assessment_status IN ('DRAFT', 'VALIDATED', 'SUBMITTED_AWAITING_MODEL', 'CANCELLED', 'UNAVAILABLE', 'READY_FOR_MODEL', 'COMPLETED')",
             name="valid_assessment_status",
+        ),
+        CheckConstraint(
+            "prediction_status IN ('UNAVAILABLE', 'NOT_EXECUTED')",
+            name="valid_prediction_status",
         ),
     )
 
@@ -222,11 +239,30 @@ class Assessment(Base):
     assessment_status: Mapped[str] = mapped_column(
         String(32), nullable=False, default="DRAFT"
     )
+    prediction_status: Mapped[str] = mapped_column(
+        String(32), nullable=False, default="UNAVAILABLE", server_default="UNAVAILABLE"
+    )
     input_schema_version: Mapped[str] = mapped_column(
         String(64), nullable=False, default="provisional-v0"
     )
     synthetic_provenance: Mapped[str] = mapped_column(
         String(120), nullable=False, default="synthetic_development_fixture"
+    )
+    clinical_notes: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    selected_observation_ids_json: Mapped[Optional[str]] = mapped_column(
+        Text, nullable=True
+    )
+    input_snapshot_json: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    submitted_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    submitted_by_user_id: Mapped[Optional[str]] = mapped_column(
+        String(36),
+        ForeignKey("users.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    cancelled_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True
     )
     is_synthetic: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     created_at: Mapped[datetime] = mapped_column(

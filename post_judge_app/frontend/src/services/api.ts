@@ -13,6 +13,19 @@ import type {
   RegisterRequestPayload,
   RegisterResponse,
 } from "../types/auth";
+import type {
+  AssessmentListResponse,
+  AssessmentRecord,
+  ClinicalDashboardResponse,
+  ObservationCatalogItem,
+  ObservationListResponse,
+  ObservationRecord,
+  PatientListResponse,
+  PatientRecord,
+  PatientSummaryResponse,
+  PatientTrendsResponse,
+  SyntheticSex,
+} from "../types/clinical";
 import type { HealthResponse } from "../types/health";
 
 export interface DatabaseReadinessResponse {
@@ -209,5 +222,219 @@ export function getAdminAudit(params?: {
   const query = qs.toString();
   return request<AdminAuditListResponse>(
     `/api/v1/admin/audit${query ? `?${query}` : ""}`
+  );
+}
+
+// --- Clinical Workflows (Package 3) ---
+
+export function getClinicalDashboard(): Promise<ClinicalDashboardResponse> {
+  return request<ClinicalDashboardResponse>("/api/v1/clinical/dashboard");
+}
+
+export function getObservationCatalog(): Promise<ObservationCatalogItem[]> {
+  return request<ObservationCatalogItem[]>("/api/v1/clinical/observation-catalog");
+}
+
+export function getPatients(params?: {
+  search?: string;
+  status?: "active" | "archived" | "all";
+  limit?: number;
+  offset?: number;
+}): Promise<PatientListResponse> {
+  const qs = new URLSearchParams();
+  if (params?.search) qs.set("search", params.search);
+  if (params?.status) qs.set("status", params.status);
+  if (params?.limit !== undefined) qs.set("limit", String(params.limit));
+  if (params?.offset !== undefined) qs.set("offset", String(params.offset));
+  const query = qs.toString();
+  return request<PatientListResponse>(`/api/v1/patients${query ? `?${query}` : ""}`);
+}
+
+export function createPatient(payload: {
+  patient_code: string;
+  display_name: string;
+  synthetic_age_years?: number | null;
+  synthetic_sex?: SyntheticSex | null;
+}): Promise<PatientRecord> {
+  return request<PatientRecord>("/api/v1/patients", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function getPatient(patientId: string): Promise<PatientRecord> {
+  return request<PatientRecord>(`/api/v1/patients/${encodeURIComponent(patientId)}`);
+}
+
+export function updatePatient(
+  patientId: string,
+  payload: {
+    display_name?: string;
+    synthetic_age_years?: number | null;
+    synthetic_sex?: SyntheticSex | null;
+  }
+): Promise<PatientRecord> {
+  return request<PatientRecord>(
+    `/api/v1/patients/${encodeURIComponent(patientId)}`,
+    {
+      method: "PATCH",
+      body: JSON.stringify(payload),
+    }
+  );
+}
+
+export function getPatientSummary(
+  patientId: string
+): Promise<PatientSummaryResponse> {
+  return request<PatientSummaryResponse>(
+    `/api/v1/patients/${encodeURIComponent(patientId)}/summary`
+  );
+}
+
+export function archivePatient(patientId: string): Promise<PatientRecord> {
+  return request<PatientRecord>(
+    `/api/v1/patients/${encodeURIComponent(patientId)}/archive`,
+    { method: "POST" }
+  );
+}
+
+export function restorePatient(patientId: string): Promise<PatientRecord> {
+  return request<PatientRecord>(
+    `/api/v1/patients/${encodeURIComponent(patientId)}/restore`,
+    { method: "POST" }
+  );
+}
+
+export function getPatientObservations(
+  patientId: string,
+  params?: {
+    observation_type?: string;
+    date_from?: string;
+    date_to?: string;
+  }
+): Promise<ObservationListResponse> {
+  const qs = new URLSearchParams();
+  if (params?.observation_type) qs.set("observation_type", params.observation_type);
+  if (params?.date_from) qs.set("date_from", params.date_from);
+  if (params?.date_to) qs.set("date_to", params.date_to);
+  const query = qs.toString();
+  return request<ObservationListResponse>(
+    `/api/v1/patients/${encodeURIComponent(patientId)}/observations${query ? `?${query}` : ""}`
+  );
+}
+
+export function createPatientObservation(
+  patientId: string,
+  payload: {
+    observation_type: string;
+    observed_at: string;
+    numeric_value: number | null;
+    is_missing: boolean;
+    unit: string;
+  }
+): Promise<ObservationRecord> {
+  return request<ObservationRecord>(
+    `/api/v1/patients/${encodeURIComponent(patientId)}/observations`,
+    {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }
+  );
+}
+
+export function getPatientTrends(
+  patientId: string,
+  params?: {
+    observation_type?: string;
+    date_from?: string;
+    date_to?: string;
+  }
+): Promise<PatientTrendsResponse> {
+  const qs = new URLSearchParams();
+  if (params?.observation_type) qs.set("observation_type", params.observation_type);
+  if (params?.date_from) qs.set("date_from", params.date_from);
+  if (params?.date_to) qs.set("date_to", params.date_to);
+  const query = qs.toString();
+  return request<PatientTrendsResponse>(
+    `/api/v1/patients/${encodeURIComponent(patientId)}/trends${query ? `?${query}` : ""}`
+  );
+}
+
+export function createAssessment(payload: {
+  patient_id: string;
+  assessment_cutoff_at: string;
+  clinical_notes?: string | null;
+  selected_observation_ids: string[];
+}): Promise<AssessmentRecord> {
+  return request<AssessmentRecord>("/api/v1/assessments", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function getAssessments(params?: {
+  patient_id?: string;
+  status?: string;
+  limit?: number;
+  offset?: number;
+}): Promise<AssessmentListResponse> {
+  const qs = new URLSearchParams();
+  if (params?.patient_id) qs.set("patient_id", params.patient_id);
+  if (params?.status) qs.set("status", params.status);
+  if (params?.limit !== undefined) qs.set("limit", String(params.limit));
+  if (params?.offset !== undefined) qs.set("offset", String(params.offset));
+  const query = qs.toString();
+  return request<AssessmentListResponse>(
+    `/api/v1/assessments${query ? `?${query}` : ""}`
+  );
+}
+
+export function getAssessment(assessmentId: string): Promise<AssessmentRecord> {
+  return request<AssessmentRecord>(
+    `/api/v1/assessments/${encodeURIComponent(assessmentId)}`
+  );
+}
+
+export function updateAssessment(
+  assessmentId: string,
+  payload: {
+    assessment_cutoff_at?: string;
+    clinical_notes?: string | null;
+    selected_observation_ids?: string[];
+  }
+): Promise<AssessmentRecord> {
+  return request<AssessmentRecord>(
+    `/api/v1/assessments/${encodeURIComponent(assessmentId)}`,
+    {
+      method: "PATCH",
+      body: JSON.stringify(payload),
+    }
+  );
+}
+
+export function validateAssessment(
+  assessmentId: string
+): Promise<AssessmentRecord> {
+  return request<AssessmentRecord>(
+    `/api/v1/assessments/${encodeURIComponent(assessmentId)}/validate`,
+    { method: "POST" }
+  );
+}
+
+export function submitAssessment(
+  assessmentId: string
+): Promise<AssessmentRecord> {
+  return request<AssessmentRecord>(
+    `/api/v1/assessments/${encodeURIComponent(assessmentId)}/submit`,
+    { method: "POST" }
+  );
+}
+
+export function cancelAssessment(
+  assessmentId: string
+): Promise<AssessmentRecord> {
+  return request<AssessmentRecord>(
+    `/api/v1/assessments/${encodeURIComponent(assessmentId)}/cancel`,
+    { method: "POST" }
   );
 }

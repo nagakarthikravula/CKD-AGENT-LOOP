@@ -1,0 +1,223 @@
+from collections import defaultdict
+from datetime import datetime
+from typing import Optional
+
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
+
+from app.core.exceptions import ApiError
+from app.models.entities import ClinicalObservation, User
+from app.repositories.audit_repository import AuditEventRepository
+from app.repositories.observation_repository import ObservationRepository
+from app.schemas.clinical import (
+    OBSERVATION_CATALOG,
+    ObservationCatalogItem,
+    ObservationCreateRequest,
+    ObservationListResponse,
+    ObservationRecordResponse,
+    ObservationTrendSeries,
+    PatientTrendsResponse,
+    TrendPoint,
+)
+from app.schemas.persistence import AuditEventCreate
+from app.services.patient_service import get_patient_or_404
+
+
+def list_observation_catalog() -> list[ObservationCatalogItem]:
+    return [
+        ObservationCatalogItem(
+            observation_type=key,
+            label=meta["label"],
+            unit=meta["unit"],
+        )
+        for key, meta in sorted(OBSERVATION_CATALOG.items())
+    ]
+
+
+def list_patient_observations(
+    session: Session,
+    *,
+    patient_id: str,
+    observation_type: Optional[str] = None,
+    date_from: Optional[datetime] = None,
+    date_to: Optional[datetime] = None,
+    limit: int = 100,
+    offset: int = 0,
+) -> ObservationListResponse:
+    get_patient_or_404(session, patient_id)
+
+    stmt = select(ClinicalObservation).where(
+        ClinicalObservation.patient_id == patient_id
+    )
+    count_stmt = (
+        select(func.count())
+        .select_from(ClinicalObservation)
+        .where(ClinicalObservation.patient_id == patient_id)
+    )
+
+    if observation_type:
+        obs_t = observation_type.strip().lower()
+        stmt = stmt.where(ClinicalObservation.observation_type == obs_t)
+        count_stmt = count_stmt.where(ClinicalObservation.observation_type == obs_t)
+    if date_from:
+        stmt = stmt.where(ClinicalObservation.observed_at >= date_from)
+        count_stmt = count_stmt.where(ClinicalObservation.observed_at >= date_from)
+    if date_to:
+        stmt = stmt.where(ClinicalObservation.observed_at <= date_to)
+        count_stmt = count_stmt.where(ClinicalObservation.observed_at <= date_to)
+
+    total = int(session.scalar(count_stmt) or 0)
+    rows = session.scalars(
+        stmt.order_by(ClinicalObservation.observed_at.desc(), ClinicalObservation.created_at.desc())
+        .limit(limit)
+        .offset(offset)
+    ).all()
+
+    return ObservationListResponse(
+        items=[ObservationRecordResponse.model_validate(r) for r in rows],
+        total=total,
+        limit=limit,
+        offset=offset,
+    )
+
+
+def create_patient_observation(
+    session: Session,
+    *,
+    patient_id: str,
+    payload: ObservationCreateRequest,
+    staff_user: User,
+    request_id: Optional[str] = None,
+) -> ObservationRecordResponse:
+    patient = get_patient_or_404(session, patient_id)
+    if not patient.is_active:
+        raise ApiError(
+            status_code=409,
+            code="PATIENT_ARCHIVED",
+            message="Cannot record observations for an archived patient.",
+        )
+
+    obs_repo = ObservationRepository(session)
+    existing = obs_repo.get_by_patient_type_time(
+        patient_id=patient.id,
+        observation_type=payload.observation_type,
+        observed_at=payload.observed_at,
+    )
+    if existing is not None:
+        raise ApiError(
+            status_code=409,
+            code="DUPLICATE_OBSERVATION",
+            message="An observation of this type already exists at the specified timestamp.",
+        )
+
+    obs = ClinicalObservation(
+        patient_id=patient.id,
+        observation_type=payload.observation_type,
+        observed_at=payload.observed_at,
+        numeric_value=payload.numeric_value,
+        is_missing=payload.is_missing,
+        unit=payload.unit.strip(),
+        source="clinical_staff_entry",
+        is_synthetic=True,
+        recorded_by_user_id=staff_user.id,
+    )
+    session.add(obs)
+    session.flush()
+
+    AuditEventRepository(session).create(
+        AuditEventCreate(
+            actor_user_id=staff_user.id,
+            event_type="OBSERVATION_CREATED",
+            entity_type="clinical_observation",
+            entity_id=obs.id,
+            outcome="SUCCESS",
+            request_id=request_id,
+            summary=f"Recorded {obs.observation_type} for patient {patient.patient_code}.",
+        )
+    )
+    session.commit()
+    session.refresh(obs)
+    return ObservationRecordResponse.model_validate(obs)
+
+
+def get_patient_observation(
+    session: Session,
+    *,
+    patient_id: str,
+    observation_id: str,
+) -> ObservationRecordResponse:
+    get_patient_or_404(session, patient_id)
+    obs = session.get(ClinicalObservation, observation_id)
+    if obs is None or obs.patient_id != patient_id:
+        raise ApiError(
+            status_code=404,
+            code="OBSERVATION_NOT_FOUND",
+            message="Clinical observation not found for this patient.",
+        )
+    return ObservationRecordResponse.model_validate(obs)
+
+
+def get_patient_trends(
+    session: Session,
+    *,
+    patient_id: str,
+    observation_type: Optional[str] = None,
+    date_from: Optional[datetime] = None,
+    date_to: Optional[datetime] = None,
+) -> PatientTrendsResponse:
+    patient = get_patient_or_404(session, patient_id)
+
+    stmt = select(ClinicalObservation).where(
+        ClinicalObservation.patient_id == patient.id
+    )
+    if observation_type:
+        obs_t = observation_type.strip().lower()
+        if obs_t not in OBSERVATION_CATALOG:
+            raise ApiError(
+                status_code=422,
+                code="UNSUPPORTED_OBSERVATION_TYPE",
+                message=f"Unsupported observation type '{observation_type}'.",
+            )
+        stmt = stmt.where(ClinicalObservation.observation_type == obs_t)
+    if date_from:
+        stmt = stmt.where(ClinicalObservation.observed_at >= date_from)
+    if date_to:
+        stmt = stmt.where(ClinicalObservation.observed_at <= date_to)
+
+    rows = session.scalars(
+        stmt.order_by(ClinicalObservation.observed_at.asc())
+    ).all()
+
+    grouped: dict[str, list[ClinicalObservation]] = defaultdict(list)
+    for row in rows:
+        grouped[row.observation_type].append(row)
+
+    series: list[ObservationTrendSeries] = []
+    for obs_t in sorted(grouped.keys()):
+        items = grouped[obs_t]
+        meta = OBSERVATION_CATALOG.get(
+            obs_t, {"label": obs_t, "unit": items[0].unit or ""}
+        )
+        points = [
+            TrendPoint(
+                observation_id=item.id,
+                observed_at=item.observed_at,
+                numeric_value=None if item.is_missing else item.numeric_value,
+                is_missing=item.is_missing,
+            )
+            for item in items
+        ]
+        non_missing = [item for item in items if not item.is_missing and item.numeric_value is not None]
+        latest = non_missing[-1] if non_missing else None
+        series.append(
+            ObservationTrendSeries(
+                observation_type=obs_t,
+                label=meta["label"],
+                unit=items[0].unit or meta["unit"],
+                points=points,
+                latest_value=latest.numeric_value if latest else None,
+                latest_observed_at=latest.observed_at if latest else None,
+            )
+        )
+
+    return PatientTrendsResponse(patient_id=patient.id, series=series)

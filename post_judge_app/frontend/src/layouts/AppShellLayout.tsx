@@ -43,10 +43,10 @@ const ADMIN_NAV: NavItem[] = [
 
 const STAFF_NAV: NavItem[] = [
   { to: "/staff/dashboard", label: "Dashboard", icon: <LayoutDashboard size={18} /> },
-  { to: "/staff/patients", label: "Patients", icon: <Users size={18} />, badge: "Pending" },
-  { to: "/staff/assessments/new", label: "New Assessment", icon: <PlusCircle size={18} />, badge: "Pending" },
-  { to: "/staff/assessments", label: "Assessment History", icon: <History size={18} />, badge: "Pending" },
-  { to: "/staff/trends", label: "Health Trends", icon: <TrendingUp size={18} />, badge: "Pending" },
+  { to: "/staff/patients", label: "Patients", icon: <Users size={18} /> },
+  { to: "/staff/assessments/new", label: "New Assessment", icon: <PlusCircle size={18} /> },
+  { to: "/staff/assessments", label: "Assessment History", icon: <History size={18} /> },
+  { to: "/staff/trends", label: "Health Trends", icon: <TrendingUp size={18} /> },
   { to: "/staff/worklist", label: "Worklist", icon: <ListChecks size={18} />, badge: "Pending" },
   { to: "/staff/analytics", label: "Analytics", icon: <Activity size={18} />, badge: "Pending" },
   { to: "/staff/reports", label: "Reports", icon: <FileText size={18} />, badge: "Pending" },

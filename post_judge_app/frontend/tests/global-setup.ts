@@ -63,10 +63,14 @@ export default async function globalSetup(): Promise<void> {
   const testSecret = crypto.randomBytes(24).toString("hex");
   const adminEmail = `pw.admin.${crypto.randomBytes(3).toString("hex")}@jatayuu.org`;
   const adminPassword = `Adm!${crypto.randomBytes(8).toString("hex")}`;
+  const staffEmail = `pw.clin.${crypto.randomBytes(3).toString("hex")}@hospital.org`;
+  const staffPassword = `Cln!${crypto.randomBytes(8).toString("hex")}`;
 
   process.env.PW_TEMP_DIR = tempDir;
   process.env.PW_ADMIN_EMAIL = adminEmail;
   process.env.PW_ADMIN_PASSWORD = adminPassword;
+  process.env.PW_STAFF_EMAIL = staffEmail;
+  process.env.PW_STAFF_PASSWORD = staffPassword;
 
   const backendEnv = {
     ...process.env,
@@ -83,12 +87,16 @@ export default async function globalSetup(): Promise<void> {
 
   const provisionScript = [
     "import os",
+    "from datetime import datetime, timezone",
     "from app.database.session import create_db_engine, create_session_factory, session_scope",
     "from app.cli.create_admin import provision_admin",
+    "from app.core.security import hash_password",
+    "from app.models.entities import User",
     "eng = create_db_engine()",
     "fac = create_session_factory(eng)",
     "with session_scope(fac) as s:",
     "    provision_admin(s, email=os.environ['PW_ADMIN_EMAIL'], display_name='PW Admin', password=os.environ['PW_ADMIN_PASSWORD'])",
+    "    s.add(User(email=os.environ['PW_STAFF_EMAIL'], display_name='PW Clinician', password_hash=hash_password(os.environ['PW_STAFF_PASSWORD']), role='CLINICAL_STAFF', account_status='APPROVED', approved_at=datetime.now(timezone.utc)))",
     "eng.dispose()",
   ].join("\n");
 

@@ -1,28 +1,46 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { Activity, ArrowRight, Database, ShieldCheck } from "lucide-react";
+import {
+  Activity,
+  ClipboardList,
+  FilePlus2,
+  Search,
+  UserPlus,
+  Users,
+} from "lucide-react";
 
-import { AlertBanner, StatusBadge } from "../components/ui/Primitives";
+import { AlertBanner, StateNotice, StatusBadge } from "../components/ui/Primitives";
 import { useAuth } from "../context/AuthContext";
 import { AppShellLayout } from "../layouts/AppShellLayout";
-import { getDatabaseReadiness, getHealth } from "../services/api";
+import { ApiClientError, getClinicalDashboard } from "../services/api";
+import type { ClinicalDashboardResponse } from "../types/clinical";
 
 export function StaffDashboardPage() {
   const { user } = useAuth();
-  const [apiVersion, setApiVersion] = useState("—");
-  const [dbReady, setDbReady] = useState<boolean | null>(null);
+  const [dashboard, setDashboard] = useState<ClinicalDashboardResponse | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
   useEffect(() => {
     let active = true;
-    Promise.all([getHealth(), getDatabaseReadiness()])
-      .then(([h, db]) => {
+    getClinicalDashboard()
+      .then((data) => {
         if (active) {
-          setApiVersion(h.version);
-          setDbReady(db.schema_ready);
+          setDashboard(data);
+          setError("");
         }
       })
-      .catch(() => {
-        if (active) setDbReady(false);
+      .catch((err) => {
+        if (active) {
+          setError(
+            err instanceof ApiClientError
+              ? err.message
+              : "Failed to load clinical dashboard."
+          );
+        }
+      })
+      .finally(() => {
+        if (active) setLoading(false);
       });
     return () => {
       active = false;
@@ -35,72 +53,190 @@ export function StaffDashboardPage() {
         <div>
           <h2>Welcome back, {user?.display_name ?? "Clinician"}</h2>
           <p>
-            Authenticated Clinical Staff workspace. Patient management, assessments, and longitudinal trends will be activated in Package 3.
+            Manage synthetic patients, record longitudinal clinical observations, and prepare structured CKD assessments.
           </p>
         </div>
-        <StatusBadge tone="warning">Predictions Disabled</StatusBadge>
+        <StatusBadge tone="warning">Model Unavailable · Predictions Disabled</StatusBadge>
       </div>
 
       <AlertBanner tone="info">
-        This research prototype operates exclusively with synthetic data. Approved ML model serving remains disabled until upstream authorization.
+        Synthetic-data development prototype — not clinically validated and not for clinical use. No CKD risk predictions or diagnoses are generated.
       </AlertBanner>
 
-      <div className="stats-grid">
-        <div className="card stat-card">
-          <div className="stat-icon">
-            <Activity size={20} />
-          </div>
-          <div>
-            <div className="stat-label">Backend Service</div>
-            <div className="stat-value" style={{ fontSize: "1.1rem" }}>
-              Connected (v{apiVersion})
+      {loading && (
+        <StateNotice
+          loading
+          title="Loading clinical dashboard"
+          message="Retrieving database-backed patient, observation, and assessment counts..."
+        />
+      )}
+
+      {!loading && error && <AlertBanner tone="error">{error}</AlertBanner>}
+
+      {!loading && dashboard && (
+        <>
+          <div className="stats-grid">
+            <div className="card stat-card">
+              <div className="stat-icon">
+                <Users size={22} />
+              </div>
+              <div>
+                <div className="stat-label">Active Synthetic Patients</div>
+                <div className="stat-value">
+                  {dashboard.active_patients}
+                  <span style={{ fontSize: "0.82rem", fontWeight: 500, color: "var(--color-text-muted)", marginLeft: "6px" }}>
+                    / {dashboard.total_patients} total
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <div className="card stat-card">
+              <div className="stat-icon">
+                <Activity size={22} />
+              </div>
+              <div>
+                <div className="stat-label">Clinical Observations</div>
+                <div className="stat-value">{dashboard.total_observations}</div>
+              </div>
+            </div>
+
+            <div className="card stat-card">
+              <div className="stat-icon">
+                <ClipboardList size={22} />
+              </div>
+              <div>
+                <div className="stat-label">Saved Assessments</div>
+                <div className="stat-value">{dashboard.total_assessments}</div>
+              </div>
+            </div>
+
+            <div className="card stat-card">
+              <div className="stat-icon">
+                <FilePlus2 size={22} />
+              </div>
+              <div>
+                <div className="stat-label">Draft Assessments</div>
+                <div className="stat-value">{dashboard.draft_assessments}</div>
+              </div>
             </div>
           </div>
-        </div>
 
-        <div className="card stat-card">
-          <div className="stat-icon">
-            <Database size={20} />
-          </div>
-          <div>
-            <div className="stat-label">Database Readiness</div>
-            <div style={{ marginTop: "4px" }}>
-              <StatusBadge tone={dbReady ? "success" : "warning"}>
-                {dbReady === null ? "Checking" : dbReady ? "Ready" : "Unavailable"}
-              </StatusBadge>
+          <div className="card" style={{ marginBottom: "20px" }}>
+            <div className="card-header">
+              <h3 className="card-title">Quick Clinical Actions</h3>
+            </div>
+            <div style={{ display: "flex", gap: "10px", flexWrap: "wrap" }}>
+              <Link to="/staff/patients?register=1" className="btn btn-primary btn-sm">
+                <UserPlus size={15} /> Register Synthetic Patient
+              </Link>
+              <Link to="/staff/patients" className="btn btn-secondary btn-sm">
+                <Search size={15} /> Find Patient
+              </Link>
+              <Link to="/staff/assessments/new" className="btn btn-primary btn-sm">
+                <FilePlus2 size={15} /> Create Assessment
+              </Link>
+              <Link to="/staff/patients" className="btn btn-secondary btn-sm">
+                <Activity size={15} /> Record Clinical Observation
+              </Link>
             </div>
           </div>
-        </div>
 
-        <div className="card stat-card">
-          <div className="stat-icon">
-            <ShieldCheck size={20} />
-          </div>
-          <div>
-            <div className="stat-label">Approved Model</div>
-            <div style={{ marginTop: "4px" }}>
-              <StatusBadge tone="warning">Unavailable</StatusBadge>
-            </div>
-          </div>
-        </div>
-      </div>
+          <div className="grid-two-col">
+            <section className="card">
+              <div className="card-header">
+                <h3 className="card-title">Recent Synthetic Patients</h3>
+                <Link to="/staff/patients" className="btn btn-secondary btn-sm">
+                  View Directory
+                </Link>
+              </div>
+              {dashboard.recent_patients.length === 0 ? (
+                <p style={{ color: "var(--color-text-muted)", margin: 0 }}>
+                  No synthetic patients registered yet.
+                </p>
+              ) : (
+                <div className="table-wrap">
+                  <table className="data-table">
+                    <thead>
+                      <tr>
+                        <th>Patient Code</th>
+                        <th>Name</th>
+                        <th>Status</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {dashboard.recent_patients.map((p) => (
+                        <tr key={p.id}>
+                          <td>
+                            <Link to={`/staff/patients/${p.id}`} style={{ fontWeight: 600 }}>
+                              {p.patient_code}
+                            </Link>
+                          </td>
+                          <td>{p.display_name}</td>
+                          <td>
+                            <StatusBadge tone={p.is_active ? "success" : "warning"}>
+                              {p.is_active ? "Active" : "Archived"}
+                            </StatusBadge>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </section>
 
-      <div className="card">
-        <div className="card-header">
-          <h3 className="card-title">Upcoming Clinical Modules (Package 3)</h3>
-        </div>
-        <p style={{ color: "var(--color-text-muted)", marginTop: 0 }}>
-          Navigation shells are available in the sidebar for Patients, New Assessment, Assessment History, Health Trends, Worklist, Analytics, and Reports.
-        </p>
-        <div style={{ display: "flex", gap: "10px", flexWrap: "wrap" }}>
-          <Link to="/staff/patients" className="btn btn-secondary btn-sm">
-            Patients <ArrowRight size={14} />
-          </Link>
-          <Link to="/staff/profile" className="btn btn-primary btn-sm">
-            Profile & Password Settings
-          </Link>
-        </div>
-      </div>
+            <section className="card">
+              <div className="card-header">
+                <h3 className="card-title">Recent Assessments</h3>
+                <Link to="/staff/assessments" className="btn btn-secondary btn-sm">
+                  History
+                </Link>
+              </div>
+              {dashboard.recent_assessments.length === 0 ? (
+                <p style={{ color: "var(--color-text-muted)", margin: 0 }}>
+                  No assessment records created yet.
+                </p>
+              ) : (
+                <div className="table-wrap">
+                  <table className="data-table">
+                    <thead>
+                      <tr>
+                        <th>Status</th>
+                        <th>Prediction</th>
+                        <th>Updated</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {dashboard.recent_assessments.map((a) => (
+                        <tr key={a.id}>
+                          <td>
+                            <Link to={`/staff/assessments/${a.id}`}>
+                              <StatusBadge
+                                tone={
+                                  a.assessment_status === "SUBMITTED_AWAITING_MODEL"
+                                    ? "success"
+                                    : a.assessment_status === "CANCELLED"
+                                      ? "danger"
+                                      : "warning"
+                                }
+                              >
+                                {a.assessment_status}
+                              </StatusBadge>
+                            </Link>
+                          </td>
+                          <td>{a.prediction_status}</td>
+                          <td>{new Date(a.updated_at).toLocaleDateString()}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </section>
+          </div>
+        </>
+      )}
     </AppShellLayout>
   );
 }

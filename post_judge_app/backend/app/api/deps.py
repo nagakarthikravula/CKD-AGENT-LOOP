@@ -92,3 +92,15 @@ def require_admin(
             message="Administrator access is required.",
         )
     return current_user
+
+
+def require_clinical_staff(
+    current_user: User = Depends(get_current_user),
+) -> User:
+    if current_user.role != "CLINICAL_STAFF":
+        raise ApiError(
+            status_code=403,
+            code="FORBIDDEN",
+            message="Clinical staff access is required.",
+        )
+    return current_user
