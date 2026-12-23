@@ -1,0 +1,54 @@
+{
+  "package": "APP-A04",
+  "disposition": "APP_A04_CLOSED",
+  "branch": "feature/post-judge-app",
+  "starting_commit": "aaad3a5a19a181d422ced34071d30aadfc79eb06",
+  "alembic_revision": "b99134c3a816",
+  "tables": [
+    "users",
+    "staff_access_requests",
+    "patients",
+    "clinical_observations",
+    "assessments",
+    "model_metadata",
+    "predictions",
+    "explanations",
+    "worklist_items",
+    "audit_events",
+    "upstream_integration_records"
+  ],
+  "dependencies_added": {
+    "SQLAlchemy": "2.1.10",
+    "alembic": "1.20.1",
+    "Mako": "1.4.3",
+    "MarkupSafe": "3.0.4"
+  },
+  "seed": {
+    "patients": 20,
+    "observations": 320,
+    "idempotent": true
+  },
+  "verification": {
+    "backend_tests": {
+      "total": 35,
+      "passed": 35,
+      "failed": 0,
+      "warnings": 1
+    },
+    "frontend_lint": "passed",
+    "frontend_build": "passed",
+    "endpoints": {
+      "/": 200,
+      "/api/health": 200,
+      "/api/v1/health": 200,
+      "/api/v1/health/db": 200,
+      "/api/models/approved": 503,
+      "/api/v1/models/approved": 503
+    }
+  },
+  "deferred_requirements": [
+    "Worklist repository, service, and API workflows (schema-level queue_capacity 100/200/300 constraint implemented and tested)",
+    "Authentication, authorization, and patient/user CRUD API routes",
+    "Upstream Agent, Judge, and MLflow schema finalization"
+  ]
+}

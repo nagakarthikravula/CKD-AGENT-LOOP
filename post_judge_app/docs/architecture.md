@@ -17,7 +17,7 @@ React Frontend → FastAPI Backend → Application Services → Database and Int
 - FastAPI and Pydantic
 - React and TypeScript
 - Vite
-- SQLite and SQLAlchemy (planned)
+- SQLite, SQLAlchemy 2.x, and Alembic
 - Pytest
 - Git and GitHub
 
@@ -52,7 +52,7 @@ The application is a research prototype and is not clinically validated.
 
 ## Current Phase
 
-APP-A02 — Project Architecture, Repository Initialization and Application Scaffolding.
+APP-A04 — Database Engineering, Persistence and Alembic Migrations.
 
 ## Open Integration Decisions
 

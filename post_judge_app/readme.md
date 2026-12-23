@@ -25,12 +25,16 @@ py -3.12 -m venv .venv
 .venv\Scripts\activate.bat
 python -m pip install -r backend\requirements.txt
 cd backend
+python -m alembic upgrade head
+python -m app.database.seed
 python -m uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 ```
 
 Backend: http://127.0.0.1:8000
 
 API documentation: http://127.0.0.1:8000/docs
+
+Database readiness: http://127.0.0.1:8000/api/v1/health/db
 
 ## Frontend Setup
 

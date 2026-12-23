@@ -55,6 +55,7 @@ from app.core.logging import configure_logging
 from app.core.middleware import (
     request_tracking_middleware,
 )
+from app.database.session import dispose_engine
 
 
 logger = logging.getLogger("jatayuu.lifecycle")
@@ -69,6 +70,7 @@ async def lifespan(app: FastAPI):
 
     yield
 
+    dispose_engine()
     logger.info("Application shutdown")
 
 
