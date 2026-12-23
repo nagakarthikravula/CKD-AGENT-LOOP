@@ -1,0 +1,17 @@
+# Package 2 Requirements Traceability Matrix (`APP-A05` – `APP-A07`)
+
+| Requirement ID | Description | Implementation Location | Verification Evidence | Status | Remaining Work |
+| --- | --- | --- | --- | --- | --- |
+| `APP-A05-DS` | Sage Green healthcare design system, responsive sidebar/topbar, reusable UI primitives, loading/empty/error states | `frontend/src/styles/design-system.css`, `components/ui/Primitives.tsx`, `layouts/AuthLayout.tsx`, `layouts/AppShellLayout.tsx` | `npm run lint`, `npm run build`, Playwright desktop (`1280x800`) & mobile (`390x844`) checks | Complete | None |
+| `APP-A05-ROUTE` | Public, Admin, and Clinical Staff React Router routes + role guards + pending Package 3 shells | `frontend/src/App.tsx`, `components/RouteGuards.tsx`, `pages/PendingModulePage.tsx` | Playwright `tests/auth.spec.ts` (unauthenticated redirect, role redirect) | Complete | Package 3 clinical pages |
+| `APP-A06-PWD` | Argon2id password hashing, bounds (8–128 chars), email normalization, no hash exposure | `backend/app/core/security.py`, `schemas/auth.py` | `test_argon2id_password_hashing_and_bounds`, `test_staff_registration_and_security_constraints` | Complete | None |
+| `APP-A06-SESS` | Short-lived `HS256` JWT in `HttpOnly` `SameSite=Lax` cookie, double-submit CSRF, `token_version` server-side invalidation | `backend/app/api/deps.py`, `services/auth_service.py`, `alembic/versions/e10a1b8e3d44_add_user_token_version.py` | `test_server_side_session_invalidation_on_logout_password_change_and_disable`, `test_cookie_attributes_cors_secret_and_rate_limit` | Complete | None |
+| `APP-A06-ABUSE` | Sliding-window rate limiting on login & registration + narrow CORS | `backend/app/core/rate_limit.py`, `backend/app/main.py` | `test_cookie_attributes_cors_secret_and_rate_limit` | Complete | None |
+| `APP-A06-REG` | Public staff registration (`CLINICAL_STAFF`, `PENDING`, `StaffAccessRequest`, `ADMIN` self-reg rejected) | `backend/app/api/routes/auth.py`, `services/auth_service.py` | `test_staff_registration_and_security_constraints`, `test_pending_and_invalid_login_rejected`, Playwright `auth.spec.ts` | Complete | None |
+| `APP-A06-CLI` | Non-echoing `getpass` administrator provisioning CLI | `backend/app/cli/create_admin.py` | `provision_admin` exercised in `test_auth_and_admin.py` & Playwright `global-setup.ts` | Complete | None |
+| `APP-A07-DASH` | Live DB-derived admin dashboard + model unavailability | `backend/app/services/admin_service.py`, `frontend/src/pages/AdminDashboardPage.tsx` | `test_full_admin_approval_staff_rbac_csrf_and_audit_flow`, Playwright `auth.spec.ts` | Complete | None |
+| `APP-A07-REQ` | Staff request listing, atomic approve/reject with reason, repeated-transition rejection | `backend/app/api/routes/admin.py`, `frontend/src/pages/AdminRequestsPage.tsx` | `test_full_admin_approval_staff_rbac_csrf_and_audit_flow`, Playwright `auth.spec.ts` | Complete | None |
+| `APP-A07-STAFF` | Searchable/filterable staff management, non-destructive disable/re-enable, last-admin guard | `backend/app/services/admin_service.py`, `frontend/src/pages/AdminStaffPage.tsx` | `test_last_admin_protection_two_admins`, `test_full_admin_approval_staff_rbac_csrf_and_audit_flow` | Complete | None |
+| `APP-A07-AUDIT` | Protected audit activity log without sensitive data | `backend/app/services/admin_service.py`, `frontend/src/pages/AdminAuditPage.tsx` | `test_full_admin_approval_staff_rbac_csrf_and_audit_flow` | Complete | None |
+
+**Package 2 Disposition**: Complete and verified (`APP-A05`–`APP-A07`).

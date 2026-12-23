@@ -1,0 +1,42 @@
+{
+  "disposition": "PRE_PACKAGE_3_VERIFICATION_COMPLETE_READY_FOR_REVIEW",
+  "package_1_disposition": "COMPLETE",
+  "package_2_disposition": "COMPLETE",
+  "package_3_readiness": "READY_FOR_AUTHORIZATION",
+  "branch": "feature/post-judge-app",
+  "starting_commit": "70d7599e023c8be5e80169f0f1f87da8a28342f6",
+  "alembic_head_revision": "e10a1b8e3d44",
+  "backend_verification": {
+    "collected": 42,
+    "passed": 42,
+    "failed": 0,
+    "skipped": 0,
+    "deselected": 0,
+    "warnings": 1,
+    "duration_seconds": 6.61,
+    "pip_check": "No broken requirements found."
+  },
+  "frontend_verification": {
+    "lint": "passed",
+    "tsc": "passed",
+    "build": "passed",
+    "playwright_tests": {
+      "passed": 2,
+      "failed": 0,
+      "duration_seconds": 8.3
+    }
+  },
+  "clean_room_reproduction": {
+    "fresh_venv_and_pip_install": "passed",
+    "alembic_upgrade_and_seed": "passed (20 patients, 320 observations)",
+    "pytest": "42 passed, 1 warning in 5.77s",
+    "npm_ci_and_build": "passed",
+    "endpoints": {
+      "/api/health": 200,
+      "/api/v1/health": 200,
+      "/api/v1/health/db": 200,
+      "/api/v1/models/approved": 503
+    }
+  },
+  "outstanding_blockers": []
+}
