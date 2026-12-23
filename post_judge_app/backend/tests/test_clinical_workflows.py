@@ -564,3 +564,81 @@ def test_assessment_workflow_immutability_and_no_prediction_created(clinical_env
         }.issubset(audit_types)
 
     assert client.get("/api/v1/models/approved").status_code == 503
+
+
+def test_assessment_stale_snapshot_archived_submit_and_status_injection_guards(clinical_env):
+    client: TestClient = clinical_env["client"]
+    _login_staff(client)
+
+    patient = client.post(
+        "/api/v1/patients",
+        json={
+            "patient_code": "SYN-SM-0001",
+            "display_name": "State Machine Patient",
+            "synthetic_age_years": 62,
+            "synthetic_sex": "MALE",
+        },
+        headers=_csrf_headers(client),
+    ).json()
+
+    obs1 = client.post(
+        f"/api/v1/patients/{patient['id']}/observations",
+        json={
+            "observation_type": "egfr",
+            "observed_at": "2026-11-10T09:00:00Z",
+            "numeric_value": 48.0,
+            "is_missing": False,
+            "unit": "mL/min/1.73m2",
+        },
+        headers=_csrf_headers(client),
+    ).json()
+
+    # Client cannot inject assessment_status or prediction_status.
+    bad_create = client.post(
+        "/api/v1/assessments",
+        json={
+            "patient_id": patient["id"],
+            "assessment_cutoff_at": "2026-11-15T10:00:00Z",
+            "selected_observation_ids": [obs1["id"]],
+            "assessment_status": "READY_FOR_MODEL",
+        },
+        headers=_csrf_headers(client),
+    )
+    assert bad_create.status_code == 422
+
+    draft = client.post(
+        "/api/v1/assessments",
+        json={
+            "patient_id": patient["id"],
+            "assessment_cutoff_at": "2026-11-15T10:00:00Z",
+            "clinical_notes": "Initial",
+            "selected_observation_ids": [obs1["id"]],
+        },
+        headers=_csrf_headers(client),
+    ).json()
+    aid = draft["id"]
+
+    # Validate -> VALIDATED with snapshot; editing resets to DRAFT and clears stale snapshot.
+    val1 = client.post(f"/api/v1/assessments/{aid}/validate", headers=_csrf_headers(client)).json()
+    assert val1["assessment_status"] == "VALIDATED"
+    assert val1["input_snapshot"] is not None
+
+    edited = client.patch(
+        f"/api/v1/assessments/{aid}",
+        json={"clinical_notes": "Updated after validation"},
+        headers=_csrf_headers(client),
+    ).json()
+    assert edited["assessment_status"] == "DRAFT"
+    assert edited["input_snapshot"] is None
+
+    # Re-validate, then archive patient before submit -> submit must be rejected (409).
+    val2 = client.post(f"/api/v1/assessments/{aid}/validate", headers=_csrf_headers(client)).json()
+    assert val2["assessment_status"] == "VALIDATED"
+    assert val2["input_snapshot"]["clinical_notes"] == "Updated after validation"
+
+    client.post(f"/api/v1/patients/{patient['id']}/archive", headers=_csrf_headers(client))
+    blocked_sub = client.post(
+        f"/api/v1/assessments/{aid}/submit", headers=_csrf_headers(client)
+    )
+    assert blocked_sub.status_code == 409
+    assert blocked_sub.json()["error"]["code"] == "PATIENT_ARCHIVED"

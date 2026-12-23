@@ -363,6 +363,14 @@ def submit_assessment(
             message="Cancelled assessments cannot be submitted.",
         )
 
+    patient = get_patient_or_404(session, assessment.patient_id)
+    if not patient.is_active:
+        raise ApiError(
+            status_code=409,
+            code="PATIENT_ARCHIVED",
+            message="Cannot submit an assessment for an archived patient.",
+        )
+
     if assessment.assessment_status == "DRAFT":
         validate_assessment(
             session,
