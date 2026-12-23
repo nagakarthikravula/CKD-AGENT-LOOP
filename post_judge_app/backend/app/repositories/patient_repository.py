@@ -19,6 +19,12 @@ class PatientRepository:
             synthetic_sex=payload.synthetic_sex,
             is_synthetic=payload.is_synthetic,
             is_active=payload.is_active,
+            registration_status=payload.registration_status,
+            diabetes_history=payload.diabetes_history,
+            hypertension_history=payload.hypertension_history,
+            operational_status=payload.operational_status,
+            status_source=payload.status_source,
+            last_meaningful_activity_at=payload.last_meaningful_activity_at,
             created_by_user_id=payload.created_by_user_id,
         )
         self.session.add(patient)

@@ -5,6 +5,7 @@ import type {
   AdminStaffListResponse,
   StaffAccessRequestItem,
   StaffAccessRequestListResponse,
+  SystemSettingsResponse,
 } from "../types/admin";
 import type {
   AuthUser,
@@ -25,6 +26,7 @@ import type {
   ObservationListResponse,
   ObservationRecord,
   OperationalAnalyticsResponse,
+  HistoryResponse,
   PatientListResponse,
   PatientRecord,
   PatientSummaryResponse,
@@ -229,6 +231,26 @@ export function enableStaffUser(userId: string): Promise<AdminStaffItem> {
   );
 }
 
+export function archiveStaffUser(userId: string): Promise<AdminStaffItem> {
+  return request<AdminStaffItem>(
+    `/api/v1/admin/staff/${encodeURIComponent(userId)}/archive`,
+    { method: "POST" }
+  );
+}
+
+export function getAdminSettings(): Promise<SystemSettingsResponse> {
+  return request<SystemSettingsResponse>("/api/v1/admin/settings");
+}
+
+export function updateAdminInactivityPolicy(
+  inactivityReviewDays: 30 | 60 | 90 | 180
+): Promise<SystemSettingsResponse> {
+  return request<SystemSettingsResponse>("/api/v1/admin/settings", {
+    method: "PATCH",
+    body: JSON.stringify({ inactivity_review_days: inactivityReviewDays }),
+  });
+}
+
 export function getAdminAudit(params?: {
   outcome?: string;
 }): Promise<AdminAuditListResponse> {
@@ -252,7 +274,7 @@ export function getObservationCatalog(): Promise<ObservationCatalogItem[]> {
 
 export function getPatients(params?: {
   search?: string;
-  status?: "active" | "archived" | "all";
+  status?: "active" | "inactive" | "review_required" | "archived" | "incomplete" | "all";
   limit?: number;
   offset?: number;
 }): Promise<PatientListResponse> {
@@ -270,11 +292,63 @@ export function createPatient(payload: {
   display_name: string;
   synthetic_age_years: number;
   synthetic_sex: SyntheticSex;
+  diabetes_history?: HistoryResponse;
+  hypertension_history?: HistoryResponse;
+  registration_mode?: "COMPLETE" | "INCOMPLETE";
+  observed_at?: string;
+  observations?: Array<{
+    observation_type: string;
+    numeric_value: number | null;
+    is_missing?: boolean;
+    unit: string;
+  }>;
 }): Promise<PatientRecord> {
   return request<PatientRecord>("/api/v1/patients", {
     method: "POST",
     body: JSON.stringify(payload),
   });
+}
+
+export function completePatientRegistration(
+  patientId: string,
+  payload: {
+    display_name?: string;
+    synthetic_age_years?: number;
+    synthetic_sex?: SyntheticSex;
+    diabetes_history?: HistoryResponse;
+    hypertension_history?: HistoryResponse;
+    observed_at?: string;
+    observations?: Array<{
+      observation_type: string;
+      numeric_value: number | null;
+      is_missing?: boolean;
+      unit: string;
+    }>;
+  }
+): Promise<PatientRecord> {
+  return request<PatientRecord>(
+    `/api/v1/patients/${encodeURIComponent(patientId)}/complete-registration`,
+    {
+      method: "PATCH",
+      body: JSON.stringify(payload),
+    }
+  );
+}
+
+export function updatePatientStatus(
+  patientId: string,
+  payload: {
+    action: "mark_inactive" | "reactivate" | "confirm_monitoring" | "archive" | "restore";
+    reason?: string;
+  }
+): Promise<PatientRecord> {
+  return request<PatientRecord>(
+    `/api/v1/patients/${encodeURIComponent(patientId)}/status`,
+    {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }
+  );
 }
 
 export function getPatient(patientId: string): Promise<PatientRecord> {
@@ -411,12 +485,14 @@ export function createAssessment(payload: {
 export function getAssessments(params?: {
   patient_id?: string;
   status?: string;
+  archived?: "exclude" | "only" | "all";
   limit?: number;
   offset?: number;
 }): Promise<AssessmentListResponse> {
   const qs = new URLSearchParams();
   if (params?.patient_id) qs.set("patient_id", params.patient_id);
   if (params?.status) qs.set("status", params.status);
+  if (params?.archived) qs.set("archived", params.archived);
   if (params?.limit !== undefined) qs.set("limit", String(params.limit));
   if (params?.offset !== undefined) qs.set("offset", String(params.offset));
   const query = qs.toString();
@@ -475,6 +551,24 @@ export function cancelAssessment(
   );
 }
 
+export function archiveAssessment(
+  assessmentId: string
+): Promise<AssessmentRecord> {
+  return request<AssessmentRecord>(
+    `/api/v1/assessments/${encodeURIComponent(assessmentId)}/archive`,
+    { method: "POST" }
+  );
+}
+
+export function restoreAssessment(
+  assessmentId: string
+): Promise<AssessmentRecord> {
+  return request<AssessmentRecord>(
+    `/api/v1/assessments/${encodeURIComponent(assessmentId)}/restore`,
+    { method: "POST" }
+  );
+}
+
 // --- Assessment Results, Explanations & Reports (Package 4) ---
 
 export function getAssessmentResults(
@@ -508,17 +602,33 @@ export function generateAssessmentReport(
 export function getReports(params?: {
   search?: string;
   status?: string;
+  archived?: "exclude" | "only" | "all";
   limit?: number;
   offset?: number;
 }): Promise<AssessmentReportListResponse> {
   const qs = new URLSearchParams();
   if (params?.search) qs.set("search", params.search);
   if (params?.status) qs.set("status", params.status);
+  if (params?.archived) qs.set("archived", params.archived);
   if (params?.limit !== undefined) qs.set("limit", String(params.limit));
   if (params?.offset !== undefined) qs.set("offset", String(params.offset));
   const query = qs.toString();
   return request<AssessmentReportListResponse>(
     `/api/v1/reports${query ? `?${query}` : ""}`
+  );
+}
+
+export function archiveReport(reportId: string): Promise<AssessmentReportRecord> {
+  return request<AssessmentReportRecord>(
+    `/api/v1/reports/${encodeURIComponent(reportId)}/archive`,
+    { method: "POST" }
+  );
+}
+
+export function restoreReport(reportId: string): Promise<AssessmentReportRecord> {
+  return request<AssessmentReportRecord>(
+    `/api/v1/reports/${encodeURIComponent(reportId)}/restore`,
+    { method: "POST" }
   );
 }
 

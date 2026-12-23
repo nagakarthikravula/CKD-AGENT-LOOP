@@ -11,9 +11,12 @@ import { useAuth } from "../context/AuthContext";
 import { AppShellLayout } from "../layouts/AppShellLayout";
 import {
   ApiClientError,
+  archiveStaffUser,
   disableStaffUser,
   enableStaffUser,
+  getAdminSettings,
   getAdminStaff,
+  updateAdminInactivityPolicy,
 } from "../services/api";
 import type { AdminStaffItem } from "../types/admin";
 
@@ -27,9 +30,11 @@ export function AdminStaffPage() {
   const [message, setMessage] = useState("");
   const [target, setTarget] = useState<{
     item: AdminStaffItem;
-    action: "disable" | "enable";
+    action: "disable" | "enable" | "archive";
   } | null>(null);
   const [busy, setBusy] = useState(false);
+  const [reviewDays, setReviewDays] = useState<number>(90);
+  const [policySaving, setPolicySaving] = useState(false);
 
   const loadStaff = useCallback(async () => {
     setLoading(true);
@@ -46,6 +51,12 @@ export function AdminStaffPage() {
       setLoading(false);
     }
   }, [search, statusFilter]);
+
+  useEffect(() => {
+    getAdminSettings()
+      .then((s) => setReviewDays(s.patient_inactivity_review_days))
+      .catch(() => {});
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -80,7 +91,10 @@ export function AdminStaffPage() {
     try {
       if (target.action === "disable") {
         await disableStaffUser(target.item.id);
-        setMessage(`Disabled account ${target.item.email}.`);
+        setMessage(`Disabled account ${target.item.email}. Clinical records and attribution remain preserved.`);
+      } else if (target.action === "archive") {
+        await archiveStaffUser(target.item.id);
+        setMessage(`Archived account ${target.item.email}. Clinical records and attribution remain preserved.`);
       } else {
         await enableStaffUser(target.item.id);
         setMessage(`Re-enabled account ${target.item.email}.`);
@@ -116,11 +130,42 @@ export function AdminStaffPage() {
             aria-label="Filter by account status"
           >
             <option value="">All Statuses</option>
-            <option value="APPROVED">Approved</option>
+            <option value="APPROVED">Active (Approved)</option>
             <option value="PENDING">Pending</option>
             <option value="REJECTED">Rejected</option>
             <option value="DISABLED">Disabled</option>
+            <option value="ARCHIVED">Archived</option>
           </select>
+          <div style={{ display: "flex", alignItems: "center", gap: "8px", marginLeft: "auto" }}>
+            <label htmlFor="admin-inactivity-days" className="form-label" style={{ margin: 0 }}>
+              Patient Inactivity Review Period:
+            </label>
+            <select
+              id="admin-inactivity-days"
+              className="form-select"
+              style={{ width: "130px" }}
+              value={reviewDays}
+              disabled={policySaving}
+              onChange={async (e) => {
+                const next = Number(e.target.value) as 30 | 60 | 90 | 180;
+                setPolicySaving(true);
+                try {
+                  const res = await updateAdminInactivityPolicy(next);
+                  setReviewDays(res.patient_inactivity_review_days);
+                  setMessage(`Updated patient inactivity review period to ${res.patient_inactivity_review_days} days.`);
+                } catch (err) {
+                  setError(err instanceof ApiClientError ? err.message : "Failed to update policy.");
+                } finally {
+                  setPolicySaving(false);
+                }
+              }}
+            >
+              <option value={30}>30 days</option>
+              <option value={60}>60 days</option>
+              <option value={90}>90 days</option>
+              <option value={180}>180 days</option>
+            </select>
+          </div>
         </div>
 
         {error && <AlertBanner tone="error">{error}</AlertBanner>}
@@ -171,14 +216,23 @@ export function AdminStaffPage() {
                           Current session
                         </span>
                       ) : item.account_status === "APPROVED" ? (
-                        <Button
-                          size="sm"
-                          variant="danger"
-                          onClick={() => setTarget({ item, action: "disable" })}
-                        >
-                          Disable
-                        </Button>
-                      ) : item.account_status === "DISABLED" ? (
+                        <div style={{ display: "flex", gap: "6px", flexWrap: "wrap" }}>
+                          <Button
+                            size="sm"
+                            variant="danger"
+                            onClick={() => setTarget({ item, action: "disable" })}
+                          >
+                            Disable
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="secondary"
+                            onClick={() => setTarget({ item, action: "archive" })}
+                          >
+                            Archive
+                          </Button>
+                        </div>
+                      ) : item.account_status === "DISABLED" || item.account_status === "ARCHIVED" ? (
                         <Button
                           size="sm"
                           onClick={() => setTarget({ item, action: "enable" })}
@@ -201,12 +255,20 @@ export function AdminStaffPage() {
 
       <ModalDialog
         open={Boolean(target)}
-        title={target?.action === "disable" ? "Disable Account" : "Re-enable Account"}
+        title={
+          target?.action === "disable"
+            ? "Disable Account"
+            : target?.action === "archive"
+            ? "Archive Staff Account"
+            : "Re-enable Account"
+        }
         onClose={() => setTarget(null)}
       >
         <p style={{ marginTop: 0 }}>
           {target?.action === "disable"
-            ? `Disable access for ${target?.item.display_name} (${target?.item.email})? They will immediately lose access to protected endpoints.`
+            ? `Disable access for ${target?.item.display_name} (${target?.item.email})? They will immediately lose access, and all previously entered clinical records and staff attribution remain preserved.`
+            : target?.action === "archive"
+            ? `Archive ${target?.item.display_name} (${target?.item.email})? Archived staff cannot sign in, and all patients, observations, assessments, and reports they entered remain preserved with original attribution.`
             : `Re-enable access for ${target?.item.display_name} (${target?.item.email})?`}
         </p>
         <div className="modal-actions">

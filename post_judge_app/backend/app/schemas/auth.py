@@ -74,7 +74,7 @@ class AuthUserResponse(BaseModel):
     email: str
     display_name: str
     role: Literal["ADMIN", "CLINICAL_STAFF"]
-    account_status: Literal["PENDING", "APPROVED", "REJECTED", "DISABLED"]
+    account_status: Literal["PENDING", "APPROVED", "REJECTED", "DISABLED", "ARCHIVED"]
     approved_at: Optional[datetime] = None
     created_at: datetime
 

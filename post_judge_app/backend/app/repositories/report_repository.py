@@ -36,6 +36,7 @@ class ReportRepository:
         status: Optional[str] = None,
         date_from: Optional[datetime] = None,
         date_to: Optional[datetime] = None,
+        archived: str = "exclude",
         limit: int = 20,
         offset: int = 0,
     ) -> tuple[list[tuple[AssessmentReport, Assessment, Patient]], int]:
@@ -71,6 +72,10 @@ class ReportRepository:
             filters.append(AssessmentReport.created_at >= date_from)
         if date_to:
             filters.append(AssessmentReport.created_at <= date_to)
+        if archived == "exclude":
+            filters.append(AssessmentReport.archived_at.is_(None))
+        elif archived == "only":
+            filters.append(AssessmentReport.archived_at.is_not(None))
 
         if filters:
             stmt = stmt.where(*filters)

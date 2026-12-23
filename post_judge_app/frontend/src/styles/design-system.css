@@ -631,11 +631,15 @@ a:hover {
     bottom: 0;
     z-index: 40;
     transform: translateX(-100%);
+    visibility: hidden;
+    pointer-events: none;
     transition: transform 0.2s ease;
   }
 
   .sidebar.open {
     transform: translateX(0);
+    visibility: visible;
+    pointer-events: auto;
   }
 }
 

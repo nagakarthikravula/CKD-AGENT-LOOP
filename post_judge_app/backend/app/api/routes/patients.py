@@ -13,9 +13,11 @@ from app.schemas.clinical import (
     ObservationCreateRequest,
     ObservationListResponse,
     ObservationRecordResponse,
+    PatientCompleteRegistrationRequest,
     PatientCreateRequest,
     PatientListResponse,
     PatientRecordResponse,
+    PatientStatusActionRequest,
     PatientSummaryResponse,
     PatientTrendsResponse,
     PatientUpdateRequest,
@@ -30,11 +32,14 @@ from app.services.observation_service import (
 )
 from app.services.patient_service import (
     archive_patient,
+    change_patient_status,
+    complete_patient_registration,
     create_patient,
     get_patient_or_404,
     get_patient_summary,
     list_patients,
     restore_patient,
+    to_patient_response,
     update_patient,
 )
 
@@ -45,9 +50,9 @@ router = APIRouter(prefix="/patients", tags=["Patients & Observations"])
 @router.get("", response_model=PatientListResponse)
 def get_patients(
     search: Optional[str] = Query(default=None, max_length=120),
-    status_filter: Literal["active", "archived", "all"] = Query(
-        default="active", alias="status"
-    ),
+    status_filter: Literal[
+        "active", "inactive", "review_required", "archived", "incomplete", "all"
+    ] = Query(default="active", alias="status"),
     limit: int = Query(default=20, ge=1, le=100),
     offset: int = Query(default=0, ge=0),
     _staff: User = Depends(require_clinical_staff),
@@ -88,7 +93,49 @@ def get_patient(
     _staff: User = Depends(require_clinical_staff),
     db: Session = Depends(get_db),
 ) -> PatientRecordResponse:
-    return PatientRecordResponse.model_validate(get_patient_or_404(db, patient_id))
+    return to_patient_response(db, get_patient_or_404(db, patient_id))
+
+
+@router.patch(
+    "/{patient_id}/complete-registration",
+    response_model=PatientRecordResponse,
+    dependencies=[Depends(require_csrf)],
+)
+def complete_registration_route(
+    patient_id: str,
+    payload: PatientCompleteRegistrationRequest,
+    request: Request,
+    staff_user: User = Depends(require_clinical_staff),
+    db: Session = Depends(get_db),
+) -> PatientRecordResponse:
+    return complete_patient_registration(
+        db,
+        patient_id=patient_id,
+        payload=payload,
+        staff_user=staff_user,
+        request_id=getattr(request.state, "request_id", None),
+    )
+
+
+@router.post(
+    "/{patient_id}/status",
+    response_model=PatientRecordResponse,
+    dependencies=[Depends(require_csrf)],
+)
+def update_patient_status_route(
+    patient_id: str,
+    payload: PatientStatusActionRequest,
+    request: Request,
+    staff_user: User = Depends(require_clinical_staff),
+    db: Session = Depends(get_db),
+) -> PatientRecordResponse:
+    return change_patient_status(
+        db,
+        patient_id=patient_id,
+        payload=payload,
+        staff_user=staff_user,
+        request_id=getattr(request.state, "request_id", None),
+    )
 
 
 @router.patch(

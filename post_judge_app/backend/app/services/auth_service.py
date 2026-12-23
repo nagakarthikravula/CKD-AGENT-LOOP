@@ -165,6 +165,25 @@ def authenticate_user(
             message="Your account has been disabled by an administrator.",
         )
 
+    if user.account_status == "ARCHIVED":
+        audit_repo.create(
+            AuditEventCreate(
+                actor_user_id=user.id,
+                event_type="AUTH_LOGIN_DENIED",
+                entity_type="user",
+                entity_id=user.id,
+                outcome="DENIED",
+                request_id=request_id,
+                summary="Sign-in denied: account is archived.",
+            )
+        )
+        session.commit()
+        raise ApiError(
+            status_code=403,
+            code="ACCOUNT_ARCHIVED",
+            message="Your account has been archived by an administrator.",
+        )
+
     access_token = create_access_token(
         user_id=user.id,
         role=user.role,

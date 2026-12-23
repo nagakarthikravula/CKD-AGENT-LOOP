@@ -14,13 +14,12 @@ import {
 import { AppShellLayout } from "../layouts/AppShellLayout";
 import {
   ApiClientError,
-  archivePatient,
   getAssessments,
   getObservationCatalog,
   getPatientObservations,
   getPatientSummary,
-  restorePatient,
   updatePatient,
+  updatePatientStatus,
 } from "../services/api";
 import { formatISTDateTime } from "../utils/datetime";
 import type {
@@ -50,11 +49,16 @@ export function PatientDetailPage() {
   const [editErr, setEditErr] = useState("");
 
   // Archive / restore modal
-  const [lifecycleOpen, setLifecycleOpen] = useState(false);
   const [lifecycleBusy, setLifecycleBusy] = useState(false);
 
   // Observation modal
   const [obsOpen, setObsOpen] = useState(false);
+
+  // Patient status action modal
+  const [statusAction, setStatusAction] = useState<
+    "mark_inactive" | "reactivate" | "confirm_monitoring" | "archive" | "restore" | null
+  >(null);
+  const [statusReason, setStatusReason] = useState("");
 
   const loadProfile = useCallback(async () => {
     setError("");
@@ -158,22 +162,33 @@ export function PatientDetailPage() {
   }
 
   async function handleLifecycleConfirm() {
-    if (!summary) return;
+    if (!summary || !statusAction) return;
+    if ((statusAction === "mark_inactive" || statusAction === "archive") && statusReason.trim().length < 3) {
+      setError("Please enter a brief reason (at least 3 characters).");
+      return;
+    }
     setLifecycleBusy(true);
     setError("");
+    setNotice("");
     try {
-      if (summary.patient.is_active) {
-        await archivePatient(patientId);
-        setNotice("Patient archived. Historical records remain preserved.");
-      } else {
-        await restorePatient(patientId);
-        setNotice("Patient restored to active status.");
-      }
-      setLifecycleOpen(false);
+      await updatePatientStatus(patientId, {
+        action: statusAction,
+        reason: statusReason.trim() || undefined,
+      });
+      const msgMap: Record<string, string> = {
+        archive: "Patient archived. Historical records remain preserved.",
+        restore: "Patient restored to active status.",
+        mark_inactive: "Patient marked inactive for follow-up review.",
+        reactivate: "Patient reactivated to active monitoring.",
+        confirm_monitoring: "Continued monitoring confirmed.",
+      };
+      setNotice(msgMap[statusAction] || "Patient status updated.");
+      setStatusAction(null);
+      setStatusReason("");
       await loadProfile();
     } catch (err) {
-      setError(err instanceof ApiClientError ? err.message : "Lifecycle update failed.");
-      setLifecycleOpen(false);
+      setError(err instanceof ApiClientError ? err.message : "Unable to update patient status.");
+      setStatusAction(null);
     } finally {
       setLifecycleBusy(false);
     }
@@ -203,15 +218,55 @@ export function PatientDetailPage() {
                   {patient.display_name} ({patient.patient_code})
                 </h2>
                 <span style={{ fontSize: "0.86rem", color: "var(--color-text-muted)" }}>
-                  Synthetic Age: {patient.synthetic_age_years ?? "Unspecified"} · Sex:{" "}
-                  {patient.synthetic_sex ?? "Unspecified"} · Observations:{" "}
+                  Age: {patient.synthetic_age_years ?? "Unspecified"} · Sex:{" "}
+                  {patient.synthetic_sex ?? "Unspecified"} · Diabetes: {patient.diabetes_history ?? "UNKNOWN"} · Hypertension:{" "}
+                  {patient.hypertension_history ?? "UNKNOWN"} · Observations:{" "}
                   {summary.observation_count} · Assessments: {summary.assessment_count}
                 </span>
+                <div style={{ fontSize: "0.82rem", color: "var(--color-text-muted)", marginTop: "4px" }}>
+                  Last Meaningful Activity:{" "}
+                  {patient.last_meaningful_activity_at
+                    ? formatISTDateTime(patient.last_meaningful_activity_at)
+                    : "Not recorded"}
+                  {patient.days_since_last_activity !== null &&
+                    patient.days_since_last_activity !== undefined && (
+                      <span> ({patient.days_since_last_activity} days ago)</span>
+                    )}
+                </div>
               </div>
-              <StatusBadge tone={patient.is_active ? "success" : "warning"}>
-                {patient.is_active ? "Active" : "Archived"}
-              </StatusBadge>
+              <div style={{ display: "flex", gap: "6px", flexWrap: "wrap" }}>
+                <StatusBadge
+                  tone={
+                    (patient.operational_status ?? (patient.is_active ? "ACTIVE" : "ARCHIVED")) === "ACTIVE"
+                      ? "success"
+                      : (patient.operational_status ?? "ACTIVE") === "INACTIVE"
+                      ? "warning"
+                      : "info"
+                  }
+                >
+                  {(patient.operational_status ?? (patient.is_active ? "ACTIVE" : "ARCHIVED")) === "ACTIVE"
+                    ? "Active"
+                    : patient.operational_status === "INACTIVE"
+                    ? "Inactive"
+                    : "Archived"}
+                </StatusBadge>
+                {patient.inactivity_review_required && (
+                  <StatusBadge tone="warning">Review required</StatusBadge>
+                )}
+                {patient.registration_status === "INCOMPLETE" && (
+                  <StatusBadge tone="info">Incomplete registration</StatusBadge>
+                )}
+              </div>
             </div>
+
+            {patient.registration_status === "INCOMPLETE" && patient.is_active && (
+              <AlertBanner tone="warning">
+                Registration is incomplete (missing: {(patient.missing_registration_fields ?? []).join(", ") || "baseline parameters"}).{" "}
+                <Link to={`/staff/patients/new?resume=${patient.id}`} style={{ fontWeight: 600 }}>
+                  Resume &amp; Complete Registration
+                </Link>
+              </AlertBanner>
+            )}
 
             <div style={{ display: "flex", gap: "10px", flexWrap: "wrap" }}>
               {patient.is_active && (
@@ -236,21 +291,68 @@ export function PatientDetailPage() {
               >
                 <TrendingUp size={14} /> Health Trends
               </Link>
-              <Button
-                size="sm"
-                variant={patient.is_active ? "danger" : "primary"}
-                onClick={() => setLifecycleOpen(true)}
-              >
-                {patient.is_active ? (
-                  <>
+              {patient.is_active ? (
+                <>
+                  {(patient.operational_status ?? "ACTIVE") === "ACTIVE" ? (
+                    <>
+                      {patient.inactivity_review_required && (
+                        <Button
+                          size="sm"
+                          variant="secondary"
+                          onClick={() => {
+                            setStatusReason("");
+                            setStatusAction("confirm_monitoring");
+                          }}
+                        >
+                          Confirm Monitoring
+                        </Button>
+                      )}
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        onClick={() => {
+                          setStatusReason("");
+                          setStatusAction("mark_inactive");
+                        }}
+                      >
+                        Mark Inactive
+                      </Button>
+                    </>
+                  ) : (
+                    <Button
+                      size="sm"
+                      variant="primary"
+                      onClick={() => {
+                        setStatusReason("");
+                        setStatusAction("reactivate");
+                      }}
+                    >
+                      Reactivate Patient
+                    </Button>
+                  )}
+                  <Button
+                    size="sm"
+                    variant="danger"
+                    onClick={() => {
+                      setStatusReason("");
+                      setStatusAction("archive");
+                    }}
+                  >
                     <Archive size={14} /> Archive Patient
-                  </>
-                ) : (
-                  <>
-                    <RotateCcw size={14} /> Restore Patient
-                  </>
-                )}
-              </Button>
+                  </Button>
+                </>
+              ) : (
+                <Button
+                  size="sm"
+                  variant="primary"
+                  onClick={() => {
+                    setStatusReason("");
+                    setStatusAction("restore");
+                  }}
+                >
+                  <RotateCcw size={14} /> Restore Patient
+                </Button>
+              )}
             </div>
           </div>
 
@@ -412,21 +514,51 @@ export function PatientDetailPage() {
       </ModalDialog>
 
       <ModalDialog
-        open={lifecycleOpen}
-        title={patient?.is_active ? "Confirm Archive Patient" : "Confirm Restore Patient"}
-        onClose={() => setLifecycleOpen(false)}
+        open={Boolean(statusAction)}
+        title={
+          statusAction === "archive"
+            ? "Confirm Archive Patient"
+            : statusAction === "restore"
+            ? "Confirm Restore Patient"
+            : statusAction === "mark_inactive"
+            ? "Mark Patient Inactive"
+            : statusAction === "reactivate"
+            ? "Reactivate Patient"
+            : "Confirm Continued Monitoring"
+        }
+        onClose={() => setStatusAction(null)}
       >
         <p style={{ marginTop: 0 }}>
-          {patient?.is_active
-            ? `Archive ${patient.patient_code}? Archived patients cannot receive new observations or assessments until restored, and all historical records remain preserved.`
-            : `Restore ${patient?.patient_code} to active status?`}
+          {statusAction === "archive"
+            ? `Archive ${patient?.patient_code}? Archived patients are excluded from ordinary clinical workflows, and all historical records remain preserved.`
+            : statusAction === "restore"
+            ? `Restore ${patient?.patient_code} to active status?`
+            : statusAction === "mark_inactive"
+            ? `Mark ${patient?.patient_code} as inactive? Historical records and follow-up access remain preserved.`
+            : statusAction === "reactivate"
+            ? `Reactivate ${patient?.patient_code} to active monitoring?`
+            : `Confirm continued active monitoring for ${patient?.patient_code}?`}
         </p>
+        {(statusAction === "mark_inactive" || statusAction === "archive") && (
+          <div className="form-field">
+            <label htmlFor="patient-status-reason" className="form-label">
+              Reason <strong style={{ color: "#b91c1c" }}>*</strong>
+            </label>
+            <input
+              id="patient-status-reason"
+              className="form-input"
+              value={statusReason}
+              onChange={(e) => setStatusReason(e.target.value)}
+              placeholder="Enter reason for status change"
+            />
+          </div>
+        )}
         <div className="modal-actions">
-          <Button variant="secondary" onClick={() => setLifecycleOpen(false)}>
+          <Button variant="secondary" onClick={() => setStatusAction(null)}>
             Cancel
           </Button>
           <Button
-            variant={patient?.is_active ? "danger" : "primary"}
+            variant={statusAction === "archive" ? "danger" : "primary"}
             onClick={() => void handleLifecycleConfirm()}
             disabled={lifecycleBusy}
           >

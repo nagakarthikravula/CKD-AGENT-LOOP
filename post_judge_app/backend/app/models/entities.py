@@ -36,7 +36,7 @@ class User(Base):
             name="valid_user_role",
         ),
         CheckConstraint(
-            "account_status IN ('PENDING', 'APPROVED', 'REJECTED', 'DISABLED')",
+            "account_status IN ('PENDING', 'APPROVED', 'REJECTED', 'DISABLED', 'ARCHIVED')",
             name="valid_account_status",
         ),
     )
@@ -120,6 +120,26 @@ class Patient(Base):
             name="valid_synthetic_sex",
         ),
         CheckConstraint("is_synthetic = 1", name="synthetic_only_patient"),
+        CheckConstraint(
+            "registration_status IN ('COMPLETE', 'INCOMPLETE')",
+            name="valid_registration_status",
+        ),
+        CheckConstraint(
+            "diabetes_history IN ('YES', 'NO', 'UNKNOWN')",
+            name="valid_diabetes_history",
+        ),
+        CheckConstraint(
+            "hypertension_history IN ('YES', 'NO', 'UNKNOWN')",
+            name="valid_hypertension_history",
+        ),
+        CheckConstraint(
+            "operational_status IN ('ACTIVE', 'INACTIVE', 'ARCHIVED')",
+            name="valid_operational_status",
+        ),
+        CheckConstraint(
+            "status_source IN ('SYSTEM', 'MANUAL')",
+            name="valid_status_source",
+        ),
     )
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_uuid)
@@ -131,6 +151,41 @@ class Patient(Base):
     synthetic_sex: Mapped[Optional[str]] = mapped_column(String(16), nullable=True)
     is_synthetic: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    registration_status: Mapped[str] = mapped_column(
+        String(32), nullable=False, default="COMPLETE", server_default="COMPLETE"
+    )
+    diabetes_history: Mapped[str] = mapped_column(
+        String(16), nullable=False, default="UNKNOWN", server_default="UNKNOWN"
+    )
+    hypertension_history: Mapped[str] = mapped_column(
+        String(16), nullable=False, default="UNKNOWN", server_default="UNKNOWN"
+    )
+    operational_status: Mapped[str] = mapped_column(
+        String(32), nullable=False, default="ACTIVE", server_default="ACTIVE", index=True
+    )
+    status_source: Mapped[str] = mapped_column(
+        String(16), nullable=False, default="SYSTEM", server_default="SYSTEM"
+    )
+    status_reason: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    status_changed_by_user_id: Mapped[Optional[str]] = mapped_column(
+        String(36),
+        ForeignKey("users.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    status_changed_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    last_meaningful_activity_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True, index=True
+    )
+    inactivity_reviewed_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    inactivity_reviewed_by_user_id: Mapped[Optional[str]] = mapped_column(
+        String(36),
+        ForeignKey("users.id", ondelete="SET NULL"),
+        nullable=True,
+    )
     archived_at: Mapped[Optional[datetime]] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
@@ -269,6 +324,14 @@ class Assessment(Base):
     )
     cancelled_at: Mapped[Optional[datetime]] = mapped_column(
         DateTime(timezone=True), nullable=True
+    )
+    archived_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True, index=True
+    )
+    archived_by_user_id: Mapped[Optional[str]] = mapped_column(
+        String(36),
+        ForeignKey("users.id", ondelete="SET NULL"),
+        nullable=True,
     )
     is_synthetic: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     created_at: Mapped[datetime] = mapped_column(
@@ -583,6 +646,29 @@ class AssessmentReport(Base):
     is_synthetic: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, default=utc_now, index=True
+    )
+    archived_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True, index=True
+    )
+    archived_by_user_id: Mapped[Optional[str]] = mapped_column(
+        String(36),
+        ForeignKey("users.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+
+
+class SystemSetting(Base):
+    __tablename__ = "system_settings"
+
+    key: Mapped[str] = mapped_column(String(64), primary_key=True)
+    value: Mapped[str] = mapped_column(String(255), nullable=False)
+    updated_by_user_id: Mapped[Optional[str]] = mapped_column(
+        String(36),
+        ForeignKey("users.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=utc_now, onupdate=utc_now
     )
 
 

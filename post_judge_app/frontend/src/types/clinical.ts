@@ -46,6 +46,10 @@ export interface ClinicalDashboardResponse {
   synthetic_only: boolean;
 }
 
+export type HistoryResponse = "YES" | "NO" | "UNKNOWN";
+export type PatientOperationalStatus = "ACTIVE" | "INACTIVE" | "ARCHIVED";
+export type RegistrationStatus = "COMPLETE" | "INCOMPLETE";
+
 export interface PatientRecord {
   id: string;
   patient_code: string;
@@ -54,6 +58,19 @@ export interface PatientRecord {
   synthetic_sex: SyntheticSex | null;
   is_synthetic: boolean;
   is_active: boolean;
+  registration_status?: RegistrationStatus;
+  diabetes_history?: HistoryResponse;
+  hypertension_history?: HistoryResponse;
+  operational_status?: PatientOperationalStatus;
+  status_source?: "SYSTEM" | "MANUAL";
+  status_reason?: string | null;
+  status_changed_at?: string | null;
+  last_meaningful_activity_at?: string | null;
+  inactivity_reviewed_at?: string | null;
+  days_since_last_activity?: number | null;
+  inactivity_review_required?: boolean;
+  inactivity_review_days?: number;
+  missing_registration_fields?: string[];
   archived_at: string | null;
   created_at: string;
   updated_at: string;
@@ -157,6 +174,7 @@ export interface AssessmentRecord {
   submitted_at: string | null;
   submitted_by_user_id: string | null;
   cancelled_at: string | null;
+  archived_at?: string | null;
   is_synthetic: boolean;
   created_at: string;
   updated_at: string;
@@ -255,6 +273,7 @@ export interface AssessmentReportRecord {
   assessment_snapshot_sha256: string;
   content_size_bytes: number;
   is_synthetic: boolean;
+  archived_at?: string | null;
   created_at: string;
 }
 

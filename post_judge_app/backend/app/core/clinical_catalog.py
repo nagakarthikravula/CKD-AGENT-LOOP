@@ -5,6 +5,11 @@ from typing import Callable, Optional
 
 CONVERSION_RULE_VERSION = "ref-conv-v1"
 CATALOG_RULE_REVISION = "ref-cat-v1"
+REGISTRATION_REQUIRED_PARAMETERS: tuple[str, ...] = (
+    "serum_creatinine",
+    "systolic_bp",
+    "diastolic_bp",
+)
 
 
 @dataclass(frozen=True)

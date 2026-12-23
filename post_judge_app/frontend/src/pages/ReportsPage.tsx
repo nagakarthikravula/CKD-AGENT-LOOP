@@ -4,25 +4,53 @@ import { Download, Eye } from "lucide-react";
 
 import { AlertBanner, Button, StateNotice, StatusBadge } from "../components/ui/Primitives";
 import { AppShellLayout } from "../layouts/AppShellLayout";
-import { ApiClientError, fetchReportPdfBlob, getReports } from "../services/api";
+import {
+  ApiClientError,
+  archiveReport,
+  fetchReportPdfBlob,
+  getReports,
+  restoreReport,
+} from "../services/api";
 import type { AssessmentReportRecord } from "../types/clinical";
+import { formatISTDateTime } from "../utils/datetime";
 
 const PAGE_SIZE = 10;
 
 export function ReportsPage() {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
+  const [archivedFilter, setArchivedFilter] = useState<"exclude" | "only" | "all">("exclude");
   const [offset, setOffset] = useState(0);
   const [items, setItems] = useState<AssessmentReportRecord[]>([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+
+  function reloadReports() {
+    getReports({
+      search: search.trim() || undefined,
+      status: statusFilter || undefined,
+      archived: archivedFilter,
+      limit: PAGE_SIZE,
+      offset,
+    })
+      .then((res) => {
+        setItems(res.items);
+        setTotal(res.total);
+        setError("");
+      })
+      .catch((err) => {
+        setError(err instanceof ApiClientError ? err.message : "Unable to load reports.");
+      });
+  }
 
   useEffect(() => {
     let active = true;
     getReports({
       search: search.trim() || undefined,
       status: statusFilter || undefined,
+      archived: archivedFilter,
       limit: PAGE_SIZE,
       offset,
     })
@@ -46,7 +74,7 @@ export function ReportsPage() {
     return () => {
       active = false;
     };
-  }, [search, statusFilter, offset]);
+  }, [search, statusFilter, archivedFilter, offset]);
 
   async function handleDownload(reportId: string) {
     setError("");
@@ -99,6 +127,20 @@ export function ReportsPage() {
               <option value="UNAVAILABLE">Unavailable</option>
               <option value="FAILED">Failed</option>
             </select>
+            <select
+              className="form-select"
+              style={{ width: "170px" }}
+              value={archivedFilter}
+              onChange={(e) => {
+                setArchivedFilter(e.target.value as "exclude" | "only" | "all");
+                setOffset(0);
+              }}
+              aria-label="Filter archived reports"
+            >
+              <option value="exclude">Active Reports</option>
+              <option value="only">Archived Only</option>
+              <option value="all">All Reports</option>
+            </select>
           </div>
           <Link to="/staff/assessments" className="btn btn-secondary btn-sm">
             Assessment History
@@ -106,10 +148,11 @@ export function ReportsPage() {
         </div>
 
         <AlertBanner tone="info">
-          Generated PDF reports record synthetic assessment snapshots only. Prediction and explanation sections remain inactive until model approval.
+          Generated PDF reports record saved assessment information. Automated assessment results are not available at this time.
         </AlertBanner>
 
         {error && <AlertBanner tone="error">{error}</AlertBanner>}
+        {notice && <AlertBanner tone="success">{notice}</AlertBanner>}
 
         {loading ? (
           <StateNotice loading title="Loading reports" message="Retrieving generated assessment reports..." />
@@ -145,7 +188,7 @@ export function ReportsPage() {
                           {rep.lifecycle_status}
                         </StatusBadge>
                       </td>
-                      <td>{new Date(rep.created_at).toLocaleString()}</td>
+                      <td>{formatISTDateTime(rep.created_at)}</td>
                       <td>
                         <div style={{ display: "flex", gap: "6px", flexWrap: "wrap" }}>
                           <Link
@@ -160,6 +203,32 @@ export function ReportsPage() {
                           >
                             <Download size={14} /> Download
                           </Button>
+                          {!rep.archived_at ? (
+                            <Button
+                              size="sm"
+                              variant="secondary"
+                              onClick={async () => {
+                                if (!window.confirm("Archive this report from the active list? The PDF file and integrity digest remain preserved.")) return;
+                                await archiveReport(rep.id);
+                                setNotice("Report archived from active listing.");
+                                reloadReports();
+                              }}
+                            >
+                              Archive
+                            </Button>
+                          ) : (
+                            <Button
+                              size="sm"
+                              variant="primary"
+                              onClick={async () => {
+                                await restoreReport(rep.id);
+                                setNotice("Report restored to active listing.");
+                                reloadReports();
+                              }}
+                            >
+                              Restore
+                            </Button>
+                          )}
                           <Link
                             to={`/staff/assessments/${rep.assessment_id}/results`}
                             className="btn btn-secondary btn-sm"

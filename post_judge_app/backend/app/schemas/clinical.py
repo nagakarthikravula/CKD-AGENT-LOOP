@@ -12,6 +12,10 @@ from app.core.clinical_catalog import (
 
 
 SyntheticSex = Literal["FEMALE", "MALE", "OTHER", "UNKNOWN"]
+HistoryResponse = Literal["YES", "NO", "UNKNOWN"]
+PatientOperationalStatus = Literal["ACTIVE", "INACTIVE", "ARCHIVED"]
+PatientStatusSource = Literal["SYSTEM", "MANUAL"]
+RegistrationStatus = Literal["COMPLETE", "INCOMPLETE"]
 AssessmentStatus = Literal[
     "DRAFT",
     "VALIDATED",
@@ -99,6 +103,11 @@ class PatientCreateRequest(BaseModel):
     display_name: str = Field(min_length=2, max_length=120)
     synthetic_age_years: int = Field(ge=0, le=120)
     synthetic_sex: SyntheticSex
+    diabetes_history: HistoryResponse = "UNKNOWN"
+    hypertension_history: HistoryResponse = "UNKNOWN"
+    registration_mode: Optional[RegistrationStatus] = None
+    observed_at: Optional[datetime] = None
+    observations: list["ObservationBulkEntry"] = Field(default_factory=list, max_length=25)
 
     @field_validator("patient_code")
     @classmethod
@@ -121,6 +130,96 @@ class PatientCreateRequest(BaseModel):
         if len(cleaned) < 2:
             raise ValueError("Display name must be at least 2 characters.")
         return cleaned
+
+    @field_validator("observed_at")
+    @classmethod
+    def normalize_observed_at(cls, value: Optional[datetime]) -> Optional[datetime]:
+        if value is None:
+            return None
+        utc_dt = _to_utc(value)
+        if utc_dt > datetime.now(timezone.utc) + timedelta(minutes=10):
+            raise ValueError("Observation timestamp cannot be in the future.")
+        return utc_dt
+
+    @model_validator(mode="after")
+    def validate_registration_completeness(self) -> "PatientCreateRequest":
+        seen: set[str] = set()
+        present_required: set[str] = set()
+        for entry in self.observations:
+            if entry.observation_type in seen:
+                raise ValueError(
+                    f"Duplicate observation type '{entry.observation_type}' in registration."
+                )
+            seen.add(entry.observation_type)
+            if not entry.is_missing and entry.numeric_value is not None:
+                present_required.add(entry.observation_type)
+
+        if self.observations and self.observed_at is None:
+            raise ValueError("Observation date and time is required when recording measurements.")
+
+        if self.registration_mode == "COMPLETE":
+            if self.observed_at is None:
+                raise ValueError("Observation date and time is required to complete registration.")
+            missing = [
+                p
+                for p in ("serum_creatinine", "systolic_bp", "diastolic_bp")
+                if p not in present_required
+            ]
+            if missing:
+                raise ValueError(
+                    "Complete registration requires serum_creatinine, systolic_bp, and diastolic_bp."
+                )
+        return self
+
+
+class PatientCompleteRegistrationRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    display_name: Optional[str] = Field(default=None, min_length=2, max_length=120)
+    synthetic_age_years: Optional[int] = Field(default=None, ge=0, le=120)
+    synthetic_sex: Optional[SyntheticSex] = None
+    diabetes_history: Optional[HistoryResponse] = None
+    hypertension_history: Optional[HistoryResponse] = None
+    observed_at: Optional[datetime] = None
+    observations: list["ObservationBulkEntry"] = Field(default_factory=list, max_length=25)
+
+    @field_validator("display_name")
+    @classmethod
+    def clean_display_name(cls, value: Optional[str]) -> Optional[str]:
+        if value is None:
+            return None
+        cleaned = value.strip()
+        if len(cleaned) < 2:
+            raise ValueError("Display name must be at least 2 characters.")
+        return cleaned
+
+    @field_validator("observed_at")
+    @classmethod
+    def normalize_observed_at(cls, value: Optional[datetime]) -> Optional[datetime]:
+        if value is None:
+            return None
+        utc_dt = _to_utc(value)
+        if utc_dt > datetime.now(timezone.utc) + timedelta(minutes=10):
+            raise ValueError("Observation timestamp cannot be in the future.")
+        return utc_dt
+
+
+class PatientStatusActionRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    action: Literal["mark_inactive", "reactivate", "confirm_monitoring", "archive", "restore"]
+    reason: Optional[str] = Field(default=None, max_length=500)
+
+    @model_validator(mode="after")
+    def validate_reason(self) -> "PatientStatusActionRequest":
+        if self.action in ("mark_inactive", "archive"):
+            cleaned = (self.reason or "").strip()
+            if len(cleaned) < 3:
+                raise ValueError("A clear reason (at least 3 characters) is required.")
+            self.reason = cleaned
+        elif self.reason is not None:
+            self.reason = self.reason.strip() or None
+        return self
 
 
 class PatientUpdateRequest(BaseModel):
@@ -161,6 +260,19 @@ class PatientRecordResponse(BaseModel):
     synthetic_sex: Optional[SyntheticSex] = None
     is_synthetic: bool
     is_active: bool
+    registration_status: RegistrationStatus = "COMPLETE"
+    diabetes_history: HistoryResponse = "UNKNOWN"
+    hypertension_history: HistoryResponse = "UNKNOWN"
+    operational_status: PatientOperationalStatus = "ACTIVE"
+    status_source: PatientStatusSource = "SYSTEM"
+    status_reason: Optional[str] = None
+    status_changed_at: Optional[datetime] = None
+    last_meaningful_activity_at: Optional[datetime] = None
+    inactivity_reviewed_at: Optional[datetime] = None
+    days_since_last_activity: Optional[int] = None
+    inactivity_review_required: bool = False
+    inactivity_review_days: int = 90
+    missing_registration_fields: list[str] = Field(default_factory=list)
     archived_at: Optional[datetime] = None
     created_at: datetime
     updated_at: datetime
@@ -411,6 +523,7 @@ class AssessmentRecordResponse(BaseModel):
     submitted_at: Optional[datetime] = None
     submitted_by_user_id: Optional[str] = None
     cancelled_at: Optional[datetime] = None
+    archived_at: Optional[datetime] = None
     is_synthetic: bool
     created_at: datetime
     updated_at: datetime

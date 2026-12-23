@@ -201,6 +201,46 @@ export function NewAssessmentPage() {
     }
   }
 
+  function handleClearSelectedPatient() {
+    const hasUnsaved = selectedObsIds.length > 0 || clinicalNotes.trim().length > 0 || Boolean(draftId);
+    if (hasUnsaved && !window.confirm("Remove the selected patient and clear any unsaved selections?")) {
+      return;
+    }
+    setSelectedPatientId("");
+    setSelectedPatientRecord(null);
+    setObservations([]);
+    setSelectedObsIds([]);
+    setClinicalNotes("");
+    setDraftId("");
+    setSavedAssessment(null);
+    setNotice("");
+    setError("");
+    setStep(1);
+  }
+
+  async function handleCancelDraft() {
+    if (!draftId) return;
+    if (!window.confirm("Cancel this draft assessment? Cancelled drafts remain in history for audit.")) {
+      return;
+    }
+    setBusy(true);
+    setError("");
+    try {
+      const { cancelAssessment } = await import("../services/api");
+      await cancelAssessment(draftId);
+      setDraftId("");
+      setSavedAssessment(null);
+      setSelectedObsIds([]);
+      setClinicalNotes("");
+      setStep(1);
+      setNotice("Draft assessment cancelled.");
+    } catch (err) {
+      setError(err instanceof ApiClientError ? err.message : "Unable to cancel draft.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function handleSubmit() {
     if (!savedAssessment) return;
     setBusy(true);
@@ -259,7 +299,7 @@ export function NewAssessmentPage() {
                     onChange={(e) => setPatientSearch(e.target.value)}
                     aria-label="Search active synthetic patient"
                   />
-                  <Link to="/staff/patients?register=1" className="btn btn-secondary btn-sm">
+                  <Link to="/staff/patients/new" className="btn btn-secondary btn-sm">
                     Register New Patient
                   </Link>
                 </div>
@@ -295,11 +335,21 @@ export function NewAssessmentPage() {
                 </div>
 
                 {selectedPatient && (
-                  <div className="alert alert-info">
+                  <div className="alert alert-info" style={{ justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "8px" }}>
                     <div>
                       <strong>Selected:</strong> {selectedPatient.display_name} ({selectedPatient.patient_code}) · Age:{" "}
                       {selectedPatient.synthetic_age_years ?? "Missing"} · Sex:{" "}
                       {selectedPatient.synthetic_sex ?? "Missing"}
+                    </div>
+                    <div style={{ display: "flex", gap: "8px" }}>
+                      <Button type="button" size="sm" variant="secondary" onClick={handleClearSelectedPatient}>
+                        Clear / Change Patient
+                      </Button>
+                      {draftId && (
+                        <Button type="button" size="sm" variant="danger" onClick={() => void handleCancelDraft()} disabled={busy}>
+                          Cancel Draft
+                        </Button>
+                      )}
                     </div>
                   </div>
                 )}

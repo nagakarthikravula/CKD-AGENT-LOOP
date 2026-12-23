@@ -20,10 +20,12 @@ from app.schemas.reports import (
 )
 from app.services.assessment_result_service import get_assessment_results
 from app.services.assessment_service import (
+    archive_assessment,
     cancel_assessment,
     create_assessment_draft,
     get_assessment,
     list_assessments,
+    restore_assessment,
     submit_assessment,
     update_assessment_draft,
     validate_assessment,
@@ -63,6 +65,7 @@ def list_assessments_route(
     status_filter: Optional[
         Literal["DRAFT", "VALIDATED", "SUBMITTED_AWAITING_MODEL", "CANCELLED"]
     ] = Query(default=None, alias="status"),
+    archived: Literal["exclude", "only", "all"] = Query(default="exclude"),
     limit: int = Query(default=20, ge=1, le=100),
     offset: int = Query(default=0, ge=0),
     _staff: User = Depends(require_clinical_staff),
@@ -72,6 +75,7 @@ def list_assessments_route(
         db,
         patient_id=patient_id,
         status=status_filter,
+        archived=archived,
         limit=limit,
         offset=offset,
     )
@@ -157,6 +161,44 @@ def cancel_assessment_route(
     db: Session = Depends(get_db),
 ) -> AssessmentRecordResponse:
     return cancel_assessment(
+        db,
+        assessment_id=assessment_id,
+        staff_user=staff_user,
+        request_id=getattr(request.state, "request_id", None),
+    )
+
+
+@router.post(
+    "/{assessment_id}/archive",
+    response_model=AssessmentRecordResponse,
+    dependencies=[Depends(require_csrf)],
+)
+def archive_assessment_route(
+    assessment_id: str,
+    request: Request,
+    staff_user: User = Depends(require_clinical_staff),
+    db: Session = Depends(get_db),
+) -> AssessmentRecordResponse:
+    return archive_assessment(
+        db,
+        assessment_id=assessment_id,
+        staff_user=staff_user,
+        request_id=getattr(request.state, "request_id", None),
+    )
+
+
+@router.post(
+    "/{assessment_id}/restore",
+    response_model=AssessmentRecordResponse,
+    dependencies=[Depends(require_csrf)],
+)
+def restore_assessment_route(
+    assessment_id: str,
+    request: Request,
+    staff_user: User = Depends(require_clinical_staff),
+    db: Session = Depends(get_db),
+) -> AssessmentRecordResponse:
+    return restore_assessment(
         db,
         assessment_id=assessment_id,
         staff_user=staff_user,

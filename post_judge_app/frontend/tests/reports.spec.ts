@@ -15,25 +15,27 @@ test.describe("Jatayuu CKD Package 4 Results, Explainability & PDF Reports", () 
     await page.getByRole("button", { name: "Sign In" }).click();
     await expect(page).toHaveURL(/\/staff\/dashboard$/);
 
-    // Create synthetic patient -> connected bulk observation -> New Assessment
+    // Create synthetic patient via full-page wizard -> New Assessment
     await page.getByRole("link", { name: "Patients", exact: true }).click();
-    await page.getByRole("button", { name: "Register Synthetic Patient" }).click();
-    await page.getByLabel(/Synthetic Display Name/).fill("Package 4 PDF Patient");
-    await page.getByLabel(/Synthetic Age/).fill("60");
-    await page.getByLabel(/Synthetic Sex/).selectOption("MALE");
-    await page.getByRole("dialog").getByRole("button", { name: "Register Patient" }).click();
-    const regBanner = page.getByRole("dialog").getByText(/Patient registered with identifier/);
-    await expect(regBanner).toBeVisible();
-    const generatedCode = (await regBanner.locator("strong").textContent()) ?? "";
+    await page.getByRole("link", { name: "Register Patient" }).click();
+    await page.locator("#wiz-name").fill("Package 4 PDF Patient");
+    await page.locator("#wiz-age").fill("60");
+    await page.locator("#wiz-sex").selectOption("MALE");
+    await page.getByRole("button", { name: "Continue to Clinical Information" }).click();
+    await page.locator("#wiz-obs-serum_creatinine").fill("1.3");
+    await page.locator("#wiz-obs-egfr").fill("51.5");
+    await page.locator("#wiz-obs-systolic_bp").fill("134");
+    await page.locator("#wiz-obs-diastolic_bp").fill("84");
+    await page.getByRole("button", { name: "Continue to Review" }).click();
+    await page.getByRole("button", { name: "Register Patient" }).click();
+    await expect(page).toHaveURL(/\/staff\/patients\/.+/);
+    const heading = await page.locator("h2").textContent();
+    const generatedCode = heading?.match(/\((SYN-\d+)\)/)?.[1] ?? "";
 
-    await page.locator("#bulk-obs-egfr").fill("51.5");
-    await page.getByRole("button", { name: "Save Observations" }).click();
-    await expect(page.getByText("Saved 1 clinical observation.")).toBeVisible();
-
-    await page.getByRole("dialog").getByRole("link", { name: "New Assessment" }).click();
+    await page.getByRole("main").getByRole("link", { name: "New Assessment" }).click();
     await expect(page).toHaveURL(/\/staff\/assessments\/new\?patientId=.+/);
     await page.getByRole("button", { name: "Next: Clinical Information" }).click();
-    await page.locator("input[type='checkbox']").first().check();
+    await page.locator("tr", { hasText: "egfr" }).locator("input[type='checkbox']").check();
     await page.getByRole("button", { name: "Next: Assessment Details" }).click();
     await page.getByRole("button", { name: "Next: Review & Validate" }).click();
     await page.getByRole("button", { name: "Validate Inputs" }).click();

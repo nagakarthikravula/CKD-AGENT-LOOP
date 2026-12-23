@@ -72,6 +72,7 @@ def _to_report_response(
         assessment_snapshot_sha256=report.assessment_snapshot_sha256,
         content_size_bytes=report.content_size_bytes,
         is_synthetic=report.is_synthetic,
+        archived_at=report.archived_at,
         created_at=report.created_at,
     )
 
@@ -216,6 +217,7 @@ def list_reports(
     status: Optional[str] = None,
     date_from: Optional[datetime] = None,
     date_to: Optional[datetime] = None,
+    archived: str = "exclude",
     limit: int = 20,
     offset: int = 0,
 ) -> AssessmentReportListResponse:
@@ -226,6 +228,7 @@ def list_reports(
         status=status,
         date_from=date_from,
         date_to=date_to,
+        archived=archived,
         limit=limit,
         offset=offset,
     )
@@ -336,3 +339,68 @@ def retrieve_report_pdf_bytes(
 
     safe_filename = f"jatayuu-assessment-report-{report.id[:8]}.pdf"
     return pdf_bytes, safe_filename
+
+
+def archive_report(
+    session: Session,
+    *,
+    report_id: str,
+    staff_user: User,
+    request_id: Optional[str] = None,
+) -> AssessmentReportResponse:
+    report = ReportRepository(session).get_by_id(report_id)
+    if report is None:
+        raise ApiError(status_code=404, code="REPORT_NOT_FOUND", message="Assessment report not found.")
+    if report.archived_at is not None:
+        raise ApiError(status_code=409, code="REPORT_ALREADY_ARCHIVED", message="Report is already archived.")
+    now = datetime.now(timezone.utc)
+    report.archived_at = now
+    report.archived_by_user_id = staff_user.id
+    AuditEventRepository(session).create(
+        AuditEventCreate(
+            actor_user_id=staff_user.id,
+            event_type="REPORT_ARCHIVED",
+            entity_type="assessment_report",
+            entity_id=report.id,
+            outcome="SUCCESS",
+            request_id=request_id,
+            summary=f"Archived report {report.id} while preserving PDF content and SHA-256.",
+        )
+    )
+    session.commit()
+    session.refresh(report)
+    assessment = get_assessment_or_404(session, report.assessment_id)
+    patient = get_patient_or_404(session, assessment.patient_id)
+    return _to_report_response(report, patient)
+
+
+def restore_report(
+    session: Session,
+    *,
+    report_id: str,
+    staff_user: User,
+    request_id: Optional[str] = None,
+) -> AssessmentReportResponse:
+    report = ReportRepository(session).get_by_id(report_id)
+    if report is None:
+        raise ApiError(status_code=404, code="REPORT_NOT_FOUND", message="Assessment report not found.")
+    if report.archived_at is None:
+        raise ApiError(status_code=409, code="REPORT_NOT_ARCHIVED", message="Report is not archived.")
+    report.archived_at = None
+    report.archived_by_user_id = None
+    AuditEventRepository(session).create(
+        AuditEventCreate(
+            actor_user_id=staff_user.id,
+            event_type="REPORT_RESTORED",
+            entity_type="assessment_report",
+            entity_id=report.id,
+            outcome="SUCCESS",
+            request_id=request_id,
+            summary=f"Restored report {report.id} to active report listing.",
+        )
+    )
+    session.commit()
+    session.refresh(report)
+    assessment = get_assessment_or_404(session, report.assessment_id)
+    patient = get_patient_or_404(session, assessment.patient_id)
+    return _to_report_response(report, patient)

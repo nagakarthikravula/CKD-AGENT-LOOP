@@ -51,11 +51,13 @@ export function BulkObservationForm({
   catalog: initialCatalog,
   onSaved,
   submitLabel = "Save All Observations",
+  requiredTypes = [],
 }: {
   patientId: string;
   catalog?: ObservationCatalogItem[];
   onSaved?: (saved: ObservationRecord[]) => void | Promise<void>;
   submitLabel?: string;
+  requiredTypes?: string[];
 }) {
   const [fetchedCatalog, setFetchedCatalog] = useState<ObservationCatalogItem[]>([]);
   const catalog =
@@ -256,7 +258,12 @@ export function BulkObservationForm({
                     style={{ display: "flex", justifyContent: "space-between", fontSize: "0.84rem" }}
                   >
                     <span>
-                      {item.label} <span className="muted-text">(Optional)</span>
+                      {item.label}{" "}
+                      {requiredTypes.includes(item.observation_type) ? (
+                        <strong style={{ color: "var(--color-danger, #b91c1c)" }}>* (Required)</strong>
+                      ) : (
+                        <span className="muted-text">(Optional)</span>
+                      )}
                     </span>
                     {item.min_value !== undefined && item.max_value !== undefined && (
                       <span className="muted-text">

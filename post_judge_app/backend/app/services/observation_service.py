@@ -22,7 +22,7 @@ from app.schemas.clinical import (
     TrendPoint,
 )
 from app.schemas.persistence import AuditEventCreate
-from app.services.patient_service import get_patient_or_404
+from app.services.patient_service import get_patient_or_404, touch_patient_meaningful_activity
 
 
 def list_observation_catalog() -> list[ObservationCatalogItem]:
@@ -146,6 +146,7 @@ def create_patient_observation(
         recorded_by_user_id=staff_user.id,
     )
     session.add(obs)
+    touch_patient_meaningful_activity(patient, payload.observed_at)
     session.flush()
 
     AuditEventRepository(session).create(
@@ -215,6 +216,7 @@ def create_patient_observations_bulk(
         session.add(obs)
         created_rows.append(obs)
 
+    touch_patient_meaningful_activity(patient, payload.observed_at)
     session.flush()
     AuditEventRepository(session).create(
         AuditEventCreate(

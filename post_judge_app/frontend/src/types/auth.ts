@@ -1,5 +1,5 @@
 export type UserRole = "ADMIN" | "CLINICAL_STAFF";
-export type AccountStatus = "PENDING" | "APPROVED" | "REJECTED" | "DISABLED";
+export type AccountStatus = "PENDING" | "APPROVED" | "REJECTED" | "DISABLED" | "ARCHIVED";
 
 export interface AuthUser {
   id: string;

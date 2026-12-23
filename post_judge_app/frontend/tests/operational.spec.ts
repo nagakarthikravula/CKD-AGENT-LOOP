@@ -73,7 +73,7 @@ test.describe("Jatayuu CKD Package 5 Operational Workflows", () => {
     await page.getByRole("link", { name: "About" }).click();
     await expect(page).toHaveURL(/\/staff\/about$/);
     await expect(page.getByText("Understanding Chronic Kidney Disease (CKD)")).toBeVisible();
-    await expect(page.getByText("KDIGO")).toBeVisible();
+    await expect(page.getByText("KDIGO").first()).toBeVisible();
     await expect(page.getByText(/Synthetic Research Prototype/)).toBeVisible();
     if (process.env.P5_SCREENSHOT_DIR) {
       await page.screenshot({ path: `${process.env.P5_SCREENSHOT_DIR}/ref_staff_about.png` });

@@ -37,7 +37,7 @@ class AdminStaffItem(BaseModel):
     email: str
     display_name: str
     role: Literal["ADMIN", "CLINICAL_STAFF"]
-    account_status: Literal["PENDING", "APPROVED", "REJECTED", "DISABLED"]
+    account_status: Literal["PENDING", "APPROVED", "REJECTED", "DISABLED", "ARCHIVED"]
     approved_by_user_id: Optional[str] = None
     approved_at: Optional[datetime] = None
     created_at: datetime
@@ -57,7 +57,7 @@ class StaffAccessRequestItem(BaseModel):
     email: str
     display_name: str
     role: Literal["ADMIN", "CLINICAL_STAFF"]
-    account_status: Literal["PENDING", "APPROVED", "REJECTED", "DISABLED"]
+    account_status: Literal["PENDING", "APPROVED", "REJECTED", "DISABLED", "ARCHIVED"]
     request_status: Literal["PENDING", "APPROVED", "REJECTED", "CANCELLED"]
     reviewer_user_id: Optional[str] = None
     rejection_reason: Optional[str] = None
@@ -76,6 +76,17 @@ class RejectStaffRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     reason: Optional[str] = Field(default=None, max_length=500)
+
+
+class InactivityPolicyUpdateRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    inactivity_review_days: Literal[30, 60, 90, 180]
+
+
+class SystemSettingsResponse(BaseModel):
+    patient_inactivity_review_days: int
+    updated_at: datetime
 
 
 class AdminAuditListResponse(BaseModel):

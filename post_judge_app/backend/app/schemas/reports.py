@@ -94,6 +94,7 @@ class AssessmentReportResponse(BaseModel):
     assessment_snapshot_sha256: str
     content_size_bytes: int
     is_synthetic: bool
+    archived_at: Optional[datetime] = None
     created_at: datetime
 
 

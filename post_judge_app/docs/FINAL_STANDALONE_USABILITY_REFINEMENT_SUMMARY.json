@@ -1,0 +1,56 @@
+{
+  "package": "FINAL_STANDALONE_USABILITY_REFINEMENT",
+  "disposition": "FINAL_STANDALONE_USABILITY_REFINEMENT_COMPLETE_READY_FOR_ACCEPTANCE",
+  "baseline_commit": "10694d1843365ee4eb08d429a4dcca67d8de4151",
+  "alembic_head": "c3d4e5f6a7b8",
+  "ref2_dispositions": {
+    "REF2-01": "PASS",
+    "REF2-02": "PASS",
+    "REF2-03": "PASS",
+    "REF2-04": "PASS",
+    "REF2-05": "PASS",
+    "REF2-06": "PASS",
+    "REF2-07": "PASS"
+  },
+  "previous_qualifications": {
+    "REF-Q01": "PASS",
+    "REF-Q02": "PASS",
+    "REF-Q03": "PASS",
+    "REF-Q04": "PASS",
+    "REF-Q05": "PASS",
+    "REF-Q06": "PASS",
+    "REF-Q07": "PASS",
+    "REF-Q08": "PASS",
+    "REF-Q09": "PASS"
+  },
+  "verification": {
+    "pip_check": "passed",
+    "backend_pytest": {
+      "passed": 65,
+      "failed": 0,
+      "warnings": 1
+    },
+    "playwright_chromium": {
+      "passed": 9,
+      "failed": 0
+    },
+    "frontend_lint": "passed",
+    "typescript_check": "passed",
+    "frontend_build": "passed",
+    "migration_preservation": {
+      "from_revision": "b2c3d4e5f6a7",
+      "to_revision": "c3d4e5f6a7b8",
+      "patients_preserved": 20,
+      "observations_preserved": 320,
+      "exact_digest_match": true,
+      "foreign_key_violations": 0,
+      "integrity_check": "ok"
+    },
+    "safety_invariants": {
+      "prediction_enabled": false,
+      "approved_model_http_status": 503,
+      "predictions_count": 0,
+      "explanations_count": 0
+    }
+  }
+}

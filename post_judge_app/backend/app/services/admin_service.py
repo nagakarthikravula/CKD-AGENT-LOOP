@@ -5,7 +5,7 @@ from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from app.core.exceptions import ApiError
-from app.models.entities import AuditEvent, Patient, StaffAccessRequest, User
+from app.models.entities import AuditEvent, Patient, StaffAccessRequest, SystemSetting, User
 from app.repositories.audit_repository import AuditEventRepository
 from app.schemas.admin import (
     AdminAuditItem,
@@ -15,6 +15,7 @@ from app.schemas.admin import (
     AdminStaffListResponse,
     StaffAccessRequestItem,
     StaffAccessRequestListResponse,
+    SystemSettingsResponse,
 )
 from app.schemas.persistence import AuditEventCreate
 from app.services.database_service import check_database_readiness
@@ -383,11 +384,11 @@ def enable_staff_user(
             message="User not found.",
         )
 
-    if target_user.account_status != "DISABLED":
+    if target_user.account_status not in ("DISABLED", "ARCHIVED"):
         raise ApiError(
             status_code=409,
             code="INVALID_STATE_TRANSITION",
-            message="Only disabled accounts can be re-enabled.",
+            message="Only disabled or archived accounts can be re-enabled.",
         )
 
     now = datetime.now(timezone.utc)
@@ -442,4 +443,115 @@ def list_audit_events(
         total=total,
         limit=limit,
         offset=offset,
+    )
+
+
+def archive_staff_user(
+    session: Session,
+    *,
+    target_user_id: str,
+    admin_user: User,
+    audit_request_id: Optional[str] = None,
+) -> AdminStaffItem:
+    target_user = session.get(User, target_user_id)
+    if target_user is None:
+        raise ApiError(status_code=404, code="USER_NOT_FOUND", message="User not found.")
+    if target_user.id == admin_user.id:
+        raise ApiError(
+            status_code=409,
+            code="CANNOT_ARCHIVE_SELF",
+            message="You cannot archive your own active administrator account.",
+        )
+    if target_user.role == "ADMIN" and target_user.account_status == "APPROVED":
+        active_admins = int(
+            session.scalar(
+                select(func.count())
+                .select_from(User)
+                .where(User.role == "ADMIN", User.account_status == "APPROVED")
+            )
+            or 0
+        )
+        if active_admins <= 1:
+            raise ApiError(
+                status_code=409,
+                code="LAST_ADMIN_PROTECTED",
+                message="Cannot archive the last active administrator.",
+            )
+    if target_user.account_status == "ARCHIVED":
+        raise ApiError(
+            status_code=409,
+            code="INVALID_STATE_TRANSITION",
+            message="Account is already archived.",
+        )
+
+    target_user.account_status = "ARCHIVED"
+    target_user.token_version += 1
+
+    AuditEventRepository(session).create(
+        AuditEventCreate(
+            actor_user_id=admin_user.id,
+            event_type="STAFF_ARCHIVED",
+            entity_type="user",
+            entity_id=target_user.id,
+            outcome="SUCCESS",
+            request_id=audit_request_id,
+            summary=f"Archived account {target_user.email}; clinical records and attribution preserved.",
+        )
+    )
+    session.commit()
+    session.refresh(target_user)
+    return AdminStaffItem.model_validate(target_user)
+
+
+def get_system_settings(session: Session) -> SystemSettingsResponse:
+    row = session.get(SystemSetting, "patient_inactivity_review_days")
+    if row is None:
+        return SystemSettingsResponse(
+            patient_inactivity_review_days=90,
+            updated_at=datetime.now(timezone.utc),
+        )
+    return SystemSettingsResponse(
+        patient_inactivity_review_days=int(row.value),
+        updated_at=row.updated_at,
+    )
+
+
+def update_inactivity_policy(
+    session: Session,
+    *,
+    inactivity_review_days: int,
+    admin_user: User,
+    audit_request_id: Optional[str] = None,
+) -> SystemSettingsResponse:
+    now = datetime.now(timezone.utc)
+    row = session.get(SystemSetting, "patient_inactivity_review_days")
+    if row is None:
+        row = SystemSetting(
+            key="patient_inactivity_review_days",
+            value=str(inactivity_review_days),
+            updated_by_user_id=admin_user.id,
+            updated_at=now,
+        )
+        session.add(row)
+    else:
+        row.value = str(inactivity_review_days)
+        row.updated_by_user_id = admin_user.id
+        row.updated_at = now
+
+    AuditEventRepository(session).create(
+        AuditEventCreate(
+            actor_user_id=admin_user.id,
+            event_type="INACTIVITY_POLICY_UPDATED",
+            entity_type="system_setting",
+            entity_id="patient_inactivity_review_days",
+            outcome="SUCCESS",
+            request_id=audit_request_id,
+            summary=f"Updated patient inactivity review period to {inactivity_review_days} days.",
+        )
+    )
+    session.commit()
+    session.refresh(row)
+    return SystemSettingsResponse(
+        patient_inactivity_review_days=int(row.value),
+        updated_at=row.updated_at,
     )

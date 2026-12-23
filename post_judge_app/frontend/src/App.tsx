@@ -40,6 +40,9 @@ const PatientDetailPage = lazy(() =>
 const PatientsPage = lazy(() =>
   import("./pages/PatientsPage").then((m) => ({ default: m.PatientsPage }))
 );
+const RegisterPatientPage = lazy(() =>
+  import("./pages/RegisterPatientPage").then((m) => ({ default: m.RegisterPatientPage }))
+);
 const ProfileSettingsPage = lazy(() =>
   import("./pages/ProfileSettingsPage").then((m) => ({ default: m.ProfileSettingsPage }))
 );
@@ -147,6 +150,14 @@ function App() {
               element={
                 <ProtectedRoute allowedRole="CLINICAL_STAFF">
                   <PatientsPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/staff/patients/new"
+              element={
+                <ProtectedRoute allowedRole="CLINICAL_STAFF">
+                  <RegisterPatientPage />
                 </ProtectedRoute>
               }
             />

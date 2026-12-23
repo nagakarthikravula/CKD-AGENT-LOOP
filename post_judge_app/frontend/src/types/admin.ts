@@ -64,6 +64,11 @@ export interface StaffAccessRequestListResponse {
   offset: number;
 }
 
+export interface SystemSettingsResponse {
+  patient_inactivity_review_days: number;
+  updated_at: string;
+}
+
 export interface AdminAuditListResponse {
   items: AdminAuditItem[];
   total: number;

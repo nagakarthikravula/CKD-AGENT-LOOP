@@ -15,7 +15,7 @@ from app.schemas.clinical import (
     AssessmentUpdateRequest,
 )
 from app.schemas.persistence import AuditEventCreate
-from app.services.patient_service import get_patient_or_404
+from app.services.patient_service import get_patient_or_404, touch_patient_meaningful_activity
 
 
 MUTABLE_STATUSES = ("DRAFT", "VALIDATED")
@@ -53,6 +53,7 @@ def _to_response(assessment: Assessment) -> AssessmentRecordResponse:
         submitted_at=assessment.submitted_at,
         submitted_by_user_id=assessment.submitted_by_user_id,
         cancelled_at=assessment.cancelled_at,
+        archived_at=assessment.archived_at,
         is_synthetic=assessment.is_synthetic,
         created_at=assessment.created_at,
         updated_at=assessment.updated_at,
@@ -108,6 +109,7 @@ def _build_snapshot(
         "patient": {
             "id": patient.id,
             "patient_code": patient.patient_code,
+            "display_name": patient.display_name,
             "synthetic_age_years": patient.synthetic_age_years,
             "synthetic_sex": patient.synthetic_sex,
             "is_synthetic": patient.is_synthetic,
@@ -191,6 +193,7 @@ def list_assessments(
     *,
     patient_id: Optional[str] = None,
     status: Optional[str] = None,
+    archived: str = "exclude",
     limit: int = 20,
     offset: int = 0,
 ) -> AssessmentListResponse:
@@ -202,6 +205,10 @@ def list_assessments(
         filters.append(Assessment.patient_id == patient_id)
     if status:
         filters.append(Assessment.assessment_status == status)
+    if archived == "exclude":
+        filters.append(Assessment.archived_at.is_(None))
+    elif archived == "only":
+        filters.append(Assessment.archived_at.is_not(None))
 
     if filters:
         stmt = stmt.where(*filters)
@@ -410,6 +417,7 @@ def submit_assessment(
             message="Assessment has already been submitted.",
         )
 
+    touch_patient_meaningful_activity(patient, now)
     AuditEventRepository(session).create(
         AuditEventCreate(
             actor_user_id=staff_user.id,
@@ -453,6 +461,71 @@ def cancel_assessment(
             outcome="SUCCESS",
             request_id=request_id,
             summary="Cancelled draft assessment.",
+        )
+    )
+    session.commit()
+    session.refresh(assessment)
+    return _to_response(assessment)
+
+
+def archive_assessment(
+    session: Session,
+    *,
+    assessment_id: str,
+    staff_user: User,
+    request_id: Optional[str] = None,
+) -> AssessmentRecordResponse:
+    assessment = get_assessment_or_404(session, assessment_id)
+    if assessment.archived_at is not None:
+        raise ApiError(
+            status_code=409,
+            code="ASSESSMENT_ALREADY_ARCHIVED",
+            message="Assessment is already archived.",
+        )
+    now = datetime.now(timezone.utc)
+    assessment.archived_at = now
+    assessment.archived_by_user_id = staff_user.id
+    AuditEventRepository(session).create(
+        AuditEventCreate(
+            actor_user_id=staff_user.id,
+            event_type="ASSESSMENT_ARCHIVED",
+            entity_type="assessment",
+            entity_id=assessment.id,
+            outcome="SUCCESS",
+            request_id=request_id,
+            summary=f"Archived assessment {assessment.id} from active history listing.",
+        )
+    )
+    session.commit()
+    session.refresh(assessment)
+    return _to_response(assessment)
+
+
+def restore_assessment(
+    session: Session,
+    *,
+    assessment_id: str,
+    staff_user: User,
+    request_id: Optional[str] = None,
+) -> AssessmentRecordResponse:
+    assessment = get_assessment_or_404(session, assessment_id)
+    if assessment.archived_at is None:
+        raise ApiError(
+            status_code=409,
+            code="ASSESSMENT_NOT_ARCHIVED",
+            message="Assessment is not archived.",
+        )
+    assessment.archived_at = None
+    assessment.archived_by_user_id = None
+    AuditEventRepository(session).create(
+        AuditEventCreate(
+            actor_user_id=staff_user.id,
+            event_type="ASSESSMENT_RESTORED",
+            entity_type="assessment",
+            entity_id=assessment.id,
+            outcome="SUCCESS",
+            request_id=request_id,
+            summary=f"Restored assessment {assessment.id} to active history listing.",
         )
     )
     session.commit()

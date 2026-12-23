@@ -18,41 +18,43 @@ test.describe("Jatayuu CKD Package 3 Clinical Workflows", () => {
     await expect(page.getByText("Active Synthetic Patients")).toBeVisible();
     await expect(page.getByText("Model Unavailable")).toBeVisible();
 
-    // Workflow B: Navigate to Patients -> Auto-code Register -> Search -> Profile -> Edit
+    // Workflow B: Navigate to Patients -> Full-page 3-step Register -> Search -> Profile -> Edit
     await page.getByRole("link", { name: "Patients", exact: true }).click();
     await expect(page).toHaveURL(/\/staff\/patients$/);
-    await page.getByRole("button", { name: "Register Synthetic Patient" }).click();
-    await page.getByLabel(/Synthetic Display Name/).fill("Playwright Synthetic Patient");
-    await page.getByLabel(/Synthetic Age/).fill("52");
-    await page.getByLabel(/Synthetic Sex/).selectOption("FEMALE");
-    await page.getByRole("dialog").getByRole("button", { name: "Register Patient" }).click();
-    const regBanner = page.getByRole("dialog").getByText(/Patient registered with identifier/);
-    await expect(regBanner).toBeVisible();
-    const generatedCode = (await regBanner.locator("strong").textContent()) ?? patientCode;
-    await page.getByRole("button", { name: "Skip for now" }).click();
-
-    await page.getByLabel("Search synthetic patients").fill(generatedCode);
-    const row = page.locator("tr", { hasText: generatedCode });
-    await expect(row).toBeVisible();
-    await row.getByRole("link", { name: "View Profile" }).click();
+    await page.getByRole("link", { name: "Register Patient" }).click();
+    await expect(page).toHaveURL(/\/staff\/patients\/new$/);
+    await page.locator("#wiz-name").fill("Playwright Synthetic Patient");
+    await page.locator("#wiz-age").fill("52");
+    await page.locator("#wiz-sex").selectOption("FEMALE");
+    await page.locator("#wiz-dm").selectOption("NO");
+    await page.locator("#wiz-htn").selectOption("UNKNOWN");
+    await page.getByRole("button", { name: "Continue to Clinical Information" }).click();
+    await page.locator("#wiz-obs-serum_creatinine").fill("1.15");
+    await page.locator("#wiz-obs-systolic_bp").fill("128");
+    await page.locator("#wiz-obs-diastolic_bp").fill("82");
+    await page.getByRole("button", { name: "Continue to Review" }).click();
+    await page.getByRole("button", { name: "Register Patient" }).click();
     await expect(page).toHaveURL(/\/staff\/patients\/.+/);
+    const heading = await page.locator("h2").textContent();
+    const matchCode = heading?.match(/\((SYN-\d+)\)/);
+    const generatedCode = matchCode ? matchCode[1] : patientCode;
 
     await page.getByRole("button", { name: "Edit Demographics" }).click();
     await page.getByLabel("Synthetic Age (Years)").fill("53");
     await page.getByRole("dialog").getByRole("button", { name: "Save Changes" }).click();
     await expect(page.getByRole("status")).toContainText("updated");
-    await expect(page.getByText("Synthetic Age: 53")).toBeVisible();
+    await expect(page.getByText(/Age: 53/)).toBeVisible();
 
     // Workflow C: Bulk clinical observation entry -> Verify history & Health Trends
     await page.getByRole("button", { name: "Record Observations" }).click();
-    await page.locator("#bulk-obs-serum_creatinine").fill("1.42");
+    await page.locator("#bulk-obs-egfr").fill("52.4");
     await page.getByRole("button", { name: "Save All Observations" }).click();
     await expect(page.getByText("Clinical observations recorded.")).toBeVisible();
-    await expect(page.getByText("1.42")).toBeVisible();
+    await expect(page.getByText("52.4")).toBeVisible();
 
     await page.getByRole("link", { name: "Health Trends" }).first().click();
     await expect(page).toHaveURL(/\/staff\/trends/);
-    await expect(page.getByText("1.42 mg/dL")).toBeVisible();
+    await expect(page.getByText("1.15 mg/dL")).toBeVisible();
 
     // Workflow D: 5-step Assessment Wizard + REF-10 sidebar highlight check
     await page.getByRole("link", { name: "New Assessment" }).click();
@@ -92,7 +94,7 @@ test.describe("Jatayuu CKD Package 3 Clinical Workflows", () => {
     // Verify in Assessment History & Detail immutability
     await page.getByRole("link", { name: "View Assessment History" }).click();
     await expect(page).toHaveURL(/\/staff\/assessments$/);
-    await expect(page.getByText("SUBMITTED_AWAITING_MODEL").first()).toBeVisible();
+    await expect(page.locator("tbody").getByText("Awaiting results").first()).toBeVisible();
     await page.getByRole("link", { name: "View" }).first().click();
     await expect(page.getByText("Captured Snapshot Patient")).toBeVisible();
     await expect(

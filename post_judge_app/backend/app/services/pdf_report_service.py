@@ -84,12 +84,12 @@ class _NumberedCanvas(canvas.Canvas):
         self.setFont("Helvetica", 8)
         self.setFillColor(MUTED_SLATE)
         left_text = (
-            f"Report: {self._footer_meta['report_id']}  |  "
-            f"Assessment: {self._footer_meta['assessment_id']}  |  "
+            f"Report: {self._footer_meta['report_id'][:8]}  |  "
+            f"Assessment: {self._footer_meta['assessment_id'][:8]}  |  "
             f"Template: {self._footer_meta['template_version']}"
         )
         right_text = f"Page {self._pageNumber} of {page_count}"
-        self.drawString(18 * mm, 10.5 * mm, left_text[:105])
+        self.drawString(18 * mm, 10.5 * mm, left_text)
         self.drawRightString(A4[0] - 18 * mm, 10.5 * mm, right_text)
         self.restoreState()
 

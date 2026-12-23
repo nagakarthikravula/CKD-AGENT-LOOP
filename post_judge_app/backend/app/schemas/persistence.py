@@ -47,6 +47,12 @@ class PatientCreate(BaseModel):
     synthetic_sex: Optional[SyntheticSex] = None
     is_synthetic: Literal[True] = True
     is_active: bool = True
+    registration_status: Literal["COMPLETE", "INCOMPLETE"] = "COMPLETE"
+    diabetes_history: Literal["YES", "NO", "UNKNOWN"] = "UNKNOWN"
+    hypertension_history: Literal["YES", "NO", "UNKNOWN"] = "UNKNOWN"
+    operational_status: Literal["ACTIVE", "INACTIVE", "ARCHIVED"] = "ACTIVE"
+    status_source: Literal["SYSTEM", "MANUAL"] = "SYSTEM"
+    last_meaningful_activity_at: Optional[datetime] = None
     created_by_user_id: Optional[str] = None
 
 

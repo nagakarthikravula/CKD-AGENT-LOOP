@@ -4,13 +4,15 @@ from typing import Literal, Optional
 from fastapi import APIRouter, Depends, Query, Request, Response
 from sqlalchemy.orm import Session
 
-from app.api.deps import require_clinical_staff
+from app.api.deps import require_clinical_staff, require_csrf
 from app.database.session import get_db
 from app.models.entities import User
 from app.schemas.reports import AssessmentReportListResponse, AssessmentReportResponse
 from app.services.report_service import (
+    archive_report,
     get_report_metadata,
     list_reports,
+    restore_report,
     retrieve_report_pdf_bytes,
 )
 
@@ -28,6 +30,7 @@ def list_reports_route(
     ),
     date_from: Optional[datetime] = Query(default=None),
     date_to: Optional[datetime] = Query(default=None),
+    archived: Literal["exclude", "only", "all"] = Query(default="exclude"),
     limit: int = Query(default=20, ge=1, le=100),
     offset: int = Query(default=0, ge=0),
     _staff: User = Depends(require_clinical_staff),
@@ -41,6 +44,7 @@ def list_reports_route(
         status=status_filter,
         date_from=date_from,
         date_to=date_to,
+        archived=archived,
         limit=limit,
         offset=offset,
     )
@@ -100,4 +104,42 @@ def preview_report_route(
             "Content-Disposition": f'inline; filename="{filename}"',
             "Cache-Control": "private, no-store",
         },
+    )
+
+
+@router.post(
+    "/{report_id}/archive",
+    response_model=AssessmentReportResponse,
+    dependencies=[Depends(require_csrf)],
+)
+def archive_report_route(
+    report_id: str,
+    request: Request,
+    staff_user: User = Depends(require_clinical_staff),
+    db: Session = Depends(get_db),
+) -> AssessmentReportResponse:
+    return archive_report(
+        db,
+        report_id=report_id,
+        staff_user=staff_user,
+        request_id=getattr(request.state, "request_id", None),
+    )
+
+
+@router.post(
+    "/{report_id}/restore",
+    response_model=AssessmentReportResponse,
+    dependencies=[Depends(require_csrf)],
+)
+def restore_report_route(
+    report_id: str,
+    request: Request,
+    staff_user: User = Depends(require_clinical_staff),
+    db: Session = Depends(get_db),
+) -> AssessmentReportResponse:
+    return restore_report(
+        db,
+        report_id=report_id,
+        staff_user=staff_user,
+        request_id=getattr(request.state, "request_id", None),
     )
