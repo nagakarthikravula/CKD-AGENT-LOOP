@@ -20,10 +20,11 @@ import {
   updateAssessment,
   validateAssessment,
 } from "../services/api";
-import type {
-  AssessmentRecord,
-  ObservationRecord,
-  PatientRecord,
+import {
+  formatWorkflowStatus,
+  type AssessmentRecord,
+  type ObservationRecord,
+  type PatientRecord,
 } from "../types/clinical";
 
 export function NewAssessmentPage() {
@@ -34,7 +35,9 @@ export function NewAssessmentPage() {
   const [step, setStep] = useState(1);
   const [patients, setPatients] = useState<PatientRecord[]>([]);
   const [patientSearch, setPatientSearch] = useState("");
+  const [searchingPatients, setSearchingPatients] = useState(false);
   const [selectedPatientId, setSelectedPatientId] = useState(initialPatientId);
+  const [selectedPatientRecord, setSelectedPatientRecord] = useState<PatientRecord | null>(null);
   const [observations, setObservations] = useState<ObservationRecord[]>([]);
   const [selectedObsIds, setSelectedObsIds] = useState<string[]>([]);
   const [cutoffAt, setCutoffAt] = useState(() =>
@@ -52,9 +55,13 @@ export function NewAssessmentPage() {
   useEffect(() => {
     let active = true;
     const loadInit = async () => {
-      const pRes = await getPatients({ status: "active", limit: 100 });
+      const pRes = await getPatients({ status: "active", limit: 50 });
       if (!active) return;
       setPatients(pRes.items);
+      if (initialPatientId) {
+        const match = pRes.items.find((p) => p.id === initialPatientId);
+        if (match) setSelectedPatientRecord(match);
+      }
 
       if (draftIdParam) {
         const draft = await getAssessment(draftIdParam);
@@ -86,7 +93,32 @@ export function NewAssessmentPage() {
     return () => {
       active = false;
     };
-  }, [draftIdParam]);
+  }, [draftIdParam, initialPatientId]);
+
+  useEffect(() => {
+    let active = true;
+    const timer = window.setTimeout(() => {
+      setSearchingPatients(true);
+      getPatients({
+        status: "active",
+        search: patientSearch.trim() || undefined,
+        limit: 50,
+      })
+        .then((res) => {
+          if (active) setPatients(res.items);
+        })
+        .catch(() => {
+          // keep prior list on transient failure
+        })
+        .finally(() => {
+          if (active) setSearchingPatients(false);
+        });
+    }, 180);
+    return () => {
+      active = false;
+      window.clearTimeout(timer);
+    };
+  }, [patientSearch]);
 
   useEffect(() => {
     if (!selectedPatientId) return;
@@ -103,15 +135,9 @@ export function NewAssessmentPage() {
     };
   }, [selectedPatientId]);
 
-  const selectedPatient = patients.find((p) => p.id === selectedPatientId) ?? null;
-  const filteredPatients = patients.filter((p) => {
-    const q = patientSearch.trim().toLowerCase();
-    if (!q) return true;
-    return (
-      p.patient_code.toLowerCase().includes(q) ||
-      p.display_name.toLowerCase().includes(q)
-    );
-  });
+  const selectedPatient =
+    patients.find((p) => p.id === selectedPatientId) ?? selectedPatientRecord;
+  const filteredPatients = patients;
 
   function toggleObservation(obsId: string) {
     setSelectedObsIds((prev) =>
@@ -238,20 +264,28 @@ export function NewAssessmentPage() {
                   </Link>
                 </div>
 
-                <div className="form-field">
+                  <div className="form-field">
                   <label className="form-label" htmlFor="wizard-patient-select">
-                    Select Active Synthetic Patient
+                    Select Active Synthetic Patient {searchingPatients ? "(Searching...)" : ""}
                   </label>
                   <select
                     id="wizard-patient-select"
                     className="form-select"
                     value={selectedPatientId}
                     onChange={(e) => {
-                      setSelectedPatientId(e.target.value);
+                      const nextId = e.target.value;
+                      setSelectedPatientId(nextId);
+                      setSelectedPatientRecord(
+                        patients.find((p) => p.id === nextId) ?? null
+                      );
                       setSelectedObsIds([]);
                     }}
                   >
-                    <option value="">-- Choose synthetic patient --</option>
+                    <option value="">
+                      {filteredPatients.length === 0
+                        ? "-- No active patients match search --"
+                        : "-- Choose synthetic patient --"}
+                    </option>
                     {filteredPatients.map((p) => (
                       <option key={p.id} value={p.id}>
                         {p.patient_code} — {p.display_name} (Age: {p.synthetic_age_years ?? "?"}, Sex: {p.synthetic_sex ?? "?"})
@@ -328,7 +362,7 @@ export function NewAssessmentPage() {
                             <td><code>{obs.observation_type}</code></td>
                             <td>
                               {obs.is_missing ? (
-                                <StatusBadge tone="warning">Missing</StatusBadge>
+                                <StatusBadge tone="warning">Not recorded</StatusBadge>
                               ) : (
                                 obs.numeric_value
                               )}
@@ -411,7 +445,7 @@ export function NewAssessmentPage() {
                     <StatusBadge
                       tone={savedAssessment?.assessment_status === "VALIDATED" ? "success" : "warning"}
                     >
-                      {savedAssessment?.assessment_status ?? "NOT_VALIDATED"}
+                      {savedAssessment ? formatWorkflowStatus(savedAssessment.assessment_status) : "Not yet validated"}
                     </StatusBadge>
                   </div>
                 </div>
@@ -431,7 +465,7 @@ export function NewAssessmentPage() {
                     onClick={() => void handleSubmit()}
                     disabled={busy || savedAssessment?.assessment_status !== "VALIDATED"}
                   >
-                    Save & Submit Assessment
+                    {busy ? "Submitting..." : "Save & Submit Assessment"}
                   </Button>
                 </div>
               </div>
@@ -445,7 +479,7 @@ export function NewAssessmentPage() {
                 </h3>
                 <p style={{ margin: "0 0 14px", color: "var(--color-text-muted)" }}>
                   Assessment ID: <code>{savedAssessment.id}</code> · Status:{" "}
-                  <StatusBadge tone="success">{savedAssessment.assessment_status}</StatusBadge>
+                  <StatusBadge tone="success">{formatWorkflowStatus(savedAssessment.assessment_status)}</StatusBadge>
                 </p>
 
                 <AlertBanner tone="warning">

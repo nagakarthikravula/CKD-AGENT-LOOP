@@ -104,7 +104,7 @@ export function AnalyticsPage() {
           <select
             id="analytics-range-select"
             aria-label="Analytics date range"
-            className="text-input"
+            className="form-select"
             style={{ width: "auto" }}
             value={range}
             onChange={(e) =>

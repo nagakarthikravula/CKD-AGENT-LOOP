@@ -35,7 +35,7 @@ def list_patients(
     elif status == "archived":
         filters.append(Patient.is_active.is_(False))
 
-    if search:
+    if search and search.strip():
         term = f"%{search.strip().lower()}%"
         filters.append(
             or_(

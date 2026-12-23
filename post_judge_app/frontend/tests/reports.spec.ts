@@ -47,7 +47,7 @@ test.describe("Jatayuu CKD Package 4 Results, Explainability & PDF Reports", () 
     await page.getByRole("button", { name: "Next: Assessment Details" }).click();
     await page.getByRole("button", { name: "Next: Review & Validate" }).click();
     await page.getByRole("button", { name: "Validate Inputs" }).click();
-    await expect(page.getByText("VALIDATED", { exact: true })).toBeVisible();
+    await expect(page.getByText("Validated", { exact: true })).toBeVisible();
     await page.getByRole("button", { name: "Save & Submit Assessment" }).click();
     await expect(page.getByText("Assessment saved successfully.")).toBeVisible();
 

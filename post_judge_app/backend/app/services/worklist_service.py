@@ -187,12 +187,20 @@ def add_worklist_item(
     ensure_user_setting(session, staff_user.id)
     now = datetime.now(timezone.utc)
 
-    # Acquire SQLite write lock before reading occupancy to serialize concurrent additions.
+    # Acquire SQLite write lock before reading occupancy or re-checking patient active state.
     session.execute(
         update(UserSetting)
         .where(UserSetting.user_id == staff_user.id)
         .values(updated_at=now)
     )
+    session.refresh(patient)
+    if not patient.is_active:
+        session.rollback()
+        raise ApiError(
+            status_code=409,
+            code="PATIENT_ARCHIVED",
+            message="Archived patients cannot be added to an active worklist.",
+        )
     setting = session.scalar(
         select(UserSetting).where(UserSetting.user_id == staff_user.id)
     )

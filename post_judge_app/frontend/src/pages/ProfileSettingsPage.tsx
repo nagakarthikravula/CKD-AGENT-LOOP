@@ -212,7 +212,7 @@ export function ProfileSettingsPage() {
                   <label htmlFor="pref-worklist-capacity">Preferred Worklist Capacity</label>
                   <select
                     id="pref-worklist-capacity"
-                    className="text-input"
+                    className="form-select"
                     value={capacity}
                     onChange={(e) => setCapacity(Number(e.target.value))}
                   >
@@ -227,7 +227,7 @@ export function ProfileSettingsPage() {
                 <label htmlFor="pref-page-size">Default List Page Size</label>
                 <select
                   id="pref-page-size"
-                  className="text-input"
+                  className="form-select"
                   value={pageSize}
                   onChange={(e) => setPageSize(Number(e.target.value))}
                 >

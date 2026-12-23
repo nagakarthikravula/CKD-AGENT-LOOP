@@ -17,11 +17,12 @@ import {
   updateWorklistCapacity,
   updateWorklistItem,
 } from "../services/api";
-import type {
-  PatientRecord,
-  WorklistCapacity,
-  WorklistItem,
-  WorklistReviewStatus,
+import {
+  formatWorkflowStatus,
+  type PatientRecord,
+  type WorklistCapacity,
+  type WorklistItem,
+  type WorklistReviewStatus,
 } from "../types/clinical";
 
 const STATUS_LABELS: Record<WorklistReviewStatus, string> = {
@@ -67,7 +68,9 @@ export function WorklistPage() {
   const [savingCap, setSavingCap] = useState(false);
 
   const [showAdd, setShowAdd] = useState(false);
+  const [patientSearch, setPatientSearch] = useState("");
   const [patients, setPatients] = useState<PatientRecord[]>([]);
+  const [loadingPatients, setLoadingPatients] = useState(false);
   const [selectedPatientId, setSelectedPatientId] = useState("");
   const [addNotes, setAddNotes] = useState("");
   const [adding, setAdding] = useState(false);
@@ -136,22 +139,46 @@ export function WorklistPage() {
     };
   }, [search, statusFilter, sortBy, sortDir, offset]);
 
-  async function openAddModal() {
+  useEffect(() => {
+    if (!showAdd) return;
+    let active = true;
+    const timer = window.setTimeout(() => {
+      setLoadingPatients(true);
+      getPatients({
+        status: "active",
+        search: patientSearch.trim() || undefined,
+        limit: 50,
+      })
+        .then((res) => {
+          if (!active) return;
+          setPatients(res.items);
+          setSelectedPatientId((prev) =>
+            res.items.some((p) => p.id === prev) ? prev : (res.items[0]?.id ?? "")
+          );
+        })
+        .catch((err) => {
+          if (active) {
+            setError(
+              err instanceof ApiClientError
+                ? err.message
+                : "Unable to load active patients."
+            );
+          }
+        })
+        .finally(() => {
+          if (active) setLoadingPatients(false);
+        });
+    }, 180);
+    return () => {
+      active = false;
+      window.clearTimeout(timer);
+    };
+  }, [showAdd, patientSearch]);
+
+  function openAddModal() {
+    setPatientSearch("");
     setShowAdd(true);
     setError("");
-    try {
-      const res = await getPatients({ status: "active", limit: 100 });
-      setPatients(res.items);
-      if (res.items.length > 0 && !selectedPatientId) {
-        setSelectedPatientId(res.items[0].id);
-      }
-    } catch (err) {
-      setError(
-        err instanceof ApiClientError
-          ? err.message
-          : "Unable to load active patients."
-      );
-    }
   }
 
   async function handleAddSubmit(event: FormEvent) {
@@ -301,7 +328,7 @@ export function WorklistPage() {
             <select
               id="capacity-selector"
               aria-label="Worklist capacity"
-              className="text-input"
+              className="form-select"
               style={{ width: "auto" }}
               value={capacity.capacity}
               disabled={savingCap}
@@ -333,7 +360,7 @@ export function WorklistPage() {
             />
             <input
               type="search"
-              className="text-input"
+              className="form-input"
               style={{ paddingLeft: "32px" }}
               placeholder="Search patient ID, name, or notes..."
               aria-label="Search worklist"
@@ -346,7 +373,7 @@ export function WorklistPage() {
           </div>
 
           <select
-            className="text-input"
+            className="form-select"
             style={{ width: "auto" }}
             aria-label="Filter by operational status"
             value={statusFilter}
@@ -363,7 +390,7 @@ export function WorklistPage() {
           </select>
 
           <select
-            className="text-input"
+            className="form-select"
             style={{ width: "auto" }}
             aria-label="Sort worklist by"
             value={`${sortBy}:${sortDir}`}
@@ -393,7 +420,7 @@ export function WorklistPage() {
             </Button>
           </div>
         ) : (
-          <div className="table-scroll">
+          <div className="table-wrap">
             <table className="data-table">
               <thead>
                 <tr>
@@ -409,10 +436,10 @@ export function WorklistPage() {
               <tbody>
                 {items.map((item) => (
                   <tr key={item.id}>
-                    <td>
+                    <td style={{ whiteSpace: "nowrap" }}>
                       <Link
                         to={`/staff/patients/${item.patient_id}`}
-                        style={{ fontWeight: 600, color: "#0f4d3a" }}
+                        style={{ fontWeight: 600, color: "#0f4d3a", whiteSpace: "nowrap" }}
                       >
                         {item.patient_code}
                       </Link>
@@ -431,7 +458,7 @@ export function WorklistPage() {
                         </StatusBadge>
                         <select
                           aria-label={`Operational status for ${item.patient_code}`}
-                          className="text-input"
+                          className="form-select"
                           style={{ width: "auto", padding: "4px 8px", fontSize: "0.82rem" }}
                           value={item.review_status}
                           onChange={(e) =>
@@ -451,7 +478,7 @@ export function WorklistPage() {
                     <td>
                       {item.latest_assessment_status ? (
                         <StatusBadge tone="info">
-                          {item.latest_assessment_status}
+                          {formatWorkflowStatus(item.latest_assessment_status)}
                         </StatusBadge>
                       ) : (
                         <span className="muted-text">None</span>
@@ -533,26 +560,47 @@ export function WorklistPage() {
             <h3 style={{ marginTop: 0 }}>Add Synthetic Patient to Worklist</h3>
             <form onSubmit={(e) => void handleAddSubmit(e)}>
               <div className="form-field">
-                <label htmlFor="worklist-patient-select">Active Synthetic Patient</label>
+                <label className="form-label" htmlFor="worklist-patient-search">
+                  Search Active Patients
+                </label>
+                <input
+                  id="worklist-patient-search"
+                  type="search"
+                  className="form-input"
+                  value={patientSearch}
+                  onChange={(e) => setPatientSearch(e.target.value)}
+                  placeholder="Search by patient code or name..."
+                />
+              </div>
+              <div className="form-field">
+                <label className="form-label" htmlFor="worklist-patient-select">
+                  Active Synthetic Patient {loadingPatients ? "(Searching...)" : ""}
+                </label>
                 <select
                   id="worklist-patient-select"
-                  className="text-input"
+                  className="form-select"
                   value={selectedPatientId}
                   onChange={(e) => setSelectedPatientId(e.target.value)}
                   required
                 >
-                  {patients.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.patient_code} — {p.display_name}
-                    </option>
-                  ))}
+                  {patients.length === 0 ? (
+                    <option value="">No active patients match your search</option>
+                  ) : (
+                    patients.map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.patient_code} — {p.display_name}
+                      </option>
+                    ))
+                  )}
                 </select>
               </div>
               <div className="form-field">
-                <label htmlFor="worklist-add-notes">Operational Notes (Optional)</label>
+                <label className="form-label" htmlFor="worklist-add-notes">
+                  Operational Notes (Optional)
+                </label>
                 <textarea
                   id="worklist-add-notes"
-                  className="text-input"
+                  className="form-textarea"
                   rows={3}
                   maxLength={500}
                   value={addNotes}

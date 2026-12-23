@@ -346,3 +346,20 @@ export interface UserSettingsResponse {
   allowed_page_sizes: number[];
   updated_at: string;
 }
+
+export function formatWorkflowStatus(status: string | null | undefined): string {
+  switch (status) {
+    case "SUBMITTED_AWAITING_MODEL":
+      return "Awaiting model";
+    case "DRAFT":
+      return "Draft";
+    case "VALIDATED":
+      return "Validated";
+    case "CANCELLED":
+      return "Cancelled";
+    case "NOT_EXECUTED":
+      return "Not executed";
+    default:
+      return status ?? "—";
+  }
+}

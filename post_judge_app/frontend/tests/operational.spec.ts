@@ -8,6 +8,8 @@ test.describe("Jatayuu CKD Package 5 Operational Workflows", () => {
     const staffPassword = process.env.PW_STAFF_PASSWORD!;
     const newPassword = `${staffPassword}!New1`;
 
+    await page.setViewportSize({ width: 1280, height: 800 });
+
     // Unauthenticated redirects
     await page.goto("/staff/worklist");
     await expect(page).toHaveURL(/\/login$/);
@@ -32,9 +34,11 @@ test.describe("Jatayuu CKD Package 5 Operational Workflows", () => {
 
     await page.getByRole("button", { name: "Add Patient" }).click();
     await expect(page.getByRole("dialog", { name: "Add Patient to Worklist" })).toBeVisible();
+    await page.getByLabel("Search Active Patients").fill("SYN-PW");
     await page.getByLabel("Operational Notes (Optional)").fill("P5 E2E Follow-up");
     await page.getByRole("button", { name: "Add to Worklist" }).click();
     await expect(page.getByText("P5 E2E Follow-up")).toBeVisible();
+    await expect(page.getByText("Awaiting model")).toBeVisible();
 
     const firstRowStatus = page.locator("tbody select").first();
     await firstRowStatus.selectOption("IN_REVIEW");
@@ -43,7 +47,7 @@ test.describe("Jatayuu CKD Package 5 Operational Workflows", () => {
     await page.getByLabel("Search worklist").fill("P5 E2E Follow-up");
     await expect(page.locator("tbody tr")).toHaveCount(1);
     if (process.env.P5_SCREENSHOT_DIR) {
-      await page.screenshot({ path: `${process.env.P5_SCREENSHOT_DIR}/p5_desktop_worklist.png` });
+      await page.screenshot({ path: `${process.env.P5_SCREENSHOT_DIR}/p5_v2_desktop_worklist.png` });
     }
 
     await page.locator("tbody button[aria-label^='Remove ']").first().click();
@@ -58,26 +62,28 @@ test.describe("Jatayuu CKD Package 5 Operational Workflows", () => {
     await expect(page.getByText("Assessment Workflow Distribution")).toBeVisible();
     await expect(page.locator(".recharts-responsive-container").first()).toBeVisible();
     if (process.env.P5_SCREENSHOT_DIR) {
-      await page.screenshot({ path: `${process.env.P5_SCREENSHOT_DIR}/p5_desktop_analytics.png` });
+      await page.screenshot({ path: `${process.env.P5_SCREENSHOT_DIR}/p5_v2_desktop_analytics.png` });
     }
     await page.getByLabel("Analytics date range").selectOption("all");
     await expect(page.getByText("All recorded synthetic activity")).toBeVisible();
 
-    // P5-W06: About & System Status
-    await page.getByRole("link", { name: "System Status" }).click();
-    await expect(page).toHaveURL(/\/staff\/system-status$/);
-    await expect(page.getByText("Platform Readiness & Safety Boundaries")).toBeVisible();
+    // POLISH-03: System Status removed from clinical staff sidebar; About page remains
+    await expect(page.getByRole("link", { name: "System Status" })).toHaveCount(0);
 
     await page.getByRole("link", { name: "About" }).click();
     await expect(page).toHaveURL(/\/staff\/about$/);
     await expect(page.getByText("Research Use Only — Not For Clinical Use:")).toBeVisible();
 
-    // P5-W07: Mobile responsive check (390x844)
+    // P5-W07 & POLISH-05: Mobile responsive check (390x844) with zero page horizontal overflow
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/staff/worklist");
     await expect(page.getByText("Operational Queue Only:")).toBeVisible();
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth > window.innerWidth
+    );
+    expect(overflow).toBe(false);
     if (process.env.P5_SCREENSHOT_DIR) {
-      await page.screenshot({ path: `${process.env.P5_SCREENSHOT_DIR}/p5_mobile_worklist.png` });
+      await page.screenshot({ path: `${process.env.P5_SCREENSHOT_DIR}/p5_v2_mobile_worklist.png` });
     }
     await page.getByRole("button", { name: "Open navigation" }).click();
     await expect(page.getByRole("button", { name: "Close navigation" })).toBeVisible();

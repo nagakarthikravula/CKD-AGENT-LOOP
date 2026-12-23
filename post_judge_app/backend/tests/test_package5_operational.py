@@ -627,3 +627,154 @@ def test_profile_preferences_and_password_session_invalidation(p5_env):
     with session_scope(factory) as session:
         events = set(session.scalars(select(AuditEvent.event_type)).all())
         assert {"PROFILE_UPDATED", "PREFERENCES_UPDATED", "PASSWORD_CHANGED"}.issubset(events)
+
+
+def test_concurrent_capacity_reduction_archival_and_active_patient_search(p5_env):
+    client: TestClient = p5_env["client"]
+    factory = p5_env["factory"]
+
+    # Seed 150 active synthetic patients to verify search beyond 100-item page & concurrency.
+    with session_scope(factory) as session:
+        staff1 = session.scalar(select(User).where(User.email == "p5.staff1@hospital.org"))
+        assert staff1 is not None
+        pids: list[str] = []
+        for idx in range(150):
+            p = Patient(
+                patient_code=f"SYN-SRCH-{idx+1:04d}",
+                display_name=f"Searchable Patient {idx+1:04d}",
+                synthetic_age_years=45 + (idx % 30),
+                synthetic_sex="FEMALE" if idx % 2 == 0 else "MALE",
+                created_by_user_id=staff1.id,
+                is_active=True,
+                is_synthetic=True,
+            )
+            session.add(p)
+            session.flush()
+            pids.append(p.id)
+
+    _login(client, "p5.staff1@hospital.org", "StaffStrong!Password1")
+
+    # POLISH-01: Active patient search works beyond first 100 items, case-insensitively & trimmed.
+    srch_beyond = client.get("/api/v1/patients?status=active&search=%20syn-srch-0145%20").json()
+    assert srch_beyond["total"] == 1
+    assert srch_beyond["items"][0]["patient_code"] == "SYN-SRCH-0145"
+    srch_name = client.get("/api/v1/patients?status=active&search=Patient%200148").json()
+    assert srch_name["total"] == 1
+    assert srch_name["items"][0]["patient_code"] == "SYN-SRCH-0148"
+
+    # P5-Q01: Set capacity 200, fill 100 items, then race capacity reduction (200->100) vs add (101st).
+    assert (
+        client.patch(
+            "/api/v1/worklists/current/capacity",
+            json={"capacity": 200},
+            headers=_csrf(client),
+        ).status_code
+        == 200
+    )
+    with session_scope(factory) as session:
+        staff1 = session.scalar(select(User).where(User.email == "p5.staff1@hospital.org"))
+        assert staff1 is not None
+        for pid in pids[:100]:
+            session.add(
+                WorklistItem(
+                    patient_id=pid,
+                    assigned_to_user_id=staff1.id,
+                    queue_capacity=200,
+                    review_status="QUEUED",
+                    is_active=True,
+                )
+            )
+
+    cookies = dict(client.cookies)
+    headers = _csrf(client)
+
+    def reduce_cap() -> int:
+        with TestClient(app) as c:
+            c.cookies.update(cookies)
+            return c.patch(
+                "/api/v1/worklists/current/capacity",
+                json={"capacity": 100},
+                headers=headers,
+            ).status_code
+
+    def add_extra() -> int:
+        with TestClient(app) as c:
+            c.cookies.update(cookies)
+            return c.post(
+                "/api/v1/worklists/current/items",
+                json={"patient_id": pids[100]},
+                headers=headers,
+            ).status_code
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        f_red = pool.submit(reduce_cap)
+        f_add = pool.submit(add_extra)
+        red_status, add_status = f_red.result(), f_add.result()
+
+    assert sorted([red_status, add_status]) == [200, 409] or sorted([red_status, add_status]) == [201, 409]
+    cap_state = client.get("/api/v1/worklists/current/capacity").json()
+    assert cap_state["occupied"] <= cap_state["capacity"]
+
+    # Also verify PATCH /api/v1/users/me/settings cannot bypass capacity enforcement when occupancy > 100.
+    if cap_state["occupied"] > 100:
+        assert (
+            client.patch(
+                "/api/v1/users/me/settings",
+                json={"worklist_capacity": 100},
+                headers=_csrf(client),
+            ).status_code
+            == 409
+        )
+
+    # P5-Q02: Concurrent patient archival and worklist addition for the same patient.
+    target_pid = pids[120]
+
+    def add_target() -> int:
+        with TestClient(app) as c:
+            c.cookies.update(cookies)
+            return c.post(
+                "/api/v1/worklists/current/items",
+                json={"patient_id": target_pid},
+                headers=headers,
+            ).status_code
+
+    def archive_target() -> int:
+        with TestClient(app) as c:
+            c.cookies.update(cookies)
+            return c.post(
+                f"/api/v1/patients/{target_pid}/archive",
+                headers=headers,
+            ).status_code
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        f1 = pool.submit(add_target)
+        f2 = pool.submit(archive_target)
+        s_add, s_arch = f1.result(), f2.result()
+
+    assert s_arch == 200
+    assert s_add in (201, 409)
+    with session_scope(factory) as session:
+        active_for_target = session.scalar(
+            select(func.count())
+            .select_from(WorklistItem)
+            .where(
+                WorklistItem.patient_id == target_pid,
+                WorklistItem.is_active.is_(True),
+            )
+        )
+        assert active_for_target == 0
+        pat_row = session.get(Patient, target_pid)
+        assert pat_row is not None and pat_row.is_active is False
+
+    # Restoration must not silently reactivate the worklist item.
+    assert client.post(f"/api/v1/patients/{target_pid}/restore", headers=_csrf(client)).status_code == 200
+    with session_scope(factory) as session:
+        active_after_restore = session.scalar(
+            select(func.count())
+            .select_from(WorklistItem)
+            .where(
+                WorklistItem.patient_id == target_pid,
+                WorklistItem.is_active.is_(True),
+            )
+        )
+        assert active_after_restore == 0
