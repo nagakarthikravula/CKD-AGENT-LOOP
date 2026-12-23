@@ -46,7 +46,9 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.api.router import api_router
 from app.core.config import settings
 from app.core.exceptions import (
+    ApiError,
     ModelUnavailableError,
+    api_error_handler,
     model_unavailable_handler,
     validation_error_handler,
     internal_error_handler,
@@ -93,16 +95,18 @@ app.middleware("http")(
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        "http://localhost:5173",
-        "http://127.0.0.1:5173",
-    ],
-    allow_credentials=False,
-    allow_methods=["GET"],
-    allow_headers=["Accept", "Content-Type"],
+    allow_origins=settings.allowed_origins,
+    allow_credentials=True,
+    allow_methods=["GET", "POST", "OPTIONS"],
+    allow_headers=["Accept", "Content-Type", "X-CSRF-Token"],
     expose_headers=["X-Request-ID"],
 )
 
+
+app.add_exception_handler(
+    ApiError,
+    api_error_handler,
+)
 
 app.add_exception_handler(
     ModelUnavailableError,

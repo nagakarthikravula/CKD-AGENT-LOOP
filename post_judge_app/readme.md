@@ -27,6 +27,7 @@ python -m pip install -r backend\requirements.txt
 cd backend
 python -m alembic upgrade head
 python -m app.database.seed
+python -m app.cli.create_admin
 python -m uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 ```
 

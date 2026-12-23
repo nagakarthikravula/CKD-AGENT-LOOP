@@ -1,4 +1,5 @@
 import os
+import secrets
 from pathlib import Path
 
 from dotenv import dotenv_values
@@ -8,6 +9,7 @@ from pydantic import BaseModel, field_validator
 APP_ROOT = Path(__file__).resolve().parents[3]
 DEFAULT_DATABASE_PATH = APP_ROOT / "data" / "jatayuu_ckd.db"
 DEFAULT_DATABASE_URL = f"sqlite:///{DEFAULT_DATABASE_PATH.as_posix()}"
+_EPHEMERAL_DEV_SECRET = secrets.token_urlsafe(32)
 
 
 def resolve_sqlite_url(raw_url: str) -> str:
@@ -42,6 +44,18 @@ class Settings(BaseModel):
     prediction_enabled: bool = False
     database_url: str = DEFAULT_DATABASE_URL
     database_echo: bool = False
+    secret_key: str = _EPHEMERAL_DEV_SECRET
+    access_token_expire_minutes: int = 60
+    auth_cookie_name: str = "jatayuu_access_token"
+    csrf_cookie_name: str = "jatayuu_csrf_token"
+    csrf_header_name: str = "X-CSRF-Token"
+    cookie_secure: bool = False
+    auth_rate_limit_max_attempts: int = 30
+    auth_rate_limit_window_seconds: int = 60
+    allowed_origins: list[str] = [
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+    ]
 
     @field_validator("app_env")
     @classmethod
@@ -97,6 +111,21 @@ def load_settings() -> Settings:
         database_echo=values.get(
             "DATABASE_ECHO", "false"
         ),
+        secret_key=values.get("SECRET_KEY") or _EPHEMERAL_DEV_SECRET,
+        access_token_expire_minutes=values.get(
+            "ACCESS_TOKEN_EXPIRE_MINUTES", 60
+        ),
+        cookie_secure=values.get(
+            "COOKIE_SECURE", "false"
+        ),
+        allowed_origins=[
+            o.strip()
+            for o in values.get(
+                "ALLOWED_ORIGINS",
+                "http://localhost:5173,http://127.0.0.1:5173",
+            ).split(",")
+            if o.strip()
+        ],
     )
 
 

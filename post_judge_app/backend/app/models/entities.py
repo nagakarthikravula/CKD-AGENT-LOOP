@@ -48,6 +48,9 @@ class User(Base):
     account_status: Mapped[str] = mapped_column(
         String(32), nullable=False, default="PENDING"
     )
+    token_version: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=1, server_default="1"
+    )
     approved_by_user_id: Mapped[Optional[str]] = mapped_column(
         String(36),
         ForeignKey("users.id", ondelete="SET NULL"),
