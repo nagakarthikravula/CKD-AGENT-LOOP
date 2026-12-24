@@ -14,6 +14,7 @@ import { useAuth } from "../context/AuthContext";
 import { AppShellLayout } from "../layouts/AppShellLayout";
 import { ApiClientError, getClinicalDashboard } from "../services/api";
 import type { ClinicalDashboardResponse } from "../types/clinical";
+import { getDashboardAssessmentDisplay } from "../utils/clinicalText";
 
 export function StaffDashboardPage() {
   const { user } = useAuth();
@@ -107,6 +108,10 @@ export function StaffDashboardPage() {
               <div>
                 <div className="stat-label">Saved Assessments</div>
                 <div className="stat-value">{dashboard.total_assessments}</div>
+                <div className="muted-text" style={{ fontSize: "0.78rem", marginTop: "2px" }}>
+                  {dashboard.completed_assessments ?? 0} completed ·{" "}
+                  {dashboard.saved_without_prediction ?? 0} without prediction
+                </div>
               </div>
             </div>
 
@@ -201,33 +206,50 @@ export function StaffDashboardPage() {
                   <table className="data-table">
                     <thead>
                       <tr>
+                        <th>Patient</th>
                         <th>Status</th>
                         <th>Prediction</th>
+                        <th>Risk</th>
                         <th>Updated</th>
                       </tr>
                     </thead>
                     <tbody>
-                      {dashboard.recent_assessments.map((a) => (
-                        <tr key={a.id}>
-                          <td>
-                            <Link to={`/staff/assessments/${a.id}`}>
-                              <StatusBadge
-                                tone={
-                                  a.assessment_status === "SUBMITTED_AWAITING_MODEL"
-                                    ? "success"
-                                    : a.assessment_status === "CANCELLED"
-                                      ? "danger"
-                                      : "warning"
-                                }
+                      {dashboard.recent_assessments.map((a) => {
+                        const display = getDashboardAssessmentDisplay(a);
+                        return (
+                          <tr key={a.id}>
+                            <td>
+                              <Link
+                                to={`/staff/assessments/${a.id}`}
+                                style={{ fontWeight: 600, display: "block" }}
                               >
-                                {a.assessment_status}
+                                {a.patient_name ?? "Synthetic Patient"}
+                              </Link>
+                              <span className="muted-text" style={{ fontSize: "0.78rem" }}>
+                                {a.patient_code ?? a.id.slice(0, 8)}
+                              </span>
+                            </td>
+                            <td>
+                              <StatusBadge tone={display.statusTone}>
+                                {display.statusLabel}
                               </StatusBadge>
-                            </Link>
-                          </td>
-                          <td>{a.prediction_status}</td>
-                          <td>{new Date(a.updated_at).toLocaleDateString()}</td>
-                        </tr>
-                      ))}
+                            </td>
+                            <td style={{ fontWeight: a.has_research_prediction ? 600 : 400 }}>
+                              {display.predictionText}
+                            </td>
+                            <td>
+                              {display.riskTone ? (
+                                <StatusBadge tone={display.riskTone}>
+                                  {display.riskLabel}
+                                </StatusBadge>
+                              ) : (
+                                display.riskLabel
+                              )}
+                            </td>
+                            <td>{new Date(a.updated_at).toLocaleDateString()}</td>
+                          </tr>
+                        );
+                      })}
                     </tbody>
                   </table>
                 </div>

@@ -17,6 +17,8 @@ export interface ClinicalDashboardResponse {
   total_assessments: number;
   draft_assessments: number;
   submitted_assessments: number;
+  completed_assessments?: number;
+  saved_without_prediction?: number;
   recent_patients: Array<{
     id: string;
     patient_code: string;
@@ -36,8 +38,14 @@ export interface ClinicalDashboardResponse {
   recent_assessments: Array<{
     id: string;
     patient_id: string;
+    patient_code?: string | null;
+    patient_name?: string | null;
     assessment_status: AssessmentStatus;
     prediction_status: "UNAVAILABLE" | "NOT_EXECUTED";
+    has_research_prediction?: boolean;
+    research_prediction_score_percent?: number | null;
+    research_risk_category?: string | null;
+    research_executed_at?: string | null;
     assessment_cutoff_at: string;
     updated_at: string;
   }>;

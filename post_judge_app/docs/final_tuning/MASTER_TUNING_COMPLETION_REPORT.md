@@ -13,3 +13,7 @@
 - **PDF & UI Cleanup:** Completed `TUNE-132` through `TUNE-146` across `pdf_report_service.py`, `analytics_service.py`, `PredictionScoreCard.tsx`, `AssessmentDetailPage.tsx`, `AnalyticsPage.tsx`, `StaffAboutPage.tsx`, `AppShellLayout.tsx`, and `SystemStatusPage.tsx`.
 - **Verification:** `87 passed, 1 warning` (Backend Pytest), `12 passed` (Playwright Chromium), ESLint / `tsc -b` / `vite build` passed, and rendered multi-band PDFs visually verified.
 - **Preservation:** Existing synthetic data, `GradientBoostingClassifier` primary model (`demo-bands-v1`), `PREDICTION_ENABLED=false` (`GET /api/v1/models/approved` -> `503`), and assessment `7756341a-1322-4559-bc2d-7980cdc01a2b` (`SYN-DEMO-0018`, `81.34%`, `High Risk`) preserved intact.
+
+## TUNE-147 Closure Update
+- **Staff Dashboard Status Correction:** Fixed `clinical_dashboard_service.py`, `schemas/clinical.py`, `clinical.ts`, `clinicalText.ts`, and `StaffDashboardPage.tsx` to display persisted `ResearchPrediction` completion state (`Completed`, `81.34%`, `High Risk`/`Moderate Risk`/`Low Risk`) and patient details, removing `SUBMITTED_AWAITING_MODEL`, `NOT_EXECUTED`, `VALIDATED`, `UNAVAILABLE`, and `MODEL_UNAVAILABLE`.
+- **Verification:** `88 passed, 1 warning` (Backend Pytest), `12 passed` (Playwright Chromium), ESLint / `tsc -b` / `vite build` passed.

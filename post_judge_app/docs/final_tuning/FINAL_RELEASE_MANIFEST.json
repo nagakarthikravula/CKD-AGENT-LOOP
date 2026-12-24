@@ -1,15 +1,16 @@
 {
   "project": "Jatayuu - CKD",
-  "execution_reference": "MASTER-TUNE-001 (TUNE-001 through TUNE-146)",
+  "execution_reference": "MASTER-TUNE-001 (TUNE-001 through TUNE-147)",
   "branch": "feature/post-judge-app",
   "alembic_head": "e5f6a7b8c9d0",
   "python_runtime": "3.12.0 (.venv)",
   "node_runtime": "24 LTS",
   "model_bundle_sha256": "3bbb3e014c32760deb9cfe18b405c77d9f201d46daf201285ea02fffd01a4102",
-  "backend_pytest": "87 passed, 1 warning",
+  "backend_pytest": "88 passed, 1 warning",
   "playwright_chromium": "12 passed",
   "frontend_build": "lint + tsc -b + vite build passed",
   "browser_branding": "Jatayuu-CKD + dual-kidney /favicon.svg (TUNE-131)",
   "pdf_redesign": "A4 portrait, dual-kidney vector header, 28pt score, repeatRows=1, clean footer (TUNE-132, TUNE-133, TUNE-142..TUNE-146)",
+  "staff_dashboard_status_fix": "Persisted ResearchPrediction completion state & patient details (TUNE-147)",
   "disposition": "FINAL_SYNTHETIC_RESEARCH_APPLICATION_COMPLETE"
 }

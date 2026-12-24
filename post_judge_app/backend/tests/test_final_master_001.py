@@ -385,3 +385,144 @@ def test_tune_140_analytics_persisted_prediction_counts(
         assert data["assessments"]["saved_without_prediction"] == 1
 
     engine.dispose()
+
+
+def test_tune_147_staff_dashboard_assessment_statuses(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Verify /api/v1/clinical/dashboard returns persisted prediction state and patient details."""
+    db_file = tmp_path / "tune147_dashboard.db"
+    db_url = f"sqlite:///{db_file.as_posix()}"
+    monkeypatch.setenv("DATABASE_URL", db_url)
+    monkeypatch.setenv("SECRET_KEY", "tune147-test-secret-key-32-characters")
+    monkeypatch.setattr("app.core.config.settings.database_url", db_url)
+
+    backend_root = Path(__file__).resolve().parents[1]
+    cfg = Config(str(backend_root / "alembic.ini"))
+    cfg.set_main_option("script_location", str(backend_root / "alembic"))
+    cfg.set_main_option("sqlalchemy.url", db_url)
+    command.upgrade(cfg, "head")
+
+    engine = create_db_engine(db_url)
+    factory = create_session_factory(engine)
+    now = datetime.now(timezone.utc).replace(microsecond=0)
+    with session_scope(factory) as db_session:
+        staff = User(
+            email="tune147_staff@jatayuu.local",
+            display_name="Clinical Staff",
+            password_hash=hash_password("StaffPass123!"),
+            role="CLINICAL_STAFF",
+            account_status="APPROVED",
+            approved_at=now,
+        )
+        db_session.add(staff)
+        db_session.flush()
+
+        p = Patient(
+            patient_code="SYN-DASH-018",
+            display_name="Demo Synthetic Case 18",
+            synthetic_age_years=76,
+            synthetic_sex="FEMALE",
+            is_synthetic=True,
+            created_by_user_id=staff.id,
+        )
+        db_session.add(p)
+        db_session.flush()
+
+        a_pred = Assessment(
+            patient_id=p.id,
+            created_by_user_id=staff.id,
+            submitted_by_user_id=staff.id,
+            assessment_status="SUBMITTED_AWAITING_MODEL",
+            assessment_cutoff_at=now,
+            submitted_at=now,
+            updated_at=now,
+            input_snapshot_json='{"patient":{"patient_code":"SYN-DASH-018"},"observations":[]}',
+        )
+        a_nopred = Assessment(
+            patient_id=p.id,
+            created_by_user_id=staff.id,
+            submitted_by_user_id=staff.id,
+            assessment_status="SUBMITTED_AWAITING_MODEL",
+            assessment_cutoff_at=now - timedelta(hours=1),
+            submitted_at=now - timedelta(hours=1),
+            updated_at=now - timedelta(hours=1),
+            input_snapshot_json='{"patient":{"patient_code":"SYN-DASH-018"},"observations":[]}',
+        )
+        a_draft = Assessment(
+            patient_id=p.id,
+            created_by_user_id=staff.id,
+            assessment_status="DRAFT",
+            assessment_cutoff_at=now - timedelta(hours=2),
+            updated_at=now - timedelta(hours=2),
+        )
+        a_val = Assessment(
+            patient_id=p.id,
+            created_by_user_id=staff.id,
+            assessment_status="VALIDATED",
+            assessment_cutoff_at=now - timedelta(hours=3),
+            updated_at=now - timedelta(hours=3),
+        )
+        a_cancel = Assessment(
+            patient_id=p.id,
+            created_by_user_id=staff.id,
+            assessment_status="CANCELLED",
+            assessment_cutoff_at=now - timedelta(hours=4),
+            updated_at=now - timedelta(hours=4),
+        )
+        db_session.add_all([a_pred, a_nopred, a_draft, a_val, a_cancel])
+        db_session.flush()
+
+        rp = ResearchPrediction(
+            assessment_id=a_pred.id,
+            patient_id=p.id,
+            executed_by_user_id=staff.id,
+            model_bundle_identity="published-gh-pages-4b6c2c9",
+            model_bundle_sha256="c" * 64,
+            model_family="GradientBoostingClassifier",
+            feature_contract_version="v1",
+            feature_snapshot_json="{}",
+            derived_features_json="{}",
+            source_observation_ids_json="[]",
+            source_digest="a" * 64,
+            gradient_boosting_probability=0.8134,
+            gradient_boosting_class=1,
+            logistic_regression_probability=0.72,
+            logistic_regression_class=1,
+            primary_model_identity="GradientBoostingClassifier",
+            primary_model_probability=0.8134,
+            prediction_score_percent=81.34,
+            risk_category="High Risk",
+            risk_band_version="demo-bands-v1",
+            prediction_target="simulated_decline_5pct_12m",
+            prediction_horizon_months=12,
+            classification="SYNTHETIC_RESEARCH_INFERENCE_ONLY",
+            limitations="Synthetic research only",
+            assessment_cutoff_at=now,
+            executed_at=now,
+        )
+        db_session.add(rp)
+
+    with TestClient(app) as client:
+        login_res = client.post(
+            "/api/v1/auth/login",
+            json={"email": "tune147_staff@jatayuu.local", "password": "StaffPass123!"},
+        )
+        assert login_res.status_code == 200
+        res = client.get("/api/v1/clinical/dashboard")
+        assert res.status_code == 200
+        data = res.json()
+        assert data["total_assessments"] == 5
+        assert data["completed_assessments"] == 1
+        assert data["saved_without_prediction"] == 1
+        assert data["draft_assessments"] == 2
+        recent = {item["id"]: item for item in data["recent_assessments"]}
+        assert recent[a_pred.id]["patient_code"] == "SYN-DASH-018"
+        assert recent[a_pred.id]["patient_name"] == "Demo Synthetic Case 18"
+        assert recent[a_pred.id]["has_research_prediction"] is True
+        assert recent[a_pred.id]["research_prediction_score_percent"] == 81.34
+        assert recent[a_pred.id]["research_risk_category"] == "High Risk"
+        assert recent[a_nopred.id]["has_research_prediction"] is False
+        assert recent[a_nopred.id]["research_prediction_score_percent"] is None
+
+    engine.dispose()

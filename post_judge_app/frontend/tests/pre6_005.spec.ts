@@ -162,6 +162,18 @@ test.describe("APP-PRE6-005 Published Research Model Integration", () => {
       fullPage: true,
     });
 
+    // TUNE-147: Staff Dashboard Recent Assessments shows Completed + score + risk category
+    await page.goto("/staff/dashboard");
+    await expect(page.getByText("Recent Assessments")).toBeVisible();
+    await expect(page.getByText("Completed", { exact: true }).first()).toBeVisible();
+    await expect(page.getByText("Pre605 Research Patient").first()).toBeVisible();
+    await expect(page.getByText("SUBMITTED_AWAITING_MODEL")).toHaveCount(0);
+    await expect(page.getByText("NOT_EXECUTED")).toHaveCount(0);
+    await page.screenshot({
+      path: `${ARTIFACT_DIR}/tune147_staff_dashboard.png`,
+      fullPage: true,
+    });
+
     // FINAL-27 Profile & Settings layout check (equal cards, password visibility toggle)
     await page.goto("/staff/profile");
     await expect(page.getByRole("heading", { name: "Account Information" })).toBeVisible();

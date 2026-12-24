@@ -95,6 +95,10 @@ class DashboardAssessmentSummary(BaseModel):
     patient_name: Optional[str] = None
     assessment_status: AssessmentStatus
     prediction_status: PredictionStatus
+    has_research_prediction: bool = False
+    research_prediction_score_percent: Optional[float] = None
+    research_risk_category: Optional[str] = None
+    research_executed_at: Optional[datetime] = None
     assessment_cutoff_at: datetime
     updated_at: datetime
 
@@ -107,6 +111,8 @@ class ClinicalDashboardResponse(BaseModel):
     total_assessments: int
     draft_assessments: int
     submitted_assessments: int
+    completed_assessments: int = 0
+    saved_without_prediction: int = 0
     recent_patients: list[DashboardPatientSummary]
     recent_observations: list[DashboardObservationSummary]
     recent_assessments: list[DashboardAssessmentSummary]
