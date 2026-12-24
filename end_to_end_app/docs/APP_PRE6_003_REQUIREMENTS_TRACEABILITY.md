@@ -1,0 +1,14 @@
+# APP-PRE6-003 Requirements Traceability Matrix
+
+| Requirement ID | Description | Implementation Location | Verification Evidence | Status |
+| :--- | :--- | :--- | :--- | :--- |
+| `PRE6-03.01` / `FINAL-09` | Automatic patient-record-driven New Assessment workflow | `backend/app/services/record_quality_service.py`, `backend/app/api/routes/patients.py`, `frontend/src/pages/NewAssessmentPage.tsx` | `test_pre6_003_patient_record_assessment.py`, `tests/pre6_003.spec.ts`, `tests/clinical.spec.ts`, `tests/reports.spec.ts` | Verified |
+| `PRE6-03.02`–`03.06` / `FINAL-10` | Clinical record quality verification & factual historical summary | `backend/app/services/record_quality_service.py`, `backend/app/schemas/clinical.py` | `test_assessment_preparation_retrieval_and_quality_categories` | Verified |
+| `FINAL-11`–`FINAL-13` | Deterministic latest retrieval, stale-source detection (`source_digest`), abort guard on patient switching | `backend/app/services/assessment_service.py`, `frontend/src/pages/NewAssessmentPage.tsx` | `test_assessment_preparation_retrieval_and_quality_categories`, `tests/pre6_003.spec.ts` | Verified |
+| `FINAL-02` | Clinical validation bounds & unit-conversion preservation | `frontend/src/utils/observationValidation.ts`, `frontend/src/components/BulkObservationForm.tsx` | `test_ref2_usability_and_retention.py`, `tests/clinical.spec.ts` | Verified |
+| `FINAL-03` | Larger spacious Record Clinical Observations modal without `"Bulk Entry"` text | `frontend/src/components/ui/Primitives.tsx`, `frontend/src/styles/design-system.css`, `frontend/src/pages/PatientDetailPage.tsx` | `tests/pre6_003.spec.ts` + screenshot `pre6_003_observations_modal_1280.png` | Verified |
+| `FINAL-04` | Non-destructive patient archival/restore policy (no `"Delete Patient"`) | `frontend/src/pages/PatientDetailPage.tsx`, `backend/app/services/patient_service.py` | `tests/ref2.spec.ts`, `test_ref2_usability_and_retention.py` | Verified |
+| `FINAL-05` / `FINAL-07` | Terminology simplification (`Patient Details`, `Record Clinical Observations`, clean alerts) | `frontend/src/pages/PatientDetailPage.tsx`, `frontend/src/pages/WorklistPage.tsx`, `frontend/src/pages/NewAssessmentPage.tsx` | `tests/pre6_003.spec.ts`, `Select-String` audit | Verified |
+| `FINAL-06` | Centered `StaffAboutPage` across desktop, tablet, and mobile viewports | `frontend/src/pages/StaffAboutPage.tsx` | `tests/pre6_003.spec.ts` + screenshots (`1920x1080`, `1280x800`, `768x1024`, `390x844`) | Verified |
+| `FINAL-08` | Role-specific Staff and Admin operational footers | `frontend/src/layouts/AppShellLayout.tsx` | `tests/pre6_003.spec.ts` | Verified |
+| `GOVERNANCE` | `PREDICTION_ENABLED=false`, `/api/v1/models/approved` returns `503`, `0` predictions/explanations | `backend/app/core/config.py`, `backend/app/api/routes/models.py` | `test_pre6_003_patient_record_assessment.py`, `run_pre6_003_clean_room.py` | Verified |

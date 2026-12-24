@@ -1,0 +1,23 @@
+{
+  "disposition": "FINAL_SYNTHETIC_RESEARCH_APPLICATION_COMPLETE_WITH_QUALIFICATIONS",
+  "branch": "feature/post-judge-app",
+  "alembic_head": "d4e5f6a7b8c9",
+  "published_bundle_sha256": "3bbb3e014c32760deb9cfe18b405c77d9f201d46daf201285ea02fffd01a4102",
+  "prediction_enabled": false,
+  "approved_model_http_status": 503,
+  "backend_pytest": {"passed": 85, "failed": 0, "warnings": 1},
+  "playwright_chromium": {"passed": 12, "failed": 0},
+  "frontend_checks": {"lint": "passed", "tsc": "passed", "vite_build": "passed"},
+  "pip_check": "No broken requirements found.",
+  "clean_room_benchmark": {
+    "alembic_upgrade_s": 0.470,
+    "demo_patients_seeded": 20,
+    "demo_observations_seeded": 240,
+    "patient_search_ms": 1.24,
+    "feature_prep_ms": 2.39,
+    "inference_and_persist_ms": 6.83,
+    "history_retrieval_ms": 1.51,
+    "pdf_generation_ms": 30.18,
+    "pdf_bytes": 6047
+  }
+}

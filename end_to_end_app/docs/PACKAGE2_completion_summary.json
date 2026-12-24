@@ -1,0 +1,39 @@
+{
+  "package": "PACKAGE2 (APP-A05, APP-A06, APP-A07)",
+  "disposition": "PACKAGE2_CLOSED",
+  "branch": "feature/post-judge-app",
+  "starting_commit": "3ce2c9a0fb50df372662d5ac8fc909622eb96728",
+  "alembic_revision": "e10a1b8e3d44",
+  "backend_dependencies_added": {
+    "argon2-cffi": "25.1.0",
+    "PyJWT": "2.15.1",
+    "argon2-cffi-bindings": "26.2.0",
+    "cffi": "2.1.1",
+    "pycparser": "3.12"
+  },
+  "frontend_dev_dependencies_added": [
+    "@playwright/test"
+  ],
+  "verification": {
+    "backend_tests": {
+      "total": 42,
+      "passed": 42,
+      "failed": 0,
+      "warnings": 1
+    },
+    "frontend_lint": "passed",
+    "frontend_build": "passed",
+    "playwright_tests": {
+      "total": 2,
+      "passed": 2,
+      "failed": 0
+    },
+    "session_security": {
+      "password_hashing": "Argon2id",
+      "session_cookie": "HttpOnly, SameSite=Lax, Path=/",
+      "csrf_protection": "Double-submit cookie + X-CSRF-Token header",
+      "server_side_invalidation": "users.token_version incremented on logout, password change, and disable",
+      "rate_limiting": "Sliding-window throttle on /auth/login and /auth/register"
+    }
+  }
+}

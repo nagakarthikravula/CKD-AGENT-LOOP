@@ -1,0 +1,46 @@
+{
+  "project_title": "CKD Agent Loop",
+  "designation": "Research Proof of Concept — Unified Presentation Dashboard (Local Example)",
+  "default_host": "127.0.0.1",
+  "default_port": 8765,
+  "components": {
+    "ml": {
+      "label": "Member 1 — ML Pipeline",
+      "execution_mode": "READ_ONLY_LOCAL_DEMO",
+      "timeout_seconds": 25,
+      "repo_branch": "feature/1-ml-pipeline",
+      "published_commit": "e2987eea19b7919166dffcc4f99e6de9fe1b7e71",
+      "interpreter": "",
+      "script": "../ml_demo/ML_Evaluation_Demo.py",
+      "metrics_json": ""
+    },
+    "agent": {
+      "label": "Member 2 — Autonomous Agent",
+      "execution_mode": "COMPONENT_PACKAGE_REQUIRED",
+      "result_classification": "SYNTHETIC_MOCK_DEMONSTRATION_NOT_CLINICAL_OR_PRODUCTION",
+      "runnable_source_authorized": false,
+      "result_json": "",
+      "notes": "Obtain authorized M2_Agent_Demo package locally and set result_json in components.local.json."
+    },
+    "judge": {
+      "label": "Member 3 — Independent Judge",
+      "execution_mode": "COMPONENT_PACKAGE_REQUIRED",
+      "transfer_authorization_required": true,
+      "timeout_seconds": 25,
+      "working_dir": "",
+      "runner_script": "run_judge_demo.py",
+      "notes": "Obtain authorized M3_Judge_Demo package locally and set working_dir in components.local.json."
+    }
+  },
+  "governance": {
+    "gate_a": "CLOSED (specification scope)",
+    "gate_b": "OPEN",
+    "dec_14": "OPEN",
+    "dec_15": "OPEN",
+    "shared_v5": "NOT_COLLECTIVELY_APPROVED",
+    "controlled_r2_release": "WITHHELD",
+    "m1_a28": "INACTIVE",
+    "additional_predictive_attempts": 0,
+    "fit_ledger": "106/106 CLOSED"
+  }
+}

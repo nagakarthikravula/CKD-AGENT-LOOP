@@ -1,0 +1,38 @@
+upstream_feature,app_equivalent,db_source,clinical_meaning,app_canonical_unit,expected_upstream_unit,measurement_date_req,mapping_ambiguity,missing_value_rep,direct_or_derived,historical_retrieval_sufficient,required_clarification,final_dependency
+age_years,synthetic_age_years,patients.synthetic_age_years,Patient age in years,years,years,At registration,None,Non-nullable in ML,Direct,Yes,None,None
+sex,synthetic_sex,patients.synthetic_sex,Patient sex category,FEMALE|MALE|OTHER|UNKNOWN,female|male,At registration,OTHER/UNKNOWN not in ML categories,Non-nullable in ML,Direct,Yes,Policy for OTHER/UNKNOWN at inference gate,Prediction eligibility gate
+diabetes_history,diabetes_history,patients.diabetes_history,Diabetes history,YES|NO|UNKNOWN,0|1,At registration,UNKNOWN != NO,Non-nullable in ML,Direct,Yes,Policy for UNKNOWN at inference gate,Prediction eligibility gate
+hypertension_history,hypertension_history,patients.hypertension_history,Hypertension history,YES|NO|UNKNOWN,0|1,At registration,UNKNOWN != NO,Non-nullable in ML,Direct,Yes,Policy for UNKNOWN at inference gate,Prediction eligibility gate
+kidney_marker_abnormal,NONE,NONE,Abnormal kidney marker flag,NONE,0|1,<= cutoff,Exact threshold rule unknown,Non-nullable in ML,Derived,Partial (inputs mostly present),Exact threshold/derivation rule from M1,M1 derivation spec
+serum_creatinine_mg_dl,serum_creatinine,clinical_observations,Serum creatinine,mg/dL,mg/dL,observed_at <= cutoff,None,is_missing=true -> null,Direct,Yes,None,None
+latest_egfr,egfr,clinical_observations,Latest eGFR <= cutoff,mL/min/1.73m2,mL/min/1.73m2,observed_at <= cutoff,None,is_missing=true -> null,Direct (latest),Yes,None,None
+latest_uacr,uacr,clinical_observations,Latest UACR <= cutoff,mg/g,mg/g,observed_at <= cutoff,None,is_missing=true -> null,Direct (latest),Yes,None,None
+systolic_bp_mmhg,systolic_bp,clinical_observations,Latest systolic BP <= cutoff,mmHg,mmHg,observed_at <= cutoff,None,is_missing=true -> null,Direct (latest),Yes,None,None
+diastolic_bp_mmhg,diastolic_bp,clinical_observations,Latest diastolic BP <= cutoff,mmHg,mmHg,observed_at <= cutoff,None,is_missing=true -> null,Direct (latest),Yes,None,None
+bun_mg_dl,blood_urea_nitrogen,clinical_observations,Blood urea nitrogen,mg/dL,mg/dL,observed_at <= cutoff,None (distinct from whole urea),is_missing=true -> null,Direct (latest),Yes,None,None
+potassium_mmol_l,potassium,clinical_observations,Serum potassium,mEq/L,mmol/L,observed_at <= cutoff,1 mEq/L = 1 mmol/L,is_missing=true -> null,Direct (latest),Yes,None,None
+sodium_mmol_l,sodium,clinical_observations,Serum sodium,mEq/L,mmol/L,observed_at <= cutoff,1 mEq/L = 1 mmol/L,is_missing=true -> null,Direct (latest),Yes,None,None
+serum_albumin_g_dl,serum_albumin,clinical_observations,Serum albumin,g/dL,g/dL,observed_at <= cutoff,None,is_missing=true -> null,Direct (latest),Yes,None,None
+hba1c_pct,hba1c,clinical_observations,Glycated hemoglobin,%,%,observed_at <= cutoff,Distinct from hemoglobin,is_missing=true -> null,Direct (latest),Yes,None,None
+glucose_mg_dl,blood_glucose,clinical_observations,Blood glucose,mg/dL,mg/dL,observed_at <= cutoff,Fasting vs random unspecified,is_missing=true -> null,Direct (latest),Yes,Confirm fasting/random assumption with M1,M1 feature dictionary
+uric_acid_mg_dl,uric_acid,clinical_observations,Serum uric acid,mg/dL,mg/dL,observed_at <= cutoff,None,is_missing=true -> null,Direct (latest),Yes,None,None
+bmi_kg_m2,bmi,clinical_observations,Body mass index,kg/m2,kg/m2,observed_at <= cutoff,None,is_missing=true -> null,Direct (latest),Yes,None,None
+urine_albumin_ug_ml,NONE,NONE,Urine albumin concentration,NONE,ug/mL,observed_at <= cutoff,Distinct from UACR & serum albumin,Missing catalog entry,Direct,No,Add catalog item in Package 6,Catalog extension
+urine_creatinine_mg_dl,NONE,NONE,Urine creatinine concentration,NONE,mg/dL,observed_at <= cutoff,Distinct from serum creatinine,Missing catalog entry,Direct,No,Add catalog item in Package 6,Catalog extension
+visit_count,NONE,clinical_observations,Distinct visit count <= cutoff,count,int,observed_at <= cutoff,No explicit encounter_id,Non-nullable in ML,Derived,Partial (date grouping),Confirm visit grouping rule with M1,M1 derivation spec
+history_duration_months,NONE,clinical_observations,Months from first obs to cutoff,months,months,observed_at <= cutoff,Day-to-month divisor (30 vs 30.4375),Non-nullable in ML,Derived,Yes,Confirm exact divisor with M1,M1 derivation spec
+months_since_last_visit,NONE,clinical_observations,Months since prior visit to cutoff,months,months,observed_at <= cutoff,Day-to-month divisor,Non-nullable in ML,Derived,Yes,Confirm exact divisor with M1,M1 derivation spec
+egfr_mean,NONE,clinical_observations,Mean eGFR <= cutoff,mL/min/1.73m2,mL/min/1.73m2,observed_at <= cutoff,None,Non-nullable in ML,Derived,Yes,Confirm windowing with M1,M1 derivation spec
+egfr_min,NONE,clinical_observations,Min eGFR <= cutoff,mL/min/1.73m2,mL/min/1.73m2,observed_at <= cutoff,None,Non-nullable in ML,Derived,Yes,Confirm windowing with M1,M1 derivation spec
+egfr_max,NONE,clinical_observations,Max eGFR <= cutoff,mL/min/1.73m2,mL/min/1.73m2,observed_at <= cutoff,None,Non-nullable in ML,Derived,Yes,Confirm windowing with M1,M1 derivation spec
+egfr_std,NONE,clinical_observations,Std dev of eGFR <= cutoff,mL/min/1.73m2,mL/min/1.73m2,observed_at <= cutoff,ddof=0 vs ddof=1,Nullable in ML,Derived,Yes,Confirm ddof with M1,M1 derivation spec
+egfr_change_6m,NONE,clinical_observations,6m eGFR delta <= cutoff,mL/min/1.73m2,mL/min/1.73m2,observed_at <= cutoff,Window tolerance,Nullable in ML,Derived,Yes,Confirm 6m windowing with M1,M1 derivation spec
+egfr_change_12m,NONE,clinical_observations,12m eGFR delta <= cutoff,mL/min/1.73m2,mL/min/1.73m2,observed_at <= cutoff,Window tolerance,Nullable in ML,Derived,Yes,Confirm 12m windowing with M1,M1 derivation spec
+egfr_slope_per_year,NONE,clinical_observations,eGFR slope per year,mL/min/1.73m2/yr,mL/min/1.73m2/yr,observed_at <= cutoff,OLS time unit,Nullable in ML,Derived,Yes,Confirm OLS formula with M1,M1 derivation spec
+uacr_mean,NONE,clinical_observations,Mean UACR <= cutoff,mg/g,mg/g,observed_at <= cutoff,None,Non-nullable in ML,Derived,Yes,Confirm windowing with M1,M1 derivation spec
+uacr_max,NONE,clinical_observations,Max UACR <= cutoff,mg/g,mg/g,observed_at <= cutoff,None,Non-nullable in ML,Derived,Yes,Confirm windowing with M1,M1 derivation spec
+uacr_slope_per_year,NONE,clinical_observations,UACR slope per year,mg/g/yr,mg/g/yr,observed_at <= cutoff,OLS time unit,Nullable in ML,Derived,Yes,Confirm OLS formula with M1,M1 derivation spec
+mean_systolic_bp,NONE,clinical_observations,Mean systolic BP <= cutoff,mmHg,mmHg,observed_at <= cutoff,None,Non-nullable in ML,Derived,Yes,None,M1 derivation spec
+mean_diastolic_bp,NONE,clinical_observations,Mean diastolic BP <= cutoff,mmHg,mmHg,observed_at <= cutoff,None,Non-nullable in ML,Derived,Yes,None,M1 derivation spec
+mean_glucose,NONE,clinical_observations,Mean glucose <= cutoff,mg/dL,mg/dL,observed_at <= cutoff,Fasting vs random,Non-nullable in ML,Derived,Yes,Confirm fasting/random with M1,M1 derivation spec
+mean_hba1c,NONE,clinical_observations,Mean HbA1c <= cutoff,%,%,observed_at <= cutoff,None,Non-nullable in ML,Derived,Yes,None,M1 derivation spec

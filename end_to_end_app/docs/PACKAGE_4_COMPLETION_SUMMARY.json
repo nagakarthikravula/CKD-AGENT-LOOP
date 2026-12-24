@@ -1,0 +1,27 @@
+{
+  "package": "Package 4 (APP-A13 to APP-A17) + Final Qualification Closure",
+  "disposition": "PACKAGE_4_FINAL_CLOSURE_COMPLETE_READY_FOR_ACCEPTANCE",
+  "branch": "feature/post-judge-app",
+  "starting_commit": "6631da1f84770175706188f47a2ff863cdf86865",
+  "v1_commit": "57ec312b28fc82b5753f1a4e27d624a3e369191d",
+  "alembic_head": "7ca67947a9bd",
+  "backend_tests": {
+    "v1_primary": { "collected": 50, "passed": 50, "failed": 0, "warnings": 1, "duration_seconds": 14.54 },
+    "v1_archive_log": { "collected": 50, "passed": 50, "failed": 0, "warnings": 1, "duration_seconds": 13.65 },
+    "v1_clean_room": { "collected": 50, "passed": 50, "failed": 0, "warnings": 1, "duration_seconds": 13.24 },
+    "v2_primary": { "collected": 51, "passed": 51, "failed": 0, "warnings": 1, "duration_seconds": 13.73 },
+    "v2_clean_room": { "collected": 51, "passed": 51, "failed": 0, "warnings": 1, "duration_seconds": 14.43 }
+  },
+  "playwright_tests": { "passed": 7, "failed": 0, "duration_seconds": 15.3 },
+  "frontend_checks": { "lint": "passed", "tsc": "passed", "build": "passed" },
+  "qualifications": {
+    "P4-Q01": "PASS",
+    "P4-Q02": "PASS",
+    "P4-Q03": "PASS",
+    "P4-Q04": "PASS",
+    "P4-Q05": "PASS",
+    "P4-Q06": "PASS"
+  },
+  "prediction_enabled": false,
+  "models_approved_status": 503
+}

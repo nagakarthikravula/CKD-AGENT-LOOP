@@ -1,0 +1,25 @@
+{
+  "assignment_id": "APP-PRE6-002",
+  "disposition": "APP_PRE6_002_PROVISIONAL_PREPARATION_COMPLETE_READY_FOR_REVIEW",
+  "baseline_commit": "9a99ac091a171f23edf539048c312835338ef50f",
+  "alembic_head": "c3d4e5f6a7b8",
+  "schema_changes": 0,
+  "target_model_objective": "simulated_decline_5pct_12m",
+  "investigated_predictors_count": 37,
+  "safety_invariants": {
+    "prediction_enabled": false,
+    "approved_model_http_status": 503,
+    "predictions_count": 0,
+    "explanations_count": 0,
+    "upstream_artifacts_loaded": 0
+  },
+  "new_or_updated_modules": [
+    "backend/app/services/observation_service.py",
+    "backend/app/services/inference_boundary.py",
+    "backend/tests/test_pre6_002_integration_boundary.py",
+    "frontend/src/utils/observationValidation.ts",
+    "frontend/src/pages/RegisterPatientPage.tsx",
+    "frontend/src/components/BulkObservationForm.tsx",
+    "frontend/tests/ref2.spec.ts"
+  ]
+}

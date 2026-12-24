@@ -1,0 +1,9 @@
+# Standalone Application Polishing Report (POLISH-01 to POLISH-05)
+
+| Polish ID | Area | Disposition | Defect Identified & Implemented Correction |
+|---|---|---|---|
+| **POLISH-01** | Active Patient Search | **PASS** | `NewAssessmentPage.tsx` and `WorklistPage.tsx` modal previously loaded only the first 100 active patients and filtered client-side. Replaced both with debounced server-side `getPatients({ status: "active", search, limit: 50 })` queries with stale-response cancellation, plus `search.strip()` guard in `patient_service.py` and 150-patient search regression test (`SYN-SRCH-0145`). |
+| **POLISH-02** | New Patient Assessment UX | **PASS** | Refined `NewAssessmentPage.tsx` to preserve selected patient summary across searches, show readable `"Not recorded"` for missing values, readable workflow labels (`Draft`, `Validated`, `Awaiting model`), and clear `"Submitting..."` duplicate-submit protection. |
+| **POLISH-03** | Navigation Simplification | **PASS** | Removed `System Status` from `STAFF_NAV` in `AppShellLayout.tsx` (preserving backend `/api/v1/health*` and `/api/v1/models/approved` endpoints and admin/utility access); verified via `operational.spec.ts` (`toHaveCount(0)`). |
+| **POLISH-04** | Visual Consistency | **PASS** | Added `formatWorkflowStatus` (`SUBMITTED_AWAITING_MODEL` -> `Awaiting model`), standardized `.form-input` / `.form-select` / `.table-wrap` across `WorklistPage.tsx`, `AnalyticsPage.tsx`, and `ProfileSettingsPage.tsx`, and prevented mid-code wrapping (`whiteSpace: "nowrap"`). |
+| **POLISH-05** | Mobile Usability (`390x844`) | **PASS** | Added `@media (max-width: 640px)` rules in `design-system.css` for compact two-column `.stats-grid`, non-clipping `.topbar` / `.user-chip`, and `overflow-x: hidden`; verified `scrollWidth <= innerWidth` in Playwright and inspected `p5_v2_mobile_worklist.png`. |
