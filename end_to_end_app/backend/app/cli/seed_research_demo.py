@@ -1,6 +1,6 @@
 """Repeatable synthetic demonstration fixture initializer for a dedicated demo database.
 
-Usage (from post_judge_app/backend):
+Usage (from end_to_end_app/backend):
     set DATABASE_URL=sqlite:///./data/jatayuu_demo.db
     alembic upgrade head
     python -m app.cli.seed_research_demo

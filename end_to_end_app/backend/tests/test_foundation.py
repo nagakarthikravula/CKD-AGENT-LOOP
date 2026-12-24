@@ -25,7 +25,7 @@ def test_prediction_activation_rejected():
 
 def test_unsupported_environment_rejected():
     with pytest.raises(ValidationError):
-        Settings(app_env="production")
+        Settings(app_env="staging")
 
 
 def test_versioned_health_endpoint():

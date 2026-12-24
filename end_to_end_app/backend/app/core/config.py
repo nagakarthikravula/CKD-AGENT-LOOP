@@ -1,6 +1,7 @@
 import os
 import secrets
 from pathlib import Path
+from typing import Literal
 
 from dotenv import dotenv_values
 from pydantic import BaseModel, field_validator
@@ -38,6 +39,14 @@ def resolve_sqlite_url(raw_url: str) -> str:
     return resolved
 
 
+def resolve_storage_dir(raw_path: str) -> str:
+    """Resolve relative storage paths against APP_ROOT while preserving absolute paths."""
+    candidate = Path(raw_path.strip())
+    if not candidate.is_absolute():
+        candidate = (APP_ROOT / candidate).resolve()
+    return str(candidate)
+
+
 class Settings(BaseModel):
     app_name: str = "Jatayuu - CKD"
     app_version: str = "0.1.0"
@@ -53,6 +62,7 @@ class Settings(BaseModel):
     csrf_cookie_name: str = "jatayuu_csrf_token"
     csrf_header_name: str = "X-CSRF-Token"
     cookie_secure: bool = False
+    cookie_samesite: Literal["lax", "strict", "none"] = "lax"
     auth_rate_limit_max_attempts: int = 30
     auth_rate_limit_window_seconds: int = 60
     allowed_origins: list[str] = [
@@ -65,9 +75,9 @@ class Settings(BaseModel):
     @field_validator("app_env")
     @classmethod
     def validate_environment(cls, value: str) -> str:
-        if value != "development":
+        if value not in ("development", "production"):
             raise ValueError(
-                "Only development mode is supported."
+                "Only development and production modes are supported."
             )
         return value
 
@@ -85,6 +95,11 @@ class Settings(BaseModel):
     def validate_database_url(cls, value: str) -> str:
         return resolve_sqlite_url(value)
 
+    @field_validator("report_storage_dir")
+    @classmethod
+    def validate_report_storage_dir(cls, value: str) -> str:
+        return resolve_storage_dir(value)
+
 
 def load_settings() -> Settings:
     env_file = APP_ROOT / ".env"
@@ -96,6 +111,13 @@ def load_settings() -> Settings:
     )
 
     values = {**file_values, **os.environ}
+    app_env = values.get("APP_ENV", "development").strip()
+    secret_key = values.get("SECRET_KEY", "").strip()
+    if app_env == "production" and not secret_key:
+        raise ValueError("SECRET_KEY must be explicitly configured when APP_ENV=production.")
+
+    default_cookie_secure = "true" if app_env == "production" else "false"
+    cookie_samesite = values.get("COOKIE_SAMESITE", "lax").strip().lower()
 
     return Settings(
         app_name=values.get(
@@ -104,9 +126,7 @@ def load_settings() -> Settings:
         app_version=values.get(
             "APP_VERSION", "0.1.0"
         ),
-        app_env=values.get(
-            "APP_ENV", "development"
-        ),
+        app_env=app_env,
         prediction_enabled=values.get(
             "PREDICTION_ENABLED", "false"
         ),
@@ -116,13 +136,14 @@ def load_settings() -> Settings:
         database_echo=values.get(
             "DATABASE_ECHO", "false"
         ),
-        secret_key=values.get("SECRET_KEY") or _EPHEMERAL_DEV_SECRET,
+        secret_key=secret_key or _EPHEMERAL_DEV_SECRET,
         access_token_expire_minutes=values.get(
             "ACCESS_TOKEN_EXPIRE_MINUTES", 60
         ),
         cookie_secure=values.get(
-            "COOKIE_SECURE", "false"
+            "COOKIE_SECURE", default_cookie_secure
         ),
+        cookie_samesite=cookie_samesite,
         allowed_origins=[
             o.strip()
             for o in values.get(

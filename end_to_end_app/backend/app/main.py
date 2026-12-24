@@ -58,6 +58,7 @@ from app.core.middleware import (
     request_tracking_middleware,
 )
 from app.database.session import dispose_engine
+from app.research_model.evaluator import get_bundle_health
 
 
 logger = logging.getLogger("jatayuu.lifecycle")
@@ -68,6 +69,11 @@ async def lifespan(app: FastAPI):
     configure_logging()
 
     logger.info("Application startup")
+    bundle_health = get_bundle_health()
+    logger.info(
+        "Verified published research bundle (%s)",
+        bundle_health["published_bundle_sha256"][:12],
+    )
     logger.info("Prediction service disabled")
 
     yield

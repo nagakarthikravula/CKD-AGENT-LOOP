@@ -1,6 +1,6 @@
 # Jatayuu – CKD Coordinated Evaluation Demonstration
 
-## Quick Start (from `post_judge_app/`)
+## Quick Start (from `end_to_end_app/`)
 
 1. Start the clinical application (and optionally Member 1's materialized Unified Launcher):
    ```powershell

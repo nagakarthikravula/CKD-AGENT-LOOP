@@ -65,7 +65,7 @@ def login(
         key=settings.auth_cookie_name,
         value=access_token,
         httponly=True,
-        samesite="lax",
+        samesite=settings.cookie_samesite,
         secure=settings.cookie_secure,
         max_age=max_age,
         path="/",
@@ -74,7 +74,7 @@ def login(
         key=settings.csrf_cookie_name,
         value=csrf_token,
         httponly=False,
-        samesite="lax",
+        samesite=settings.cookie_samesite,
         secure=settings.cookie_secure,
         max_age=max_age,
         path="/",
@@ -98,8 +98,18 @@ def logout(
         current_user,
         request_id=getattr(request.state, "request_id", None),
     )
-    response.delete_cookie(key=settings.auth_cookie_name, path="/")
-    response.delete_cookie(key=settings.csrf_cookie_name, path="/")
+    response.delete_cookie(
+        key=settings.auth_cookie_name,
+        path="/",
+        samesite=settings.cookie_samesite,
+        secure=settings.cookie_secure,
+    )
+    response.delete_cookie(
+        key=settings.csrf_cookie_name,
+        path="/",
+        samesite=settings.cookie_samesite,
+        secure=settings.cookie_secure,
+    )
     return MessageResponse(message="Logged out successfully.")
 
 

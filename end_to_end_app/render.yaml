@@ -1,0 +1,31 @@
+services:
+  - type: web
+    name: jatayuu-ckd-api
+    runtime: python
+    rootDir: end_to_end_app/backend
+    buildCommand: pip install -r requirements.txt
+    startCommand: sh start_cloud.sh
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.0
+      - key: APP_ENV
+        value: production
+      - key: PREDICTION_ENABLED
+        value: "false"
+      - key: DATABASE_URL
+        value: sqlite:////var/data/jatayuu_ckd.db
+      - key: REPORT_STORAGE_DIR
+        value: /var/data/reports
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: COOKIE_SAMESITE
+        value: lax
+      - key: SECRET_KEY
+        generateValue: true
+      - key: ALLOWED_ORIGINS
+        value: https://jatayuu-ckd.vercel.app
+    disk:
+      name: jatayuu-data
+      mountPath: /var/data
+      sizeGB: 1
