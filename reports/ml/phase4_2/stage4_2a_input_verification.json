@@ -1,0 +1,30 @@
+{
+  "verified_count": 5,
+  "files": [
+    {
+      "path": "E:\\CKD_Contract_Review\\M1_Phase4_2A_Proposal\\M1_Phase4_2A_Runtime_Proposal.md",
+      "size_bytes": 14000,
+      "sha256": "a7e624c69d1857cfc3a4d1214256433685a4a34290363ffb22f7e4e425662ae8"
+    },
+    {
+      "path": "E:\\CKD_Contract_Review\\M1_Phase4_2A_Proposal\\stage4_2a_capability_discovery.json",
+      "size_bytes": 1283,
+      "sha256": "9b0c4c9dc6e89e7a6ec3451a901ed6956fb705ff4917659eb1475816743c6be3"
+    },
+    {
+      "path": "E:\\CKD_Contract_Review\\M1_Phase4_2A_Proposal\\stage4_2a_dependency_compatibility.json",
+      "size_bytes": 1832,
+      "sha256": "ac8428bce63959ad77a353ac8986055323698265ae8add7ec319d602ae0f5ea3"
+    },
+    {
+      "path": "E:\\CKD_Contract_Review\\M1_Phase4_2A_Proposal\\stage4_2a_proposed_runtime_policy.json",
+      "size_bytes": 2330,
+      "sha256": "cfbb7e90c27c24a4496fc3a98f8f8f0c0f2904090d2cc73f9566a29d5bf69e9c"
+    },
+    {
+      "path": "E:\\CKD_Contract_Review\\M1_Phase4_2A_Proposal\\stage4_2a_source_identity_reference.json",
+      "size_bytes": 1327,
+      "sha256": "bee11bdb827db789bd67548a53cb3d1bc8eb1b873d75d5ef8a40039cff0f308f"
+    }
+  ]
+}

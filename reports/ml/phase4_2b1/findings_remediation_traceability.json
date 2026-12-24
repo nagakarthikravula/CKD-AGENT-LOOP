@@ -1,0 +1,84 @@
+{
+  "findings": [
+    {
+      "finding_id": "M1-P4-011",
+      "severity": "HIGH",
+      "original_reproduction": "CONFIRMED",
+      "root_cause": "Expected image ID derived from caller image_ref inspect",
+      "corrected_source": "ml/runtime_boundary.py, scripts/launch_development_verification.py, approved_synthetic_execution.json",
+      "corrected_tests": "tests/test_phase4_2b1_image_authority.py",
+      "residual_limitation": "Plain JSON approval cannot stop an unrestricted host admin",
+      "recommendation": "CORRECTED_PENDING_INDEPENDENT_REVIEW"
+    },
+    {
+      "finding_id": "M1-P4-012",
+      "severity": "HIGH",
+      "original_reproduction": "CONFIRMED",
+      "root_cause": "Basename-only Source comparison",
+      "corrected_source": "ml/runtime_boundary.py",
+      "corrected_tests": "tests/test_phase4_2b1_mount_identity.py",
+      "residual_limitation": "TOCTOU window between inspect and mount attach",
+      "recommendation": "CORRECTED_PENDING_INDEPENDENT_REVIEW"
+    },
+    {
+      "finding_id": "M1-P4-013",
+      "severity": "HIGH",
+      "original_reproduction": "CONFIRMED",
+      "root_cause": "Arbitrary input_path opened via os.open",
+      "corrected_source": "ml/runtime_boundary.py",
+      "corrected_tests": "tests/test_phase4_2b1_ingestion_boundary.py",
+      "residual_limitation": "Host user running arbitrary Python outside API is outside process boundary",
+      "recommendation": "CORRECTED_PENDING_INDEPENDENT_REVIEW"
+    },
+    {
+      "finding_id": "M1-P4-014",
+      "severity": "HIGH",
+      "original_reproduction": "CONFIRMED",
+      "root_cause": "Shallow collector lacking recursive Pydantic schema",
+      "corrected_source": "ml/runtime_boundary.py",
+      "corrected_tests": "tests/test_phase4_2b1_output_schema.py",
+      "residual_limitation": "Bounded JSON schema cannot prevent rogue timing side-channel",
+      "recommendation": "CORRECTED_PENDING_INDEPENDENT_REVIEW"
+    },
+    {
+      "finding_id": "M1-P4-015",
+      "severity": "MEDIUM",
+      "original_reproduction": "CONFIRMED",
+      "root_cause": "Unbounded subprocess.run capture_output, no timeout, exit!=0 ignored",
+      "corrected_source": "scripts/launch_development_verification.py",
+      "corrected_tests": "tests/test_phase4_2b1_bounded_execution.py",
+      "residual_limitation": "Relies on local Docker daemon responsiveness for stop/rm",
+      "recommendation": "CORRECTED_PENDING_INDEPENDENT_REVIEW"
+    },
+    {
+      "finding_id": "M1-P4-016",
+      "severity": "HIGH",
+      "original_reproduction": "CONFIRMED",
+      "root_cause": "Cmd/WorkingDir/Env values/Tmpfs/DeviceRequests/LogConfig unchecked",
+      "corrected_source": "ml/runtime_boundary.py, runtime_policy.json",
+      "corrected_tests": "tests/test_phase4_2b1_runtime_policy.py",
+      "residual_limitation": "Assumes Docker Engine inspect fidelity",
+      "recommendation": "CORRECTED_PENDING_INDEPENDENT_REVIEW"
+    },
+    {
+      "finding_id": "M1-P4-017",
+      "severity": "MEDIUM",
+      "original_reproduction": "CONFIRMED",
+      "root_cause": "External 1.1.1.1:80 probe & no mountinfo/noexec/cgroup verification",
+      "corrected_source": "scripts/verify_development_runtime.py",
+      "corrected_tests": "tests/test_phase4_2b1_effective_isolation.py",
+      "residual_limitation": "Mocked mountinfo parsers on Windows host supplemented by live container verification",
+      "recommendation": "CORRECTED_PENDING_INDEPENDENT_REVIEW"
+    },
+    {
+      "finding_id": "M1-P4-018",
+      "severity": "HIGH",
+      "original_reproduction": "CONFIRMED",
+      "root_cause": "Resolved path before ancestors, no hardlink st_nlink or ADS reject",
+      "corrected_source": "ml/runtime_boundary.py, scripts/prepare_development_build_context.py",
+      "corrected_tests": "tests/test_phase4_2b1_host_path_aliases.py",
+      "residual_limitation": "OS symlink creation unprivileged on Windows requires Dev Mode; real hardlink/parent-lstat tested directly",
+      "recommendation": "CORRECTED_PENDING_INDEPENDENT_REVIEW"
+    }
+  ]
+}

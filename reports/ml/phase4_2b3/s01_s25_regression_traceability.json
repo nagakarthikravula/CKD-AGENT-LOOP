@@ -1,0 +1,156 @@
+{
+  "total": 25,
+  "passed": 25,
+  "probes": [
+    {
+      "probe_id": "S01",
+      "finding_id": "M1-P4-019",
+      "test_node_id": "tests/test_phase4_2b2_residual_remediation.py::test_s01_to_s05_source_authority",
+      "result": "PASS"
+    },
+    {
+      "probe_id": "S02",
+      "finding_id": "M1-P4-019",
+      "test_node_id": "tests/test_phase4_2b2_residual_remediation.py::test_s01_to_s05_source_authority",
+      "result": "PASS"
+    },
+    {
+      "probe_id": "S03",
+      "finding_id": "M1-P4-019",
+      "test_node_id": "tests/test_phase4_2b2_residual_remediation.py::test_s01_to_s05_source_authority",
+      "result": "PASS"
+    },
+    {
+      "probe_id": "S04",
+      "finding_id": "M1-P4-019",
+      "test_node_id": "tests/test_phase4_2b2_residual_remediation.py::test_s01_to_s05_source_authority",
+      "result": "PASS"
+    },
+    {
+      "probe_id": "S05",
+      "finding_id": "M1-P4-019",
+      "test_node_id": "tests/test_phase4_2b2_residual_remediation.py::test_s01_to_s05_source_authority",
+      "result": "PASS"
+    },
+    {
+      "probe_id": "S06",
+      "finding_id": "M1-P4-020",
+      "test_node_id": "tests/test_phase4_2b2_residual_remediation.py::test_s06_to_s10_complete_approval_bindings",
+      "result": "PASS"
+    },
+    {
+      "probe_id": "S07",
+      "finding_id": "M1-P4-020",
+      "test_node_id": "tests/test_phase4_2b2_residual_remediation.py::test_s06_to_s10_complete_approval_bindings",
+      "result": "PASS"
+    },
+    {
+      "probe_id": "S08",
+      "finding_id": "M1-P4-020",
+      "test_node_id": "tests/test_phase4_2b2_residual_remediation.py::test_s06_to_s10_complete_approval_bindings",
+      "result": "PASS"
+    },
+    {
+      "probe_id": "S09",
+      "finding_id": "M1-P4-020",
+      "test_node_id": "tests/test_phase4_2b2_residual_remediation.py::test_s06_to_s10_complete_approval_bindings",
+      "result": "PASS"
+    },
+    {
+      "probe_id": "S10",
+      "finding_id": "M1-P4-020",
+      "test_node_id": "tests/test_phase4_2b2_residual_remediation.py::test_s06_to_s10_complete_approval_bindings",
+      "result": "PASS"
+    },
+    {
+      "probe_id": "S11",
+      "finding_id": "M1-P4-021",
+      "test_node_id": "tests/test_phase4_2b2_residual_remediation.py::test_s11_to_s15_cleanup_state_verification",
+      "result": "PASS"
+    },
+    {
+      "probe_id": "S12",
+      "finding_id": "M1-P4-021",
+      "test_node_id": "tests/test_phase4_2b2_residual_remediation.py::test_s11_to_s15_cleanup_state_verification",
+      "result": "PASS"
+    },
+    {
+      "probe_id": "S13",
+      "finding_id": "M1-P4-021",
+      "test_node_id": "tests/test_phase4_2b2_residual_remediation.py::test_s11_to_s15_cleanup_state_verification",
+      "result": "PASS"
+    },
+    {
+      "probe_id": "S14",
+      "finding_id": "M1-P4-021",
+      "test_node_id": "tests/test_phase4_2b2_residual_remediation.py::test_s11_to_s15_cleanup_state_verification",
+      "result": "PASS"
+    },
+    {
+      "probe_id": "S15",
+      "finding_id": "M1-P4-021",
+      "test_node_id": "tests/test_phase4_2b2_residual_remediation.py::test_s11_to_s15_cleanup_state_verification",
+      "result": "PASS"
+    },
+    {
+      "probe_id": "S16",
+      "finding_id": "M1-P4-022",
+      "test_node_id": "tests/test_phase4_2b2_residual_remediation.py::test_s16_to_s20_pre_read_file_identity",
+      "result": "PASS"
+    },
+    {
+      "probe_id": "S17",
+      "finding_id": "M1-P4-022",
+      "test_node_id": "tests/test_phase4_2b2_residual_remediation.py::test_s16_to_s20_pre_read_file_identity",
+      "result": "PASS"
+    },
+    {
+      "probe_id": "S18",
+      "finding_id": "M1-P4-022",
+      "test_node_id": "tests/test_phase4_2b2_residual_remediation.py::test_s16_to_s20_pre_read_file_identity",
+      "result": "PASS"
+    },
+    {
+      "probe_id": "S19",
+      "finding_id": "M1-P4-022",
+      "test_node_id": "tests/test_phase4_2b2_residual_remediation.py::test_s16_to_s20_pre_read_file_identity",
+      "result": "PASS"
+    },
+    {
+      "probe_id": "S20",
+      "finding_id": "M1-P4-022",
+      "test_node_id": "tests/test_phase4_2b2_residual_remediation.py::test_s16_to_s20_pre_read_file_identity",
+      "result": "PASS"
+    },
+    {
+      "probe_id": "S21",
+      "finding_id": "M1-P4-023",
+      "test_node_id": "tests/test_phase4_2b2_residual_remediation.py::test_s21_to_s25_subprocess_completion_guarantees",
+      "result": "PASS"
+    },
+    {
+      "probe_id": "S22",
+      "finding_id": "M1-P4-023",
+      "test_node_id": "tests/test_phase4_2b2_residual_remediation.py::test_s21_to_s25_subprocess_completion_guarantees",
+      "result": "PASS"
+    },
+    {
+      "probe_id": "S23",
+      "finding_id": "M1-P4-023",
+      "test_node_id": "tests/test_phase4_2b2_residual_remediation.py::test_s21_to_s25_subprocess_completion_guarantees",
+      "result": "PASS"
+    },
+    {
+      "probe_id": "S24",
+      "finding_id": "M1-P4-023",
+      "test_node_id": "tests/test_phase4_2b2_residual_remediation.py::test_s21_to_s25_subprocess_completion_guarantees",
+      "result": "PASS"
+    },
+    {
+      "probe_id": "S25",
+      "finding_id": "M1-P4-023",
+      "test_node_id": "tests/test_phase4_2b2_residual_remediation.py::test_s21_to_s25_subprocess_completion_guarantees",
+      "result": "PASS"
+    }
+  ]
+}

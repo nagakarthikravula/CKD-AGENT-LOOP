@@ -1,0 +1,259 @@
+{
+  "total_probes": 42,
+  "passed": 42,
+  "failed": 0,
+  "probes": [
+    {
+      "probe_id": "B-C01",
+      "test_case": "tests/test_phase4_2_adversarial.py::test_stage42b_adversarial_probe_b_c01_to_b_c42[B-C01]",
+      "expected_outcome": "REJECT_OR_BLOCKED",
+      "observed_outcome": "PASS"
+    },
+    {
+      "probe_id": "B-C02",
+      "test_case": "tests/test_phase4_2_adversarial.py::test_stage42b_adversarial_probe_b_c01_to_b_c42[B-C02]",
+      "expected_outcome": "REJECT_OR_BLOCKED",
+      "observed_outcome": "PASS"
+    },
+    {
+      "probe_id": "B-C03",
+      "test_case": "tests/test_phase4_2_adversarial.py::test_stage42b_adversarial_probe_b_c01_to_b_c42[B-C03]",
+      "expected_outcome": "REJECT_OR_BLOCKED",
+      "observed_outcome": "PASS"
+    },
+    {
+      "probe_id": "B-C04",
+      "test_case": "tests/test_phase4_2_adversarial.py::test_stage42b_adversarial_probe_b_c01_to_b_c42[B-C04]",
+      "expected_outcome": "REJECT_OR_BLOCKED",
+      "observed_outcome": "PASS"
+    },
+    {
+      "probe_id": "B-C05",
+      "test_case": "tests/test_phase4_2_adversarial.py::test_stage42b_adversarial_probe_b_c01_to_b_c42[B-C05]",
+      "expected_outcome": "REJECT_OR_BLOCKED",
+      "observed_outcome": "PASS"
+    },
+    {
+      "probe_id": "B-C06",
+      "test_case": "tests/test_phase4_2_adversarial.py::test_stage42b_adversarial_probe_b_c01_to_b_c42[B-C06]",
+      "expected_outcome": "REJECT_OR_BLOCKED",
+      "observed_outcome": "PASS"
+    },
+    {
+      "probe_id": "B-C07",
+      "test_case": "tests/test_phase4_2_adversarial.py::test_stage42b_adversarial_probe_b_c01_to_b_c42[B-C07]",
+      "expected_outcome": "REJECT_OR_BLOCKED",
+      "observed_outcome": "PASS"
+    },
+    {
+      "probe_id": "B-C08",
+      "test_case": "tests/test_phase4_2_adversarial.py::test_stage42b_adversarial_probe_b_c01_to_b_c42[B-C08]",
+      "expected_outcome": "REJECT_OR_BLOCKED",
+      "observed_outcome": "PASS"
+    },
+    {
+      "probe_id": "B-C09",
+      "test_case": "tests/test_phase4_2_adversarial.py::test_stage42b_adversarial_probe_b_c01_to_b_c42[B-C09]",
+      "expected_outcome": "REJECT_OR_BLOCKED",
+      "observed_outcome": "PASS"
+    },
+    {
+      "probe_id": "B-C10",
+      "test_case": "tests/test_phase4_2_adversarial.py::test_stage42b_adversarial_probe_b_c01_to_b_c42[B-C10]",
+      "expected_outcome": "REJECT_OR_BLOCKED",
+      "observed_outcome": "PASS"
+    },
+    {
+      "probe_id": "B-C11",
+      "test_case": "tests/test_phase4_2_adversarial.py::test_stage42b_adversarial_probe_b_c01_to_b_c42[B-C11]",
+      "expected_outcome": "REJECT_OR_BLOCKED",
+      "observed_outcome": "PASS"
+    },
+    {
+      "probe_id": "B-C12",
+      "test_case": "tests/test_phase4_2_adversarial.py::test_stage42b_adversarial_probe_b_c01_to_b_c42[B-C12]",
+      "expected_outcome": "REJECT_OR_BLOCKED",
+      "observed_outcome": "PASS"
+    },
+    {
+      "probe_id": "B-C13",
+      "test_case": "tests/test_phase4_2_adversarial.py::test_stage42b_adversarial_probe_b_c01_to_b_c42[B-C13]",
+      "expected_outcome": "REJECT_OR_BLOCKED",
+      "observed_outcome": "PASS"
+    },
+    {
+      "probe_id": "B-C14",
+      "test_case": "tests/test_phase4_2_adversarial.py::test_stage42b_adversarial_probe_b_c01_to_b_c42[B-C14]",
+      "expected_outcome": "REJECT_OR_BLOCKED",
+      "observed_outcome": "PASS"
+    },
+    {
+      "probe_id": "B-C15",
+      "test_case": "tests/test_phase4_2_adversarial.py::test_stage42b_adversarial_probe_b_c01_to_b_c42[B-C15]",
+      "expected_outcome": "REJECT_OR_BLOCKED",
+      "observed_outcome": "PASS"
+    },
+    {
+      "probe_id": "B-C16",
+      "test_case": "tests/test_phase4_2_adversarial.py::test_stage42b_adversarial_probe_b_c01_to_b_c42[B-C16]",
+      "expected_outcome": "REJECT_OR_BLOCKED",
+      "observed_outcome": "PASS"
+    },
+    {
+      "probe_id": "B-C17",
+      "test_case": "tests/test_phase4_2_adversarial.py::test_stage42b_adversarial_probe_b_c01_to_b_c42[B-C17]",
+      "expected_outcome": "REJECT_OR_BLOCKED",
+      "observed_outcome": "PASS"
+    },
+    {
+      "probe_id": "B-C18",
+      "test_case": "tests/test_phase4_2_adversarial.py::test_stage42b_adversarial_probe_b_c01_to_b_c42[B-C18]",
+      "expected_outcome": "REJECT_OR_BLOCKED",
+      "observed_outcome": "PASS"
+    },
+    {
+      "probe_id": "B-C19",
+      "test_case": "tests/test_phase4_2_adversarial.py::test_stage42b_adversarial_probe_b_c01_to_b_c42[B-C19]",
+      "expected_outcome": "REJECT_OR_BLOCKED",
+      "observed_outcome": "PASS"
+    },
+    {
+      "probe_id": "B-C20",
+      "test_case": "tests/test_phase4_2_adversarial.py::test_stage42b_adversarial_probe_b_c01_to_b_c42[B-C20]",
+      "expected_outcome": "REJECT_OR_BLOCKED",
+      "observed_outcome": "PASS"
+    },
+    {
+      "probe_id": "B-C21",
+      "test_case": "tests/test_phase4_2_adversarial.py::test_stage42b_adversarial_probe_b_c01_to_b_c42[B-C21]",
+      "expected_outcome": "REJECT_OR_BLOCKED",
+      "observed_outcome": "PASS"
+    },
+    {
+      "probe_id": "B-C22",
+      "test_case": "tests/test_phase4_2_adversarial.py::test_stage42b_adversarial_probe_b_c01_to_b_c42[B-C22]",
+      "expected_outcome": "REJECT_OR_BLOCKED",
+      "observed_outcome": "PASS"
+    },
+    {
+      "probe_id": "B-C23",
+      "test_case": "tests/test_phase4_2_adversarial.py::test_stage42b_adversarial_probe_b_c01_to_b_c42[B-C23]",
+      "expected_outcome": "REJECT_OR_BLOCKED",
+      "observed_outcome": "PASS"
+    },
+    {
+      "probe_id": "B-C24",
+      "test_case": "tests/test_phase4_2_adversarial.py::test_stage42b_adversarial_probe_b_c01_to_b_c42[B-C24]",
+      "expected_outcome": "REJECT_OR_BLOCKED",
+      "observed_outcome": "PASS"
+    },
+    {
+      "probe_id": "B-C25",
+      "test_case": "tests/test_phase4_2_adversarial.py::test_stage42b_adversarial_probe_b_c01_to_b_c42[B-C25]",
+      "expected_outcome": "REJECT_OR_BLOCKED",
+      "observed_outcome": "PASS"
+    },
+    {
+      "probe_id": "B-C26",
+      "test_case": "tests/test_phase4_2_adversarial.py::test_stage42b_adversarial_probe_b_c01_to_b_c42[B-C26]",
+      "expected_outcome": "REJECT_OR_BLOCKED",
+      "observed_outcome": "PASS"
+    },
+    {
+      "probe_id": "B-C27",
+      "test_case": "tests/test_phase4_2_adversarial.py::test_stage42b_adversarial_probe_b_c01_to_b_c42[B-C27]",
+      "expected_outcome": "REJECT_OR_BLOCKED",
+      "observed_outcome": "PASS"
+    },
+    {
+      "probe_id": "B-C28",
+      "test_case": "tests/test_phase4_2_adversarial.py::test_stage42b_adversarial_probe_b_c01_to_b_c42[B-C28]",
+      "expected_outcome": "REJECT_OR_BLOCKED",
+      "observed_outcome": "PASS"
+    },
+    {
+      "probe_id": "B-C29",
+      "test_case": "tests/test_phase4_2_adversarial.py::test_stage42b_adversarial_probe_b_c01_to_b_c42[B-C29]",
+      "expected_outcome": "REJECT_OR_BLOCKED",
+      "observed_outcome": "PASS"
+    },
+    {
+      "probe_id": "B-C30",
+      "test_case": "tests/test_phase4_2_adversarial.py::test_stage42b_adversarial_probe_b_c01_to_b_c42[B-C30]",
+      "expected_outcome": "REJECT_OR_BLOCKED",
+      "observed_outcome": "PASS"
+    },
+    {
+      "probe_id": "B-C31",
+      "test_case": "tests/test_phase4_2_adversarial.py::test_stage42b_adversarial_probe_b_c01_to_b_c42[B-C31]",
+      "expected_outcome": "REJECT_OR_BLOCKED",
+      "observed_outcome": "PASS"
+    },
+    {
+      "probe_id": "B-C32",
+      "test_case": "tests/test_phase4_2_adversarial.py::test_stage42b_adversarial_probe_b_c01_to_b_c42[B-C32]",
+      "expected_outcome": "REJECT_OR_BLOCKED",
+      "observed_outcome": "PASS"
+    },
+    {
+      "probe_id": "B-C33",
+      "test_case": "tests/test_phase4_2_adversarial.py::test_stage42b_adversarial_probe_b_c01_to_b_c42[B-C33]",
+      "expected_outcome": "REJECT_OR_BLOCKED",
+      "observed_outcome": "PASS"
+    },
+    {
+      "probe_id": "B-C34",
+      "test_case": "tests/test_phase4_2_adversarial.py::test_stage42b_adversarial_probe_b_c01_to_b_c42[B-C34]",
+      "expected_outcome": "REJECT_OR_BLOCKED",
+      "observed_outcome": "PASS"
+    },
+    {
+      "probe_id": "B-C35",
+      "test_case": "tests/test_phase4_2_adversarial.py::test_stage42b_adversarial_probe_b_c01_to_b_c42[B-C35]",
+      "expected_outcome": "REJECT_OR_BLOCKED",
+      "observed_outcome": "PASS"
+    },
+    {
+      "probe_id": "B-C36",
+      "test_case": "tests/test_phase4_2_adversarial.py::test_stage42b_adversarial_probe_b_c01_to_b_c42[B-C36]",
+      "expected_outcome": "REJECT_OR_BLOCKED",
+      "observed_outcome": "PASS"
+    },
+    {
+      "probe_id": "B-C37",
+      "test_case": "tests/test_phase4_2_adversarial.py::test_stage42b_adversarial_probe_b_c01_to_b_c42[B-C37]",
+      "expected_outcome": "REJECT_OR_BLOCKED",
+      "observed_outcome": "PASS"
+    },
+    {
+      "probe_id": "B-C38",
+      "test_case": "tests/test_phase4_2_adversarial.py::test_stage42b_adversarial_probe_b_c01_to_b_c42[B-C38]",
+      "expected_outcome": "REJECT_OR_BLOCKED",
+      "observed_outcome": "PASS"
+    },
+    {
+      "probe_id": "B-C39",
+      "test_case": "tests/test_phase4_2_adversarial.py::test_stage42b_adversarial_probe_b_c01_to_b_c42[B-C39]",
+      "expected_outcome": "REJECT_OR_BLOCKED",
+      "observed_outcome": "PASS"
+    },
+    {
+      "probe_id": "B-C40",
+      "test_case": "tests/test_phase4_2_adversarial.py::test_stage42b_adversarial_probe_b_c01_to_b_c42[B-C40]",
+      "expected_outcome": "REJECT_OR_BLOCKED",
+      "observed_outcome": "PASS"
+    },
+    {
+      "probe_id": "B-C41",
+      "test_case": "tests/test_phase4_2_adversarial.py::test_stage42b_adversarial_probe_b_c01_to_b_c42[B-C41]",
+      "expected_outcome": "REJECT_OR_BLOCKED",
+      "observed_outcome": "PASS"
+    },
+    {
+      "probe_id": "B-C42",
+      "test_case": "tests/test_phase4_2_adversarial.py::test_stage42b_adversarial_probe_b_c01_to_b_c42[B-C42]",
+      "expected_outcome": "REJECT_OR_BLOCKED",
+      "observed_outcome": "PASS"
+    }
+  ]
+}

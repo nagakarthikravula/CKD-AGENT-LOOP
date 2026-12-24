@@ -1,0 +1,147 @@
+{
+  "schema_version": "2.0.0",
+  "run_id": "synthetic-example-run-001",
+  "experiment_id": "exp-synthetic-logreg-0001",
+  "status": "SUCCESS",
+  "model_type": "logistic_regression",
+  "hyperparameters": {
+    "C": 1.0,
+    "penalty": "l2",
+    "solver": "lbfgs",
+    "max_iter": 1000,
+    "class_weight": "balanced"
+  },
+  "development_cv_metrics": {
+    "evaluation_scope": "development_cv_oof",
+    "evaluation_protocol_version": "v2-sgkf5-dev-1.0",
+    "fold_index": null,
+    "sample_count": 21000,
+    "positive_count": 5305,
+    "negative_count": 15695,
+    "decision_threshold": 0.5,
+    "auroc": 0.75,
+    "average_precision": 0.52,
+    "accuracy": 0.72,
+    "precision": 0.461518,
+    "recall": 0.649953,
+    "f1": 0.539762,
+    "specificity": 0.743676,
+    "brier_score": 0.19,
+    "confusion_matrix": {
+      "tn": 11672,
+      "fp": 4023,
+      "fn": 1857,
+      "tp": 3448
+    },
+    "calibration_summary": {
+      "method": "none",
+      "num_bins": 10,
+      "expected_calibration_error": 0.08,
+      "maximum_calibration_error": 0.14,
+      "calibration_slope": 0.92,
+      "calibration_intercept": -0.05
+    },
+    "undefined_metric_reasons": {}
+  },
+  "validation_metrics": null,
+  "artifact_manifest": {
+    "schema_version": "2.0.0",
+    "artifact_id": "art-synthetic-logreg-0001",
+    "run_id": "synthetic-example-run-001",
+    "experiment_id": "exp-synthetic-logreg-0001",
+    "artifact_uri": "artifacts/synthetic-example-run-001/exp-synthetic-logreg-0001/pipeline.joblib",
+    "serialization_format": "joblib",
+    "sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+    "artifact_size_bytes": 123456,
+    "provenance_uri": "artifacts/synthetic-example-run-001/exp-synthetic-logreg-0001/provenance.json",
+    "provenance_sha256": "3333333333333333333333333333333333333333333333333333333333333333",
+    "dataset_fingerprint": "1111111111111111111111111111111111111111111111111111111111111111",
+    "feature_schema_version": "2.0",
+    "authorized_feature_names": [
+      "age_years",
+      "bmi_kg_m2",
+      "bun_mg_dl",
+      "diabetes_history",
+      "diastolic_bp_mmhg",
+      "egfr_change_12m",
+      "egfr_change_6m",
+      "egfr_max",
+      "egfr_mean",
+      "egfr_min",
+      "egfr_slope_per_year",
+      "egfr_std",
+      "glucose_mg_dl",
+      "hba1c_pct",
+      "history_duration_months",
+      "hypertension_history",
+      "kidney_marker_abnormal",
+      "latest_egfr",
+      "latest_uacr",
+      "mean_diastolic_bp",
+      "mean_glucose",
+      "mean_hba1c",
+      "mean_systolic_bp",
+      "months_since_last_visit",
+      "potassium_mmol_l",
+      "serum_albumin_g_dl",
+      "serum_creatinine_mg_dl",
+      "sex",
+      "sodium_mmol_l",
+      "systolic_bp_mmhg",
+      "uacr_max",
+      "uacr_mean",
+      "uacr_slope_per_year",
+      "uric_acid_mg_dl",
+      "urine_albumin_ug_ml",
+      "urine_creatinine_mg_dl",
+      "visit_count"
+    ],
+    "transformed_feature_metadata": {
+      "input_feature_count": 37,
+      "output_feature_count": 42,
+      "dropped_constant_features": [
+        "months_since_last_visit"
+      ],
+      "missing_indicator_features": [
+        "egfr_change_12m",
+        "egfr_change_6m",
+        "egfr_slope_per_year",
+        "egfr_std",
+        "uacr_slope_per_year"
+      ],
+      "categorical_encoding": "OneHotEncoder(handle_unknown='ignore')",
+      "scaler_policy": "StandardScaler(with_mean=True, with_std=True)",
+      "pipeline_steps": [
+        "column_selector_37",
+        "constant_feature_dropper",
+        "preprocessor_column_transformer",
+        "logistic_regression_estimator"
+      ]
+    },
+    "model_type": "logistic_regression",
+    "hyperparameters": {
+      "C": 1.0,
+      "penalty": "l2",
+      "solver": "lbfgs",
+      "max_iter": 1000,
+      "class_weight": "balanced"
+    },
+    "random_seed": 42,
+    "training_protocol_version": "v2-train-pipeline-1.0",
+    "evaluation_protocol_version": "v2-sgkf5-dev-1.0",
+    "git_commit": "47c005f",
+    "dependency_versions": {
+      "python": "3.11.9",
+      "scikit_learn": "1.6.1",
+      "pydantic": "2.14.4",
+      "joblib": "1.4.2"
+    },
+    "created_at_utc": "2026-12-16T04:30:00Z"
+  },
+  "mlflow_run_id": "00000000000000000000000000000001",
+  "duration_seconds": 12.34,
+  "warnings": [
+    "SYNTHETIC_EXAMPLE_PAYLOAD: Metrics and provenance fields are artificial examples only."
+  ],
+  "error_details": null
+}

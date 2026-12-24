@@ -1,0 +1,40 @@
+{
+  "modifications": [
+    {
+      "test_file": "tests/test_phase4_2b1_effective_isolation.py",
+      "previous_behavior": "Created proc/net fixture files without invoking _verify_local_network_isolation(); tested mountinfo dict parsing only; R54/R55 untested in module; R56 checked checked_paths_count==7 only.",
+      "corrected_behavior": "Invokes _verify_local_network_isolation() positively/negatively, tests _verify_effective_runtime() with tmpfs exec denial vs execution, cgroup v2 limits, RO denial with intact bytes, and per-path open() denial for all 7 forbidden paths.",
+      "reason": "Remediate M1-P4-026 assertion coverage gaps across R50-R56."
+    },
+    {
+      "test_file": "tests/test_phase4_2b1_bounded_execution.py",
+      "previous_behavior": "R38 invoked [sys.executable, '-c', ...] inheriting host Python warning/site environment.",
+      "corrected_behavior": "R38 invokes [sys.executable, '-I', '-c', ...] isolating host startup env noise without weakening stderr rejection in run_bounded_subprocess or parse_and_validate_collector_output.",
+      "reason": "Section 22 external-environment stderr investigation remediation."
+    },
+    {
+      "test_file": "tests/test_phase4_2b1_output_schema.py",
+      "previous_behavior": "R32 and aggregate mismatch calls passed PASS payload without expected_canonical_fingerprint / expected_raw_sha256 / expected_fingerprint_protocol / feature_count.",
+      "corrected_behavior": "Calls provide complete expected identity parameters matching fixture expectations (missing-identity rejection moved to dedicated fail-closed contract tests T11/T12).",
+      "reason": "Strengthened PASS contract for M1-P4-025."
+    },
+    {
+      "test_file": "tests/test_phase4_2_runtime_launcher.py",
+      "previous_behavior": "test_collector_accepts_valid_payload_and_rejects_malicious_stdout called PASS check with stdout only.",
+      "corrected_behavior": "Passes complete expected identity and aggregate parameters matching synthetic fixture.",
+      "reason": "Strengthened PASS contract for M1-P4-025."
+    },
+    {
+      "test_file": "tests/test_phase4_2b1_image_authority.py",
+      "previous_behavior": "_make_approval_dict used 4.2.2 / M1-A09-ADD-03 / stage4_2b2 metadata.",
+      "corrected_behavior": "Updated helper defaults to 4.2.3 / M1-A09-ADD-04 / STAGE_4_2B3_SYNTHETIC_VERIFICATION / stage4_2b3.",
+      "reason": "Supersede Stage 4.2.B.2 approval records in Stage 4.2.B.3 (M1-P4-024)."
+    },
+    {
+      "test_file": "tests/test_phase4_2b2_residual_remediation.py",
+      "previous_behavior": "_make_full_fixtures used 4.2.2 / M1-A09-ADD-03 / stage4_2b2 metadata.",
+      "corrected_behavior": "Updated helper defaults to 4.2.3 / M1-A09-ADD-04 / STAGE_4_2B3_SYNTHETIC_VERIFICATION / stage4_2b3.",
+      "reason": "Supersede Stage 4.2.B.2 approval records in Stage 4.2.B.3 (M1-P4-024)."
+    }
+  ]
+}

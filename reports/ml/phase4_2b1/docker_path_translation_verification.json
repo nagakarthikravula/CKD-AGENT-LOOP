@@ -1,0 +1,8 @@
+{
+  "observed_desktop_source_format": "canonical_windows_drive_path",
+  "allowed_translations": [
+    "canonical_windows",
+    "/run/desktop/mnt/host/<drive>/<rest>",
+    "/host_mnt/<drive>/<rest>"
+  ]
+}

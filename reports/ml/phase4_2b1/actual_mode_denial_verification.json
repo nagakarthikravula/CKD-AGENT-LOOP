@@ -1,0 +1,8 @@
+{
+  "host_cli_real_rc": 1,
+  "container_actual_v2_probe": {
+    "returncode": 1,
+    "stdout": "{\"status\": \"FAIL\", \"runtime_mode\": \"blocked\", \"error_code\": \"DATA_ACCESS_DENIED\", \"message\": \"Actual-data execution is unconditionally disabled during Stage 4.2.B.1.\"}",
+    "stderr": ""
+  }
+}

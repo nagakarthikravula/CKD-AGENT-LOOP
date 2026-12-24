@@ -1,0 +1,33 @@
+{
+  "suites": [
+    "tests/test_phase4_data_access.py",
+    "tests/test_phase4_data_loader.py",
+    "tests/test_phase4_data_validator.py",
+    "tests/test_phase4_data_context.py",
+    "tests/test_phase4_dataset_fingerprint.py",
+    "tests/test_phase4_adversarial.py",
+    "tests/test_phase4_1_isolation_verification.py",
+    "tests/test_phase4_1_synthetic_boundary.py",
+    "tests/test_phase4_1_authority_boundary.py",
+    "tests/test_phase4_1_context_integrity.py",
+    "tests/test_phase4_1_error_sanitization.py",
+    "tests/test_phase4_1_numeric_boundaries.py",
+    "tests/test_phase4_1_adversarial.py",
+    "tests/test_phase4_1_1_boundary_corrections.py",
+    "tests/test_phase4_2_runtime_policy.py",
+    "tests/test_phase4_2_trusted_ingestion.py",
+    "tests/test_phase4_2_actual_provenance.py",
+    "tests/test_phase4_2b1_mount_identity.py",
+    "tests/test_phase4_2b1_ingestion_boundary.py",
+    "tests/test_phase4_2b1_output_schema.py",
+    "tests/test_phase4_2b1_runtime_policy.py",
+    "tests/test_phase4_2b1_effective_isolation.py",
+    "tests/test_phase4_2b1_host_path_aliases.py"
+  ],
+  "returncode": 0,
+  "duration_seconds": 15.25,
+  "passed": 90,
+  "skipped": 0,
+  "failed": 0,
+  "summary": "90 passed in 13.34s"
+}

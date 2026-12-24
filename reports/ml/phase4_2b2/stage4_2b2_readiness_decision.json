@@ -1,0 +1,9 @@
+{
+  "recommendation": "READY_FOR_INDEPENDENT_STAGE_C_REVIEW",
+  "stage_c_acceptance": "PENDING",
+  "stage_d_authorization": "NOT_GRANTED",
+  "actual_v2_verification": "NOT_EXECUTED",
+  "actual_v2_fingerprint": "NOT_ESTABLISHED",
+  "m1_p4_001": "OPEN",
+  "phase5_authorization": "NOT_GRANTED"
+}

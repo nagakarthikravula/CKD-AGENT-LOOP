@@ -1,0 +1,13 @@
+{
+  "Id": "sha256:ea1de01dc53db6c8097ed85da1579229096713bd4e8a197689714491f944f817",
+  "Created": "2026-12-18T04:11:24.242290588Z",
+  "Architecture": "amd64",
+  "Os": "linux",
+  "User": "10001:10001",
+  "WorkingDir": "/app",
+  "Entrypoint": [
+    "python",
+    "/app/scripts/verify_development_runtime.py"
+  ],
+  "LayersCount": 16
+}

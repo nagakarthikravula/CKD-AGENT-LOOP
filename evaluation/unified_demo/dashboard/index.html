@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CKD Agent Loop — Portable Evaluation Dashboard</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark">CKD</div>
+      <div>
+        <h1>CKD Agent Loop</h1>
+        <p class="subtitle">Research Proof of Concept · Portable Member 1 Evaluation Dashboard</p>
+      </div>
+    </div>
+    <div class="actions">
+      <button id="btn-run-all" class="btn btn-primary" type="button">▶ Run Available Demos</button>
+      <span id="toast" class="toast" aria-live="polite"></span>
+    </div>
+  </header>
+
+  <nav class="tabs" role="tablist">
+    <button class="tab active" data-tab="overview" role="tab">Overview</button>
+    <button class="tab" data-tab="ml" role="tab">ML Pipeline</button>
+    <button class="tab" data-tab="agent" role="tab">Autonomous Agent</button>
+    <button class="tab" data-tab="judge" role="tab">Independent Judge</button>
+    <button class="tab" data-tab="architecture" role="tab">Architecture</button>
+    <button class="tab" data-tab="evidence" role="tab">Evidence &amp; Limitations</button>
+  </nav>
+
+  <main class="container">
+    <section id="tab-overview" class="panel active">
+      <div class="banner banner-info">
+        <strong>Portable Publication Copy:</strong> This repository contains Member 1's independently authored ML pipeline and dashboard source only. Separately authorized Member 2 and Member 3 packages are <strong>not included</strong> and display <code>COMPONENT_PACKAGE_REQUIRED</code> until configured locally.
+      </div>
+      <div class="grid grid-3" id="overview-cards"></div>
+      <div class="card">
+        <div class="card-head">
+          <h2>Quick Evaluation Controls</h2>
+          <span class="muted">Fixed, allowlisted read-only actions (no arbitrary commands)</span>
+        </div>
+        <div class="btn-row">
+          <button class="btn" id="btn-ov-ml" type="button">Run ML Read-Only Demo</button>
+          <button class="btn" id="btn-ov-agent" type="button">Check Agent Package</button>
+          <button class="btn" id="btn-ov-judge" type="button">Check / Run Judge Package</button>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Governance &amp; Authorization Snapshot</h2>
+        <div class="chips" id="gov-chips"></div>
+      </div>
+    </section>
+
+    <section id="tab-ml" class="panel">
+      <div class="card-head-row">
+        <div>
+          <h2>Member 1 — ML Pipeline (Development Research Evidence)</h2>
+          <p class="muted">Branch <code>feature/1-ml-pipeline</code> · 0 new predictive fits · Fit Ledger <strong>106/106 CLOSED</strong></p>
+        </div>
+        <button class="btn btn-primary" id="btn-run-ml" type="button">▶ Run ML Demo</button>
+      </div>
+      <div class="grid grid-4" id="ml-kpis"></div>
+      <div class="grid grid-2">
+        <div class="card">
+          <div class="card-head">
+            <h3>Pooled OOF AUROC &amp; Avg. Precision</h3>
+            <span class="badge badge-warn">AUROC ≠ Accuracy</span>
+          </div>
+          <div id="ml-chart"></div>
+          <p class="footnote">Historical Phase 9/10 pooled out-of-fold results (21,000 rows, 7,000 synthetic patients). Dummy Prior reaches 74.74% accuracy solely by predicting all negative.</p>
+        </div>
+        <div class="card">
+          <div class="card-head">
+            <h3>Confusion Matrix (Threshold = 0.50)</h3>
+            <select id="cm-select" class="select" aria-label="Select model"></select>
+          </div>
+          <div id="cm-grid" class="cm-grid"></div>
+          <div id="cm-meta" class="footnote"></div>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Five-Model Comparison (Historical Development Evidence)</h3>
+        <div class="table-wrap"><table id="ml-table"></table></div>
+      </div>
+      <div class="card">
+        <div class="card-head">
+          <h3>Read-Only Demonstration Output</h3>
+          <span id="ml-run-meta" class="muted"></span>
+        </div>
+        <pre id="ml-stdout" class="terminal"></pre>
+      </div>
+    </section>
+
+    <section id="tab-agent" class="panel">
+      <div class="banner banner-amber">
+        <strong>EXTERNAL PACKAGE BOUNDARY:</strong> Recipient-restricted Member 2 Agent evidence is <strong>not included</strong> in this public/shared repository. Configure an authorized local package via <code>config/components.local.json</code> or <code>CKD_AGENT_RESULT_JSON</code>.
+      </div>
+      <div class="card-head-row">
+        <div>
+          <h2>Member 2 — Autonomous Agent</h2>
+          <p class="muted" id="agent-subtitle"></p>
+        </div>
+        <button class="btn" id="btn-run-agent" type="button">↻ Check Agent Evidence</button>
+      </div>
+      <div id="agent-body" class="card"></div>
+    </section>
+
+    <section id="tab-judge" class="panel">
+      <div class="banner banner-amber">
+        <strong>EXTERNAL PACKAGE BOUNDARY:</strong> Recipient-restricted Member 3 Judge demonstration materials are <strong>not included</strong> in this repository. Configure an authorized local package via <code>config/components.local.json</code> or <code>CKD_JUDGE_DEMO_DIR</code>.
+      </div>
+      <div class="card-head-row">
+        <div>
+          <h2>Member 3 — Independent Judge</h2>
+          <p class="muted" id="judge-subtitle"></p>
+        </div>
+        <button class="btn" id="btn-run-judge" type="button">▶ Check / Run Judge</button>
+      </div>
+      <div id="judge-body" class="card"></div>
+    </section>
+
+    <section id="tab-architecture" class="panel">
+      <div class="card">
+        <h2>Intended Integrated CKD Agent Loop Architecture</h2>
+        <p class="muted">Solid lines = independently implemented scope · Dashed amber lines = <strong>intended / pending authorization (NOT live yet)</strong>.</p>
+        <div class="arch-wrap">
+          <svg viewBox="0 0 920 260" width="100%" role="img" aria-label="CKD Agent Loop Architecture">
+            <defs>
+              <marker id="arrow-solid" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto"><polygon points="0 0, 10 3.5, 0 7" fill="#22d3ee"/></marker>
+              <marker id="arrow-dash" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto"><polygon points="0 0, 10 3.5, 0 7" fill="#f59e0b"/></marker>
+            </defs>
+            <rect x="20" y="92" width="145" height="72" rx="10" fill="#132238" stroke="#38bdf8" stroke-width="1.5"/>
+            <text x="92" y="124" text-anchor="middle" fill="#e2e8f0" font-size="13" font-weight="600">Data Engineering</text>
+            <text x="92" y="143" text-anchor="middle" fill="#94a3b8" font-size="11">V2 Dev · 21k rows</text>
+            <rect x="220" y="24" width="190" height="74" rx="10" fill="#102935" stroke="#22d3ee" stroke-width="1.8"/>
+            <text x="315" y="54" text-anchor="middle" fill="#67e8f9" font-size="13" font-weight="700">Member 1 · ML Pipeline</text>
+            <text x="315" y="73" text-anchor="middle" fill="#cbd5e1" font-size="11">LR · RF · XGBoost</text>
+            <rect x="220" y="160" width="190" height="74" rx="10" fill="#2b2110" stroke="#f59e0b" stroke-width="1.8" stroke-dasharray="5,4"/>
+            <text x="315" y="190" text-anchor="middle" fill="#fcd34d" font-size="13" font-weight="700">Member 2 · Auto. Agent</text>
+            <text x="315" y="209" text-anchor="middle" fill="#cbd5e1" font-size="11">External Package Required</text>
+            <rect x="490" y="92" width="190" height="74" rx="10" fill="#142921" stroke="#34d399" stroke-width="1.8" stroke-dasharray="5,4"/>
+            <text x="585" y="122" text-anchor="middle" fill="#6ee7b7" font-size="13" font-weight="700">Member 3 · Indep. Judge</text>
+            <text x="585" y="141" text-anchor="middle" fill="#cbd5e1" font-size="11">External Package Required</text>
+            <rect x="745" y="92" width="155" height="74" rx="10" fill="#1b1e2e" stroke="#64748b" stroke-width="1.5" stroke-dasharray="5,4"/>
+            <text x="822" y="122" text-anchor="middle" fill="#cbd5e1" font-size="12" font-weight="600">Controlled Release</text>
+            <text x="822" y="141" text-anchor="middle" fill="#94a3b8" font-size="11">&amp; Inference Service</text>
+            <line x1="165" y1="112" x2="218" y2="72" stroke="#22d3ee" stroke-width="2" marker-end="url(#arrow-solid)"/>
+            <line x1="295" y1="160" x2="295" y2="102" stroke="#f59e0b" stroke-width="1.8" stroke-dasharray="6,4" marker-end="url(#arrow-dash)"/>
+            <line x1="335" y1="98" x2="335" y2="156" stroke="#f59e0b" stroke-width="1.8" stroke-dasharray="6,4" marker-end="url(#arrow-dash)"/>
+            <line x1="410" y1="184" x2="488" y2="142" stroke="#f59e0b" stroke-width="1.8" stroke-dasharray="6,4" marker-end="url(#arrow-dash)"/>
+            <line x1="490" y1="118" x2="412" y2="162" stroke="#f59e0b" stroke-width="1.8" stroke-dasharray="6,4" marker-end="url(#arrow-dash)"/>
+            <line x1="680" y1="129" x2="743" y2="129" stroke="#f59e0b" stroke-width="1.8" stroke-dasharray="6,4" marker-end="url(#arrow-dash)"/>
+          </svg>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-evidence" class="panel">
+      <div class="card">
+        <h3>Clinical, Research &amp; Publication Limitations</h3>
+        <ul class="clean-list">
+          <li><strong>Simulated Target:</strong> <code>simulated_decline_5pct_12m</code> is a research target — <em>not</em> clinically validated patient outcomes.</li>
+          <li><strong>No Champion / Calibration:</strong> No champion selected, no calibration fitting, no threshold tuning, no official validation executed.</li>
+          <li><strong>M8-64 Qualification:</strong> Aggregate reproduction matched historical M1-A20 (<code>max_abs_diff = 0.000e+00</code>), but raw historical prediction arrays were unavailable.</li>
+          <li><strong>Excluded Restricted Materials:</strong> Third-party Agent/Judge packages, fitted binaries, raw datasets, raw MLflow DBs, genuine ledgers, and internal workstation paths are excluded from GitHub.</li>
+          <li><strong>Presentation-Only Consolidation:</strong> Common launcher does <em>not</em> establish live cross-member runtime integration.</li>
+        </ul>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <span>CKD Agent Loop · Member 1 Portable Evaluation Dashboard</span>
+    <span>Localhost Only (<code>127.0.0.1</code>) · Zero External Requests · Zero Predictive Fits</span>
+  </footer>
+
+  <script src="/app.js"></script>
+</body>
+</html>

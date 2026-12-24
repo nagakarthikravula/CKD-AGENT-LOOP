@@ -1,0 +1,9 @@
+{
+  "prohibited_keys_blocked": true,
+  "sentinel_prefixes_blocked": [
+    "PAT-",
+    "LM-",
+    "RAWROW-"
+  ],
+  "dup_keys_blocked": true
+}

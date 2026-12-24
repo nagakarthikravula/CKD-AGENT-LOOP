@@ -1,0 +1,16 @@
+{
+  "modified_tests": [
+    {
+      "node_id": "tests/test_phase4_2b1_image_authority.py::test_r01_to_r08_independent_image_authority",
+      "old": "Passed synthetic_input_file/root/sha256 & 2-tuple unpack",
+      "new": "Tests caller override fail-closed, 3-tuple (rec,pol,inv), and 4.2.2 fields",
+      "finding": "M1-P4-019, M1-P4-020"
+    },
+    {
+      "node_id": "tests/test_phase4_2b1_bounded_execution.py",
+      "old": "R36/R37/R39/R40 grouped without dedicated full-launcher exit/truncation/cleanup assertions",
+      "new": "Added standalone tests test_r36_nonzero_exit..., test_r37_incomplete..., test_r40_bounded...",
+      "finding": "Section 24 traceability gap"
+    }
+  ]
+}

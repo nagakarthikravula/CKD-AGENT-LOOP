@@ -1,0 +1,31 @@
+{
+  "schema_version": "2.0.0",
+  "run_id": "synthetic-example-run-001",
+  "experiment_id": "exp-synthetic-xgb-0002",
+  "status": "FAILED",
+  "model_type": "xgboost",
+  "hyperparameters": {
+    "n_estimators": 300,
+    "max_depth": 4,
+    "learning_rate": 0.05
+  },
+  "development_cv_metrics": null,
+  "validation_metrics": null,
+  "artifact_manifest": null,
+  "mlflow_run_id": "00000000000000000000000000000002",
+  "duration_seconds": 0.42,
+  "warnings": [
+    "SYNTHETIC_EXAMPLE_PAYLOAD: Failure record is an artificial example only."
+  ],
+  "error_details": {
+    "error_code": "DATASET_MISMATCH",
+    "stage": "data_validation",
+    "message": "Dataset fingerprint mismatch against authorized CKD_ML_Handover_V2 package.",
+    "retryable": false,
+    "safe_context": {
+      "expected_dataset_version": "V2",
+      "observed_dataset_version": "V2",
+      "fingerprint_matched": false
+    }
+  }
+}

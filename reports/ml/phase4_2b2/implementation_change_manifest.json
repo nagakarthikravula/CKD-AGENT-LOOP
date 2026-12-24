@@ -1,0 +1,67 @@
+{
+  "changes": [
+    {
+      "relative_path": "ml/runtime_boundary.py",
+      "original_sha256": "c752ecc862fccf752162403dfc13f9f53e71b504ed2b3695f8714bdcc792fa16",
+      "corrected_sha256": "39985487119ffdac8d44e66ebc5be8b781c04f483cc6cb9884523e2ca0a02cb9",
+      "finding_id": "M1-P4-019, M1-P4-020, M1-P4-021, M1-P4-022",
+      "technical_justification": "Added ApprovedSyntheticSourceInventory, CleanupState, full binding checks in load_and_verify_approved_execution_record, and pre-open/pre-read hardlink & descriptor checks."
+    },
+    {
+      "relative_path": "scripts/launch_development_verification.py",
+      "original_sha256": "97c167dfde4028807385b6bf9f9b5f39b24b27776adc92bf3f16f5db7f49f271",
+      "corrected_sha256": "197fe6e9baa538c6004376292b8abc6580e02c5d4fc071d08a687c1e5eabe0b7",
+      "finding_id": "M1-P4-019, M1-P4-021, M1-P4-023",
+      "technical_justification": "Removed caller path/root/checksum authority override, implemented CleanupState verification via reachable docker info+ps, enforced reader thread completion and non-None int rc."
+    },
+    {
+      "relative_path": "runtime/development/runtime_policy.json",
+      "original_sha256": "409a38499067cc90ee94c49b8eb4464b254d941b0f5ee081b1b387cf3aec5caa",
+      "corrected_sha256": "16039303eea99207d72c26f5a774ffe1f3b85560b11422cf1a447fc7a6377ff2",
+      "finding_id": "M1-P4-020",
+      "technical_justification": "Updated policy_version='4.2.2', stage='STAGE_4_2B2_SYNTHETIC_VERIFICATION'."
+    },
+    {
+      "relative_path": "runtime/development/approved_synthetic_execution.json",
+      "original_sha256": "7592d938b391c5b47a0665c77638c6ff3e3940f1b3d2a8d73706bdd58ab8b11a",
+      "corrected_sha256": "121df2dff9f06c3a382c71f632403fdbaddcdea79a56df65758f68ea208a1637",
+      "finding_id": "M1-P4-020",
+      "technical_justification": "Bound stage4_2b2 image ID, active lifecycle fields, command, build_context_manifest_sha256, approved_source_inventory_sha256."
+    },
+    {
+      "relative_path": "tests/test_phase4_2b1_bounded_execution.py",
+      "original_sha256": "ff4976c97e9061897be09435f553591e8bd5d16201b1a73e518844800239dc54",
+      "corrected_sha256": "d4506bf6773bbdfaebab74bfa7f2afc44e5ce1639b80e3ed8c5b3af03a62cd00",
+      "finding_id": "R36, R37, R39, R40",
+      "technical_justification": "Added dedicated independent tests for R36, R37, R39 cleanup-after-failure, and R40 complete run."
+    },
+    {
+      "relative_path": "tests/test_phase4_2b1_image_authority.py",
+      "original_sha256": "1cad1960350f5c413d474f533db27298c0850f65a777442a1b597f60519f2652",
+      "corrected_sha256": "d72167bbd2d3e113774967158fdd3e5ae95d8ece008c9a9964b21f5ee604dc47",
+      "finding_id": "M1-P4-019, M1-P4-020",
+      "technical_justification": "Updated test helper for 3-tuple return & fixture_id launcher contract."
+    },
+    {
+      "relative_path": "runtime/development/approved_synthetic_sources.json",
+      "original_sha256": "ABSENT_IN_V2",
+      "corrected_sha256": "54bba62d93cf030c7f16de92ecc9f09915d24a78fbb389c80d31c19cca6cd087",
+      "finding_id": "M1-P4-019",
+      "technical_justification": "Operator-controlled synthetic source inventory."
+    },
+    {
+      "relative_path": "runtime/development/approved_build_context_manifest.json",
+      "original_sha256": "ABSENT_IN_V2",
+      "corrected_sha256": "b171016c9d8bb61958c37cc985b593a904acbc0fd3ac9f24cfd19b91a94dbd2c",
+      "finding_id": "M1-P4-020",
+      "technical_justification": "Stage 4.2.B.2 build context manifest bound in approval record."
+    },
+    {
+      "relative_path": "runtime/development/fixtures/syn_3pat_9row_v1/synthetic_train.csv",
+      "original_sha256": "ABSENT_IN_V2",
+      "corrected_sha256": "058ceb3ed534a6d92bda0b93d42749d40b3bdaf67a9749c835400d7b0322c436",
+      "finding_id": "M1-P4-019",
+      "technical_justification": "Deterministic tracked synthetic fixture matching canonical digest."
+    }
+  ]
+}

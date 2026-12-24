@@ -1,0 +1,22 @@
+{
+  "schema_version": "2.0.0",
+  "run_id": "synthetic-example-run-001",
+  "experiment_id": "exp-synthetic-logreg-0001",
+  "model_type": "logistic_regression",
+  "hyperparameters": {
+    "C": 1.0,
+    "penalty": "l2",
+    "solver": "lbfgs",
+    "max_iter": 1000,
+    "class_weight": "balanced"
+  },
+  "dataset_version": "V2",
+  "feature_schema_version": "2.0",
+  "dataset_fingerprint": "1111111111111111111111111111111111111111111111111111111111111111",
+  "random_seed": 42,
+  "cv_folds": 5,
+  "preprocessing_profile": "linear_scaled_median_indicator_onehot",
+  "calibration_method": "none",
+  "decision_threshold": 0.5,
+  "evaluation_protocol_version": "v2-sgkf5-dev-1.0"
+}

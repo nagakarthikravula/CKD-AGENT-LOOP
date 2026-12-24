@@ -1,0 +1,7 @@
+{
+  "active_context": "desktop-linux",
+  "endpoint": "npipe:////./pipe/dockerDesktopLinuxEngine",
+  "docker_host_env_set": false,
+  "docker_context_env_set": false,
+  "is_local_approved_engine": true
+}

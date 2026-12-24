@@ -1,0 +1,12 @@
+{
+  "actual_train_csv_mounted": false,
+  "actual_train_csv_opened": false,
+  "actual_train_csv_hashed": false,
+  "actual_train_csv_copied": false,
+  "official_validation_accessed": false,
+  "actual_optional_targets_accessed": false,
+  "restricted_resources_accessed": false,
+  "actual_v2_verification": "NOT_EXECUTED",
+  "actual_v2_fingerprint": "NOT_ESTABLISHED",
+  "production_lineage_eligibility": false
+}

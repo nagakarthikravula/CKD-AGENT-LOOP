@@ -1,0 +1,39 @@
+{
+  "refinements": [
+    {
+      "refinement_id": "M1-A09-B01",
+      "re_evaluation": "Linux dependency lockfiles & wheel compatibility preserved untouched",
+      "disposition": "SATISFIED"
+    },
+    {
+      "refinement_id": "M1-A09-B02",
+      "re_evaluation": "Immutable image authority independently controlled via approved_synthetic_execution.json",
+      "disposition": "SATISFIED"
+    },
+    {
+      "refinement_id": "M1-A09-B03",
+      "re_evaluation": "Strict recursive Pydantic result schema & streaming 64KiB/8KiB Popen collector with timeout",
+      "disposition": "SATISFIED_WITH_LIMITATIONS"
+    },
+    {
+      "refinement_id": "M1-A09-B04",
+      "re_evaluation": "Independent host approval, full policy inspect, zero-exit enforcement & cleanup verification",
+      "disposition": "SATISFIED_WITH_LIMITATIONS"
+    },
+    {
+      "refinement_id": "M1-A09-B05",
+      "re_evaluation": "Exact canonical/translated mount identity, pre/post ancestor walk, hardlink exclusion & local isolation checks",
+      "disposition": "SATISFIED"
+    },
+    {
+      "refinement_id": "M1-A09-B06",
+      "re_evaluation": "43 protected artifacts & 6 lockfiles verified unchanged; 52-payload build context",
+      "disposition": "SATISFIED"
+    },
+    {
+      "refinement_id": "M1-A09-B07",
+      "re_evaluation": "Arbitrary synthetic reader removed; fixed container reader + actual-mode denial verified",
+      "disposition": "SATISFIED"
+    }
+  ]
+}

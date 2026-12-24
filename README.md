@@ -1,151 +1,44 @@
-# CKD Agentic AI — Data Engineering POC
+# CKD-AGENT-LOOP
+Autonomous feedback-driven ML Agent and Independent Judge for simulated CKD progression prediction.
 
-## Project Overview
+---
 
-A statistically grounded synthetic healthcare data
-generation framework for kidney health screening
-and simulated progression modelling.
+## Final Evaluation Deliverables (Member 1 — ML Pipeline)
 
-## Objectives
+> **Research Prototype Notice:** This repository contains **Member 1's independently authored ML pipeline, tests, technical documentation, and portable evaluation dashboard**. It is **not** clinically validated, **not** production-ready, and does **not** redistribute recipient-restricted Member 2 or Member 3 demonstration packages.
 
-- Integrate real healthcare reference datasets.
-- Generate statistically similar synthetic patients.
-- Simulate longitudinal patient observations.
-- Validate synthetic data quality.
-- Prepare machine-learning-ready datasets.
+### Quick Start (Read-Only, Zero Training, Zero External Packages)
 
-## Technology Stack
+```bash
+# 1. Portable ML evaluation summary demo
+python -B evaluation/ml_demo/ML_Evaluation_Demo.py
 
-- Python
-- Pandas
-- NumPy
-- SciPy
-- Scikit-learn
-- Matplotlib
-- Pytest
-- Gaussian Copula
-- Monte Carlo Simulation
-- CSV and JSON
-- SHA-256
+# 2. Portable localhost-only unified dashboard (127.0.0.1:8765)
+python -B evaluation/unified_demo/launcher.py
+```
 
-## Project Results
+- On Windows, you can also run `evaluation/unified_demo/START_DEMO.bat` or `evaluation/unified_demo/START_DEMO.ps1`.
+- Missing external authorized packages (Member 2 Agent & Member 3 Judge) gracefully display `COMPONENT_PACKAGE_REQUIRED`. To bind locally obtained authorized packages (never committed), copy `evaluation/unified_demo/config/components.example.json` to `components.local.json`.
 
-| Metric | Result |
-|---|---:|
-| Integrated NHANES participants | 15,560 |
-| Real kidney marker cohort | 8,038 |
-| Cleaned UCI records | 400 |
-| Synthetic patients | 10,000 |
-| Longitudinal records | 50,000 |
-| Follow-up duration | 24 months |
-| KS-based similarity | 98.21% |
-| Quality gates passed | 9/9 |
-| Automated tests passed | 35/35 |
-| ML dataset CSV files | 39 |
-| Documented columns | 41 |
-| Patient split overlap | 0 |
+### Historical ML Development Results *(Pooled OOF, 21,000 rows, 7,000 synthetic patients, threshold 0.50)*
 
-## Project Structure
+*AUROC measures ranking/discrimination across thresholds — **not** classification accuracy. Target: `simulated_decline_5pct_12m`.*
 
-- data/ - Source healthcare datasets
-- scripts/ - Data engineering implementation
-- outputs/ - Generated datasets
-- reports/ - Validation and evaluation reports
-- tests/ - Automated tests
-- docs/ - Technical documentation
+| Model | Role | AUROC | Avg. Prec. | Recall | F1 | Brier |
+|---|---|---:|---:|---:|---:|---:|
+| Dummy Prior | Baseline (excl.) | `0.4998` | `0.2525` | `0.0000` | `0.0000` | `0.1888` |
+| eGFR-only LR | Baseline (excl.) | `0.7521` | `0.4766` | `0.6833` | `0.5264` | `0.2037` |
+| Logistic Regression | Primary | `0.7913` | `0.5503` | `0.6939` | `0.5565` | `0.1865` |
+| Random Forest | Primary | `0.7998` | `0.5580` | `0.8089` | `0.5455` | `0.1881` |
+| XGBoost | Primary | **`0.8216`** | **`0.5828`** | `0.6388` | **`0.5781`** | **`0.1556`** |
 
-## Environment Setup
+### Repository Navigation
+- [`evaluation/`](evaluation/README.md) — Portable ML demo, unified dashboard source, final architecture/performance/presentation docs, and verification reports.
+- [`docs/ml/`](docs/ml/README.md) — Complete 17-guide technical reference (architecture, contracts, preprocessing, CV, authorization, artifacts, MLflow, integration, testing, troubleshooting).
+- `ml/` — Core ML pipeline & provisional `ml/integration/` adapters (`21` sanitized error codes).
+- `scripts/run_phase12_nonfitting_tests.py` — Hardened allowlisted non-fitting verification runner (`10/10` positive controls, `8/8` fail-closed exit checks).
 
-Reference environment: Windows, Python 3.14.6.
-
-Create a virtual environment:
-
-    python -m venv .venv
-
-Install dependencies:
-
-    .\.venv\Scripts\python.exe -m pip install -r requirements.txt
-
-## Data Sources
-
-- NHANES
-- UCI Chronic Kidney Disease Dataset
-
-Extract the required source datasets into the
-appropriate data/extracted subdirectories.
-
-## Execution Order
-
-Run the following scripts sequentially using
-the configured Python environment:
-
-1. phase_01_inspection.py
-2. phase_01b_uci_inspection.py
-3. phase_02a_uci_cleaning.py
-4. phase_02b_nhanes_cleaning.py
-5. phase_03_validation_splitting.py
-6. phase_04_eda.py
-7. phase_05_gaussian_copula.py
-8. phase_06_synthetic_generation.py
-9. phase_07_longitudinal_simulation.py
-10. phase_08_quality_evaluation.py
-11. phase_09_ml_preparation.py
-12. phase_09b_target_refinement.py
-13. phase_10b_metadata.py
-
-All scripts are located inside the scripts directory.
-
-Existing outputs may be overwritten during execution.
-Back up completed datasets before regenerating them.
-
-## Automated Testing
-
-    .\.venv\Scripts\python.exe -m pytest tests -v
-
-Recorded POC result: 35 tests passed.
-
-## Documentation
-
-- [Methodology](docs/METHODOLOGY.md)
-- [ML Handover](docs/ML_HANDOVER.md)
-- [Limitations](docs/LIMITATIONS.md)
-- [Data Dictionary](docs/DATA_DICTIONARY.csv)
-- [Dataset Catalog](docs/DATASET_CATALOG.csv)
-- [Feature Glossary](docs/FEATURE_GLOSSARY.csv)
-
-## Project Status
-
-Core data engineering POC completed.
-
-Machine learning training, clinical validation,
-real longitudinal calibration and formal privacy
-validation remain pending.
-
-## Disclaimer
-
-This project is intended for research and educational
-POC experimentation.
-
-It must not be used for clinical diagnosis or
-medical treatment decisions.
-
-
-## Environment Reproducibility
-
-The project dependencies were successfully installed
-in a fresh Python virtual environment.
-
-- Operating system: Windows
-- Python version: 3.14.6
-- Pinned dependencies: 24
-- Dependency conflicts: None
-- Library import checks: Passed
-- Automated tests: 35/35 passed
-- Execution time: 4.20 seconds
-
-Evidence:
-reports/10d_reproducibility_test_results.xml
-
-This verification establishes dependency installation
-and existing dataset validation reproducibility.
-Full data regeneration was not tested.
+### Current Status & Limitations
+- **Member 1 local engineering:** Complete on `feature/1-ml-pipeline` (fit ledger `106/106 CLOSED`, `0` additional authorized fits, `424` historical non-fitting tests passed).
+- **Governance:** Gate A `CLOSED` (spec), Gate B / `DEC-14` / `DEC-15` `OPEN`, Shared V5 `NOT_COLLECTIVELY_APPROVED`, controlled R2 release `WITHHELD`, `M1-A28` `INACTIVE`.
+- **Scientific limitations:** Simulated target, non-chronological patient-grouped CV, `M8-64` aggregate-only reproduction, uncalibrated scores, no champion selected, not clinically validated, live cross-member integration pending.

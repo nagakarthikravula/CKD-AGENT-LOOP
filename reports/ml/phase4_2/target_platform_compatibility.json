@@ -1,0 +1,32 @@
+{
+  "platform": "linux/amd64",
+  "glibc": "2.36",
+  "manylinux_restriction_to_2_17_feasible": false,
+  "supported_wheel_tags_sample": [
+    "cp311-cp311-manylinux_2_36_x86_64",
+    "cp311-cp311-manylinux_2_35_x86_64",
+    "cp311-cp311-manylinux_2_34_x86_64",
+    "cp311-cp311-manylinux_2_33_x86_64",
+    "cp311-cp311-manylinux_2_32_x86_64",
+    "cp311-cp311-manylinux_2_31_x86_64",
+    "cp311-cp311-manylinux_2_30_x86_64",
+    "cp311-cp311-manylinux_2_29_x86_64",
+    "cp311-cp311-manylinux_2_28_x86_64",
+    "cp311-cp311-manylinux_2_27_x86_64",
+    "cp311-cp311-manylinux_2_26_x86_64",
+    "cp311-cp311-manylinux_2_25_x86_64",
+    "cp311-cp311-manylinux_2_24_x86_64",
+    "cp311-cp311-manylinux_2_23_x86_64",
+    "cp311-cp311-manylinux_2_22_x86_64",
+    "cp311-cp311-manylinux_2_21_x86_64",
+    "cp311-cp311-manylinux_2_20_x86_64",
+    "cp311-cp311-manylinux_2_19_x86_64",
+    "cp311-cp311-manylinux_2_18_x86_64",
+    "cp311-cp311-manylinux_2_17_x86_64",
+    "cp311-cp311-manylinux2014_x86_64",
+    "cp311-cp311-manylinux_2_16_x86_64",
+    "cp311-cp311-manylinux_2_15_x86_64",
+    "cp311-cp311-manylinux_2_14_x86_64",
+    "cp311-cp311-manylinux_2_13_x86_64"
+  ]
+}

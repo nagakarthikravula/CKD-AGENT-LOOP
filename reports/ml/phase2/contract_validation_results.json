@@ -1,0 +1,38 @@
+{
+  "phase": "Phase 2.1",
+  "status": "PASS",
+  "contract_module": "ml/contracts_proposal.py",
+  "contract_schema_version": "2.0.0",
+  "target_shared_location_post_approval": "shared/schemas.py",
+  "execution_environment": {
+    "project_venv_untouched": true,
+    "project_venv_packages": ["pip==24.0", "setuptools==65.5.0"],
+    "isolated_test_env": "temporary_venv_outside_repo",
+    "python_version": "3.11.9",
+    "pydantic_version": "2.14.4",
+    "pytest_version": "8.4.2"
+  },
+  "phase1_regression_suite": {
+    "command": ".venv\\Scripts\\python.exe -m unittest discover -s tests -p \"test_phase1_inspection.py\" -v",
+    "total": 45,
+    "passed": 45,
+    "failed": 0,
+    "skipped": 0,
+    "exit_code": 0
+  },
+  "phase2_contract_suite": {
+    "command": "<temp_venv>\\Scripts\\python.exe -m pytest tests/test_phase2_contracts.py -v",
+    "collected": 120,
+    "passed": 120,
+    "failed": 0,
+    "skipped": 0,
+    "exit_code": 0,
+    "note": "Includes all 76 Phase 2 items (with test_16 fixture updated for zero-denominator precision consistency), 8 independent adversarial scenario tests (A1, A2, B1, B2, C, D1, D2, E), and 4 targeted integration hardening tests + coordination count check."
+  },
+  "synthetic_example_payloads_validated": [
+    "docs/ml/phase2/examples/experiment_request.json",
+    "docs/ml/phase2/examples/candidate_success.json",
+    "docs/ml/phase2/examples/candidate_failure.json",
+    "docs/ml/phase2/examples/judge_feedback.json"
+  ]
+}

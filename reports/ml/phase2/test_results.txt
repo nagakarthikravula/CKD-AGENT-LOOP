@@ -1,0 +1,181 @@
+=== PHASE 1 REGRESSION SUITE (.venv Python 3.11.9) [exit=0] ===
+test_01_valid_dataset_inspection_and_report_generation (test_phase1_inspection.Phase1InspectionTests.test_01_valid_dataset_inspection_and_report_generation) ... ok
+test_02_missing_required_file_detection (test_phase1_inspection.Phase1InspectionTests.test_02_missing_required_file_detection) ... ok
+test_03_missing_required_column_detection (test_phase1_inspection.Phase1InspectionTests.test_03_missing_required_column_detection) ... ok
+test_04_unexpected_column_detection (test_phase1_inspection.Phase1InspectionTests.test_04_unexpected_column_detection) ... ok
+test_05_duplicate_csv_header_detection (test_phase1_inspection.Phase1InspectionTests.test_05_duplicate_csv_header_detection) ... ok
+test_06_malformed_csv_row_detection (test_phase1_inspection.Phase1InspectionTests.test_06_malformed_csv_row_detection) ... ok
+test_07_duplicate_landmark_detection (test_phase1_inspection.Phase1InspectionTests.test_07_duplicate_landmark_detection) ... ok
+test_08_missing_patient_identifier_detection (test_phase1_inspection.Phase1InspectionTests.test_08_missing_patient_identifier_detection) ... ok
+test_09_missing_landmark_identifier_detection (test_phase1_inspection.Phase1InspectionTests.test_09_missing_landmark_identifier_detection) ... ok
+test_10_patient_overlap_detection (test_phase1_inspection.Phase1InspectionTests.test_10_patient_overlap_detection) ... ok
+test_11_landmark_overlap_detection (test_phase1_inspection.Phase1InspectionTests.test_11_landmark_overlap_detection) ... ok
+test_12_duplicate_patient_month_detection (test_phase1_inspection.Phase1InspectionTests.test_12_duplicate_patient_month_detection) ... ok
+test_13_invalid_prediction_month_detection (test_phase1_inspection.Phase1InspectionTests.test_13_invalid_prediction_month_detection) ... ok
+test_14_invalid_split_label_detection (test_phase1_inspection.Phase1InspectionTests.test_14_invalid_split_label_detection) ... ok
+test_15_invalid_binary_target_detection (test_phase1_inspection.Phase1InspectionTests.test_15_invalid_binary_target_detection) ... ok
+test_16_missing_target_detection (test_phase1_inspection.Phase1InspectionTests.test_16_missing_target_detection) ... ok
+test_17_unauthorized_predictor_detection (test_phase1_inspection.Phase1InspectionTests.test_17_unauthorized_predictor_detection) ... ok
+test_18_future_outcome_feature_rejection (test_phase1_inspection.Phase1InspectionTests.test_18_future_outcome_feature_rejection) ... ok
+test_19_missing_value_calculation (test_phase1_inspection.Phase1InspectionTests.test_19_missing_value_calculation) ... ok
+test_20_invalid_numerical_value_detection (test_phase1_inspection.Phase1InspectionTests.test_20_invalid_numerical_value_detection) ... ok
+test_21_infinite_and_nan_numerical_value_detection (test_phase1_inspection.Phase1InspectionTests.test_21_infinite_and_nan_numerical_value_detection) ... ok
+test_22_unexpected_categorical_value_detection (test_phase1_inspection.Phase1InspectionTests.test_22_unexpected_categorical_value_detection) ... ok
+test_23_optional_target_alignment_mismatch_detection (test_phase1_inspection.Phase1InspectionTests.test_23_optional_target_alignment_mismatch_detection) ... ok
+test_24_primary_target_disagreement_detection (test_phase1_inspection.Phase1InspectionTests.test_24_primary_target_disagreement_detection) ... ok
+test_25_sha256_fingerprint_reproducibility_and_immutability (test_phase1_inspection.Phase1InspectionTests.test_25_sha256_fingerprint_reproducibility_and_immutability) ... ok
+test_26_nested_decline_threshold_violation_detection (test_phase1_inspection.Phase1InspectionTests.test_26_nested_decline_threshold_violation_detection) ... ok
+test_27_deterministic_report_output_excluding_timestamps (test_phase1_inspection.Phase1InspectionTests.test_27_deterministic_report_output_excluding_timestamps) ... ok
+test_28_numeric_stats_and_quantiles (test_phase1_inspection.Phase1InspectionTests.test_28_numeric_stats_and_quantiles) ... ok
+test_29_cli_exit_code_nonzero_on_critical_failure (test_phase1_inspection.Phase1InspectionTests.test_29_cli_exit_code_nonzero_on_critical_failure) ... ok
+test_30_incorrect_feature_schema_version_rejected (test_phase1_inspection.Phase1InspectionTests.test_30_incorrect_feature_schema_version_rejected) ... ok
+test_31_incorrect_prediction_horizon_rejected (test_phase1_inspection.Phase1InspectionTests.test_31_incorrect_prediction_horizon_rejected) ... ok
+test_32_incorrect_feature_dictionary_missing_count_rejected (test_phase1_inspection.Phase1InspectionTests.test_32_incorrect_feature_dictionary_missing_count_rejected) ... ok
+test_33_unexpected_handover_file_rejected_without_reading (test_phase1_inspection.Phase1InspectionTests.test_33_unexpected_handover_file_rejected_without_reading) ... ok
+test_34_incorrect_dataset_summary_count_rejected (test_phase1_inspection.Phase1InspectionTests.test_34_incorrect_dataset_summary_count_rejected) ... ok
+test_35_unexpected_missing_or_populated_predictor_by_month_rejected (test_phase1_inspection.Phase1InspectionTests.test_35_unexpected_missing_or_populated_predictor_by_month_rejected) ... ok
+test_36_incorrect_dataset_version_rejected (test_phase1_inspection.Phase1InspectionTests.test_36_incorrect_dataset_version_rejected) ... ok
+test_37_invalid_target_schema_semantics_and_classes_rejected (test_phase1_inspection.Phase1InspectionTests.test_37_invalid_target_schema_semantics_and_classes_rejected) ... ok
+test_38_duplicate_schema_list_entries_rejected (test_phase1_inspection.Phase1InspectionTests.test_38_duplicate_schema_list_entries_rejected) ... ok
+test_39_predictor_in_excluded_from_model_rejected (test_phase1_inspection.Phase1InspectionTests.test_39_predictor_in_excluded_from_model_rejected) ... ok
+test_40_integer_predictor_float_value_rejected (test_phase1_inspection.Phase1InspectionTests.test_40_integer_predictor_float_value_rejected) ... ok
+test_41_malformed_csv_quotation_syntax_rejected (test_phase1_inspection.Phase1InspectionTests.test_41_malformed_csv_quotation_syntax_rejected) ... ok
+test_42_empty_primary_dataset_rejected (test_phase1_inspection.Phase1InspectionTests.test_42_empty_primary_dataset_rejected) ... ok
+test_43_unsafe_output_dir_inside_data_dir_rejected (test_phase1_inspection.Phase1InspectionTests.test_43_unsafe_output_dir_inside_data_dir_rejected) ... ok
+test_44_stale_pass_reports_overwritten_on_subsequent_failure (test_phase1_inspection.Phase1InspectionTests.test_44_stale_pass_reports_overwritten_on_subsequent_failure) ... ok
+test_45_v2_reference_counts_enforcement (test_phase1_inspection.Phase1InspectionTests.test_45_v2_reference_counts_enforcement) ... ok
+
+----------------------------------------------------------------------
+Ran 45 tests in 1.982s
+
+OK
+
+=== PHASE 2.1 CONTRACT & HARDENING SUITE (isolated temp venv Python 3.11.9, pydantic==2.14.4, pytest==8.4.2) [exit=0] ===
+============================= test session starts =============================
+platform win32 -- Python 3.11.9, pytest-8.4.2, pluggy-1.7.0 -- C:\Users\nagak\AppData\Local\Temp\ckd_phase2_isolated_venv\Scripts\python.exe
+cachedir: .pytest_cache
+rootdir: E:\CKD_AGENT_LOOP
+collecting ... collected 120 items
+
+tests/test_phase2_contracts.py::test_01_valid_experiment_request PASSED  [  0%]
+tests/test_phase2_contracts.py::test_02_missing_required_request_field PASSED [  1%]
+tests/test_phase2_contracts.py::test_03_unsupported_schema_version PASSED [  2%]
+tests/test_phase2_contracts.py::test_04_unsupported_model_type PASSED    [  3%]
+tests/test_phase2_contracts.py::test_05_invalid_hyperparameter_type_and_domain[bad_hp0] PASSED [  4%]
+tests/test_phase2_contracts.py::test_05_invalid_hyperparameter_type_and_domain[bad_hp1] PASSED [  5%]
+tests/test_phase2_contracts.py::test_05_invalid_hyperparameter_type_and_domain[bad_hp2] PASSED [  5%]
+tests/test_phase2_contracts.py::test_05_invalid_hyperparameter_type_and_domain[bad_hp3] PASSED [  6%]
+tests/test_phase2_contracts.py::test_05_invalid_hyperparameter_type_and_domain[bad_hp4] PASSED [  7%]
+tests/test_phase2_contracts.py::test_05_invalid_hyperparameter_type_and_domain[bad_hp5] PASSED [  8%]
+tests/test_phase2_contracts.py::test_06_invalid_random_seed[-1] PASSED   [  9%]
+tests/test_phase2_contracts.py::test_06_invalid_random_seed[2147483648] PASSED [ 10%]
+tests/test_phase2_contracts.py::test_06_invalid_random_seed[True] PASSED [ 10%]
+tests/test_phase2_contracts.py::test_06_invalid_random_seed[42] PASSED   [ 11%]
+tests/test_phase2_contracts.py::test_06_invalid_random_seed[3.14] PASSED [ 12%]
+tests/test_phase2_contracts.py::test_07_invalid_cv_fold_count[0] PASSED  [ 13%]
+tests/test_phase2_contracts.py::test_07_invalid_cv_fold_count[1] PASSED  [ 14%]
+tests/test_phase2_contracts.py::test_07_invalid_cv_fold_count[21] PASSED [ 15%]
+tests/test_phase2_contracts.py::test_07_invalid_cv_fold_count[True] PASSED [ 15%]
+tests/test_phase2_contracts.py::test_07_invalid_cv_fold_count[5.0] PASSED [ 16%]
+tests/test_phase2_contracts.py::test_08_invalid_decision_threshold[0.0] PASSED [ 17%]
+tests/test_phase2_contracts.py::test_08_invalid_decision_threshold[1.0] PASSED [ 18%]
+tests/test_phase2_contracts.py::test_08_invalid_decision_threshold[-0.2] PASSED [ 19%]
+tests/test_phase2_contracts.py::test_08_invalid_decision_threshold[1.5] PASSED [ 20%]
+tests/test_phase2_contracts.py::test_08_invalid_decision_threshold[nan] PASSED [ 20%]
+tests/test_phase2_contracts.py::test_08_invalid_decision_threshold[inf] PASSED [ 21%]
+tests/test_phase2_contracts.py::test_09_unexpected_request_fields PASSED [ 22%]
+tests/test_phase2_contracts.py::test_10_invalid_experiment_identifier[] PASSED [ 23%]
+tests/test_phase2_contracts.py::test_10_invalid_experiment_identifier[a] PASSED [ 24%]
+tests/test_phase2_contracts.py::test_10_invalid_experiment_identifier[.hidden] PASSED [ 25%]
+tests/test_phase2_contracts.py::test_10_invalid_experiment_identifier[-dash] PASSED [ 25%]
+tests/test_phase2_contracts.py::test_10_invalid_experiment_identifier[bad space] PASSED [ 26%]
+tests/test_phase2_contracts.py::test_10_invalid_experiment_identifier[CON] PASSED [ 27%]
+tests/test_phase2_contracts.py::test_10_invalid_experiment_identifier[LPT1] PASSED [ 28%]
+tests/test_phase2_contracts.py::test_10_invalid_experiment_identifier[trailing-dot.] PASSED [ 29%]
+tests/test_phase2_contracts.py::test_11a_path_traversal_in_artifact_and_experiment_identifiers[../escape] PASSED [ 30%]
+tests/test_phase2_contracts.py::test_11a_path_traversal_in_artifact_and_experiment_identifiers[..\\escape] PASSED [ 30%]
+tests/test_phase2_contracts.py::test_11a_path_traversal_in_artifact_and_experiment_identifiers[a/b] PASSED [ 31%]
+tests/test_phase2_contracts.py::test_11a_path_traversal_in_artifact_and_experiment_identifiers[a\\b] PASSED [ 32%]
+tests/test_phase2_contracts.py::test_11a_path_traversal_in_artifact_and_experiment_identifiers[exp\x00id] PASSED [ 33%]
+tests/test_phase2_contracts.py::test_11b_path_traversal_and_host_paths_in_artifact_uri[artifacts/../secret/pipeline.joblib] PASSED [ 34%]
+tests/test_phase2_contracts.py::test_11b_path_traversal_and_host_paths_in_artifact_uri[C:\\CKD\\artifacts\\exp-logreg-0001\\pipeline.joblib] PASSED [ 35%]
+tests/test_phase2_contracts.py::test_11b_path_traversal_and_host_paths_in_artifact_uri[/etc/passwd] PASSED [ 35%]
+tests/test_phase2_contracts.py::test_11b_path_traversal_and_host_paths_in_artifact_uri[file:///C:/artifacts/exp-logreg-0001/pipeline.joblib] PASSED [ 36%]
+tests/test_phase2_contracts.py::test_11b_path_traversal_and_host_paths_in_artifact_uri[artifacts/synthetic-run-001/other-exp/pipeline.joblib] PASSED [ 37%]
+tests/test_phase2_contracts.py::test_11b_path_traversal_and_host_paths_in_artifact_uri[artifacts/wrong-run/exp-logreg-0001/pipeline.joblib] PASSED [ 38%]
+tests/test_phase2_contracts.py::test_11b_path_traversal_and_host_paths_in_artifact_uri[mlflow-artifacts://etc/exp-logreg-0001/pipeline.joblib] PASSED [ 39%]
+tests/test_phase2_contracts.py::test_11b_path_traversal_and_host_paths_in_artifact_uri[mlflow-artifacts:/synthetic-run-001/exp-logreg-0001/pipeline.joblib] PASSED [ 40%]
+tests/test_phase2_contracts.py::test_11b_path_traversal_and_host_paths_in_artifact_uri[artifacts/synthetic-run-001/exp-logreg-0001/%2e%2e/pipeline.joblib] PASSED [ 40%]
+tests/test_phase2_contracts.py::test_11b_path_traversal_and_host_paths_in_artifact_uri[artifacts/synthetic-run-001/exp-logreg-0001/wrong.pkl] PASSED [ 41%]
+tests/test_phase2_contracts.py::test_12_valid_metrics_report PASSED      [ 42%]
+tests/test_phase2_contracts.py::test_13_out_of_range_probability_based_metric[auroc-1.05] PASSED [ 43%]
+tests/test_phase2_contracts.py::test_13_out_of_range_probability_based_metric[auroc--0.01] PASSED [ 44%]
+tests/test_phase2_contracts.py::test_13_out_of_range_probability_based_metric[average_precision-1.2] PASSED [ 45%]
+tests/test_phase2_contracts.py::test_13_out_of_range_probability_based_metric[brier_score--0.1] PASSED [ 45%]
+tests/test_phase2_contracts.py::test_14_nan_metric_rejection PASSED      [ 46%]
+tests/test_phase2_contracts.py::test_15_infinity_metric_rejection[inf] PASSED [ 47%]
+tests/test_phase2_contracts.py::test_15_infinity_metric_rejection[-inf] PASSED [ 48%]
+tests/test_phase2_contracts.py::test_16_undefined_metric_with_and_without_reason PASSED [ 49%]
+tests/test_phase2_contracts.py::test_17_invalid_confusion_matrix PASSED  [ 50%]
+tests/test_phase2_contracts.py::test_18_confusion_matrix_sample_count_inconsistency PASSED [ 50%]
+tests/test_phase2_contracts.py::test_19_valid_artifact_manifest PASSED   [ 51%]
+tests/test_phase2_contracts.py::test_20_invalid_sha256_checksum[short] PASSED [ 52%]
+tests/test_phase2_contracts.py::test_20_invalid_sha256_checksum[zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz] PASSED [ 53%]
+tests/test_phase2_contracts.py::test_20_invalid_sha256_checksum[AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA] PASSED [ 54%]
+tests/test_phase2_contracts.py::test_20_invalid_sha256_checksum[1234] PASSED [ 55%]
+tests/test_phase2_contracts.py::test_20_invalid_sha256_checksum[aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n] PASSED [ 55%]
+tests/test_phase2_contracts.py::test_21_missing_artifact_provenance PASSED [ 56%]
+tests/test_phase2_contracts.py::test_22_valid_successful_candidate_result PASSED [ 57%]
+tests/test_phase2_contracts.py::test_23_successful_result_missing_mandatory_artifact_evidence PASSED [ 58%]
+tests/test_phase2_contracts.py::test_24_valid_failed_candidate_result PASSED [ 59%]
+tests/test_phase2_contracts.py::test_25_failed_result_missing_structured_error_or_having_fabricated_metrics PASSED [ 60%]
+tests/test_phase2_contracts.py::test_26_invalid_candidate_execution_status PASSED [ 60%]
+tests/test_phase2_contracts.py::test_27_valid_judge_feedback PASSED      [ 61%]
+tests/test_phase2_contracts.py::test_28_invalid_judge_verdict PASSED     [ 62%]
+tests/test_phase2_contracts.py::test_29_fail_candidate_marked_eligible_rejected PASSED [ 63%]
+tests/test_phase2_contracts.py::test_30_inconclusive_candidate_marked_eligible_rejected PASSED [ 64%]
+tests/test_phase2_contracts.py::test_31_json_serialization_and_deserialization_round_trip PASSED [ 65%]
+tests/test_phase2_contracts.py::test_32_rejection_of_unknown_contract_fields PASSED [ 65%]
+tests/test_phase2_contracts.py::test_33_inconsistent_experiment_identifiers_across_nested_contracts PASSED [ 66%]
+tests/test_phase2_contracts.py::test_34_synthetic_example_payload_validation PASSED [ 67%]
+tests/test_phase2_contracts.py::test_35_separation_of_development_and_restricted_evaluation_scopes PASSED [ 68%]
+tests/test_phase2_contracts.py::test_36_train_candidate_stub_raises_not_implemented PASSED [ 69%]
+tests/test_phase2_contracts.py::test_adv_a1_logistic_elasticnet_requires_non_null_l1_ratio_and_valid_solver_combo PASSED [ 70%]
+tests/test_phase2_contracts.py::test_adv_a2_invalid_n_jobs_rejected_for_tree_models[bad-random_forest] PASSED [ 70%]
+tests/test_phase2_contracts.py::test_adv_a2_invalid_n_jobs_rejected_for_tree_models[bad-xgboost] PASSED [ 71%]
+tests/test_phase2_contracts.py::test_adv_a2_invalid_n_jobs_rejected_for_tree_models[True-random_forest] PASSED [ 72%]
+tests/test_phase2_contracts.py::test_adv_a2_invalid_n_jobs_rejected_for_tree_models[True-xgboost] PASSED [ 73%]
+tests/test_phase2_contracts.py::test_adv_a2_invalid_n_jobs_rejected_for_tree_models[1.5-random_forest] PASSED [ 74%]
+tests/test_phase2_contracts.py::test_adv_a2_invalid_n_jobs_rejected_for_tree_models[1.5-xgboost] PASSED [ 75%]
+tests/test_phase2_contracts.py::test_adv_a2_invalid_n_jobs_rejected_for_tree_models[0-random_forest] PASSED [ 75%]
+tests/test_phase2_contracts.py::test_adv_a2_invalid_n_jobs_rejected_for_tree_models[0-xgboost] PASSED [ 76%]
+tests/test_phase2_contracts.py::test_adv_a2_invalid_n_jobs_rejected_for_tree_models[-1-random_forest] PASSED [ 77%]
+tests/test_phase2_contracts.py::test_adv_a2_invalid_n_jobs_rejected_for_tree_models[-1-xgboost] PASSED [ 78%]
+tests/test_phase2_contracts.py::test_adv_a2_invalid_n_jobs_rejected_for_tree_models[-2-random_forest] PASSED [ 79%]
+tests/test_phase2_contracts.py::test_adv_a2_invalid_n_jobs_rejected_for_tree_models[-2-xgboost] PASSED [ 80%]
+tests/test_phase2_contracts.py::test_adv_a2_invalid_n_jobs_rejected_for_tree_models[64-random_forest] PASSED [ 80%]
+tests/test_phase2_contracts.py::test_adv_a2_invalid_n_jobs_rejected_for_tree_models[64-xgboost] PASSED [ 81%]
+tests/test_phase2_contracts.py::test_adv_a2_invalid_n_jobs_rejected_for_tree_models[None-random_forest] PASSED [ 82%]
+tests/test_phase2_contracts.py::test_adv_a2_invalid_n_jobs_rejected_for_tree_models[None-xgboost] PASSED [ 83%]
+tests/test_phase2_contracts.py::test_adv_a2_valid_bounded_n_jobs_accepted PASSED [ 84%]
+tests/test_phase2_contracts.py::test_adv_b1_identifier_whitespace_newline_trailing_dot_rejected[valid-id\n] PASSED [ 85%]
+tests/test_phase2_contracts.py::test_adv_b1_identifier_whitespace_newline_trailing_dot_rejected[valid-id\r] PASSED [ 85%]
+tests/test_phase2_contracts.py::test_adv_b1_identifier_whitespace_newline_trailing_dot_rejected[valid-id\t] PASSED [ 86%]
+tests/test_phase2_contracts.py::test_adv_b1_identifier_whitespace_newline_trailing_dot_rejected[valid-id ] PASSED [ 87%]
+tests/test_phase2_contracts.py::test_adv_b1_identifier_whitespace_newline_trailing_dot_rejected[ valid-id] PASSED [ 88%]
+tests/test_phase2_contracts.py::test_adv_b1_identifier_whitespace_newline_trailing_dot_rejected[valid\nid] PASSED [ 89%]
+tests/test_phase2_contracts.py::test_adv_b1_identifier_whitespace_newline_trailing_dot_rejected[valid-id.] PASSED [ 90%]
+tests/test_phase2_contracts.py::test_adv_b2_sha256_whitespace_and_newline_rejected[aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n] PASSED [ 90%]
+tests/test_phase2_contracts.py::test_adv_b2_sha256_whitespace_and_newline_rejected[aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\r\n] PASSED [ 91%]
+tests/test_phase2_contracts.py::test_adv_b2_sha256_whitespace_and_newline_rejected[aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa ] PASSED [ 92%]
+tests/test_phase2_contracts.py::test_adv_b2_sha256_whitespace_and_newline_rejected[\taaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa] PASSED [ 93%]
+tests/test_phase2_contracts.py::test_adv_b2_sha256_whitespace_and_newline_rejected[aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaag] PASSED [ 94%]
+tests/test_phase2_contracts.py::test_adv_c_evaluation_protocol_compatibility_enforced PASSED [ 95%]
+tests/test_phase2_contracts.py::test_adv_d1_d2_artifact_uri_authority_and_cross_run_binding_rejected PASSED [ 95%]
+tests/test_phase2_contracts.py::test_adv_e_metric_mathematical_consistency_and_undefined_checks PASSED [ 96%]
+tests/test_phase2_contracts.py::test_hardening_request_to_result_binding PASSED [ 97%]
+tests/test_phase2_contracts.py::test_hardening_candidate_to_judge_binding_and_dummy_exclusion PASSED [ 98%]
+tests/test_phase2_contracts.py::test_hardening_frozen_contract_immutability PASSED [ 99%]
+tests/test_phase2_contracts.py::test_coordination_decision_matrix_counts_consistent PASSED [100%]
+
+============================= 120 passed in 0.32s =============================

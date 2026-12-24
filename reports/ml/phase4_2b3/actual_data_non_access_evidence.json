@@ -1,0 +1,22 @@
+{
+  "actual_train_csv_opened": false,
+  "actual_train_csv_read": false,
+  "actual_train_csv_hashed": false,
+  "actual_train_csv_copied": false,
+  "actual_train_csv_mounted": false,
+  "official_validation_accessed": false,
+  "actual_optional_targets_accessed": false,
+  "restricted_final_resources_accessed": false,
+  "actual_v2_verification": "NOT_EXECUTED",
+  "actual_v2_fingerprint": "NOT_ESTABLISHED",
+  "production_lineage_eligible": false,
+  "build_context_prohibited_datasets_included": false,
+  "source_inventory_classification": "SYNTHETIC_FIXTURE",
+  "live_container_mount_destinations": [
+    "/workspace/input/synthetic_train.csv",
+    "/workspace/configs/ml/development.yaml",
+    "/workspace/data/schema/feature_dictionary.csv",
+    "/workspace/data/schema/feature_schema.json",
+    "/workspace/data/schema/target_schema.json"
+  ]
+}

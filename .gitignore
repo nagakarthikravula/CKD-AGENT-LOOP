@@ -2,29 +2,80 @@
 .venv/
 .venv_repro/
 venv/
+env/
 
-# Python cache
+# Python cache & generated files
 __pycache__/
-*.pyc
+*.py[cod]
+*.egg-info/
 .pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
 
-# IDE
-.vscode/
-
-# Secrets
+# Local environment and credentials
 .env
 .env.*
+!.env.example
+*.pem
+*.key
 
-# Generated data and reports
+# Local datasets & restricted evaluation data
 data/
+datasets/
+*.parquet
+*.zip
+dist/
+restricted/
+final_test/
+
+# Trained model artifacts & MLflow local tracking
+artifacts/
+models/
+*.joblib
+*.pkl
+*.pickle
+*.ubj
+mlruns/
+mlartifacts/
+mlflow.db
+*.sqlite
+*.sqlite3
+
+# Generated data, logs, and outputs
 outputs/
-reports/
 logs/
+*.log
 
 # Data-derived metadata
 docs/DATA_DICTIONARY.csv
 docs/DATASET_CATALOG.csv
 
-# Generated packages
-*.zip
-dist/
+# IDE and operating system
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+.ipynb_checkpoints/
+
+# Runtime state, genuine ledgers, and isolated MLflow home (Phase 13 / M1-A25)
+/runtime/phase8/
+/runtime/mlflow_local_home/
+/runtime/phase*/
+*.lock
+
+# Unapproved repo-root duplicate config (preserves configs/ml/development.yaml)
+/development.yaml
+
+# Patient-level or temporary evidence outputs
+patient_outputs/
+temp/
+tmp/
+
+# Local unified demo package overrides, incoming archives, and private outputs
+evaluation/unified_demo/config/components.local.json
+evaluation/unified_demo/incoming/
+evaluation/unified_demo/components/
+evaluation/unified_demo/results/
+evaluation/unified_demo/logs/

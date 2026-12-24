@@ -1,0 +1,54 @@
+{
+  "findings": [
+    {
+      "finding_id": "M1-P4-001",
+      "status": "OPEN",
+      "notes": "Pending Stage 4.2.C independent acceptance and authorized Stage 4.2.D actual V2 run"
+    },
+    {
+      "finding_id": "M1-P4-002",
+      "status": "PRESERVED_ACCEPTED_CORRECTION",
+      "notes": "Fail-closed OS isolation verification intact on host & container"
+    },
+    {
+      "finding_id": "M1-P4-003",
+      "status": "PRESERVED_ACCEPTED_CORRECTION",
+      "notes": "No arbitrary host synthetic filesystem loader bypass"
+    },
+    {
+      "finding_id": "M1-P4-004",
+      "status": "PRESERVED_ACCEPTED_CORRECTION",
+      "notes": "Caller-controlled authority provenance remains rejected"
+    },
+    {
+      "finding_id": "M1-P4-005",
+      "status": "PRESERVED_ACCEPTED_CORRECTION",
+      "notes": "DatasetContext integrity and defensive copy invariants intact"
+    },
+    {
+      "finding_id": "M1-P4-006",
+      "status": "PRESERVED_ACCEPTED_CORRECTION",
+      "notes": "Schema alignment and target checks preserved"
+    },
+    {
+      "finding_id": "M1-P4-007",
+      "status": "PRESERVED_ACCEPTED_CORRECTION",
+      "notes": "Canonical fingerprint protocol preserved cleanly"
+    },
+    {
+      "finding_id": "M1-P4-008",
+      "status": "PRESERVED_ACCEPTED_CORRECTION",
+      "notes": "Internal actual-data snapshot reader remains blocked during Stage 4.2.B"
+    },
+    {
+      "finding_id": "M1-P4-009",
+      "status": "PRESERVED_ACCEPTED_CORRECTION",
+      "notes": "Fabricated actual V2 provenance rejected in DatasetContext/ValidationReport"
+    },
+    {
+      "finding_id": "M1-P4-010",
+      "status": "PRESERVED_ACCEPTED_CORRECTION",
+      "notes": "Strict float64/int64 numeric conversion boundaries intact"
+    }
+  ]
+}

@@ -1,0 +1,5 @@
+{
+  "requires_reader_finish": true,
+  "forbids_reader_error": true,
+  "forbids_none_returncode": true
+}

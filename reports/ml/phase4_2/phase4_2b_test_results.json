@@ -1,0 +1,42 @@
+{
+  "host_phase4_2": {
+    "returncode": 0,
+    "passed": 76,
+    "skipped": 0,
+    "failed": 0,
+    "summary": "76 passed in 2.42s"
+  },
+  "host_combined": {
+    "returncode": 0,
+    "passed": 396,
+    "skipped": 1,
+    "failed": 0,
+    "summary": "396 passed, 1 skipped, 2 warnings in 45.33s"
+  },
+  "container_restricted_suites": {
+    "suites": [
+      "tests/test_phase4_data_access.py",
+      "tests/test_phase4_data_loader.py",
+      "tests/test_phase4_data_validator.py",
+      "tests/test_phase4_data_context.py",
+      "tests/test_phase4_dataset_fingerprint.py",
+      "tests/test_phase4_adversarial.py",
+      "tests/test_phase4_1_isolation_verification.py",
+      "tests/test_phase4_1_synthetic_boundary.py",
+      "tests/test_phase4_1_authority_boundary.py",
+      "tests/test_phase4_1_context_integrity.py",
+      "tests/test_phase4_1_error_sanitization.py",
+      "tests/test_phase4_1_numeric_boundaries.py",
+      "tests/test_phase4_1_adversarial.py",
+      "tests/test_phase4_1_1_boundary_corrections.py",
+      "tests/test_phase4_2_runtime_policy.py",
+      "tests/test_phase4_2_trusted_ingestion.py",
+      "tests/test_phase4_2_actual_provenance.py"
+    ],
+    "returncode": 0,
+    "passed": 84,
+    "skipped": 0,
+    "failed": 0,
+    "summary": "84 passed in 11.02s"
+  }
+}

@@ -1,0 +1,61 @@
+{
+  "inventory_version": "4.2.3",
+  "execution_scope": "STAGE_4_2B3_SYNTHETIC_VERIFICATION",
+  "approved_fixture_id": "syn-3pat-9row-v1",
+  "file_classification": "SYNTHETIC_FIXTURE",
+  "expected_canonical_fingerprint": "2abf760eb7a4c7b2c3407f5e82015a513c49ab5c8c706523364738a9fd83d600",
+  "expected_aggregates": {
+    "row_count": 9,
+    "patient_count": 3,
+    "positive_count": 4,
+    "negative_count": 5,
+    "feature_count": 37
+  },
+  "sources": [
+    {
+      "role": "synthetic_input",
+      "relative_path": "runtime/development/fixtures/syn_3pat_9row_v1/synthetic_train.csv",
+      "approved_root_relpath": "runtime/development/fixtures/syn_3pat_9row_v1",
+      "destination": "/workspace/input/synthetic_train.csv",
+      "expected_sha256": "058ceb3ed534a6d92bda0b93d42749d40b3bdaf67a9749c835400d7b0322c436",
+      "max_bytes": 67108864,
+      "file_classification": "SYNTHETIC_FIXTURE"
+    },
+    {
+      "role": "schema_feature_json",
+      "relative_path": "data/schema/feature_schema.json",
+      "approved_root_relpath": "data/schema",
+      "destination": "/workspace/data/schema/feature_schema.json",
+      "expected_sha256": "6e94d7224a434ef8e10ff0f6058842e1788f0a197d83481c5e346b3df0c3b179",
+      "max_bytes": 1048576,
+      "file_classification": "NON_PATIENT_SCHEMA"
+    },
+    {
+      "role": "schema_feature_dict",
+      "relative_path": "data/schema/feature_dictionary.csv",
+      "approved_root_relpath": "data/schema",
+      "destination": "/workspace/data/schema/feature_dictionary.csv",
+      "expected_sha256": "0ca04b1b95d917d113ed516325aaa1cbf9e28229f4825b12bd82fb43065127d4",
+      "max_bytes": 1048576,
+      "file_classification": "NON_PATIENT_SCHEMA"
+    },
+    {
+      "role": "schema_target_json",
+      "relative_path": "data/schema/target_schema.json",
+      "approved_root_relpath": "data/schema",
+      "destination": "/workspace/data/schema/target_schema.json",
+      "expected_sha256": "168ebcac8b0d6da9d7e0238b2ed23486074faa106e28bb8b8596f8d08c43f5a6",
+      "max_bytes": 1048576,
+      "file_classification": "NON_PATIENT_SCHEMA"
+    },
+    {
+      "role": "development_config",
+      "relative_path": "configs/ml/development.yaml",
+      "approved_root_relpath": "configs/ml",
+      "destination": "/workspace/configs/ml/development.yaml",
+      "expected_sha256": "612d9f33dda28fe98e46508a67cdffa584f2696fa401e4723e494dc44493eed2",
+      "max_bytes": 262144,
+      "file_classification": "DEVELOPMENT_CONFIG"
+    }
+  ]
+}

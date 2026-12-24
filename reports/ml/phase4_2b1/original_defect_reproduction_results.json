@@ -1,0 +1,54 @@
+{
+  "M1-P4-011": {
+    "disposition": "CONFIRMED",
+    "expected_a": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "observed_accepted_image_id": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "note": "Original V1 resolved expected_image_id directly from caller-selected image_ref 'caller-selected:B' and ran it."
+  },
+  "M1-P4-012": {
+    "disposition": "CONFIRMED",
+    "expected_source": "C:\\Users\\nagak\\AppData\\Local\\Temp\\v1_repro_jbunpwzc\\dir_a\\synthetic_train.csv",
+    "substituted_source": "C:\\Users\\nagak\\AppData\\Local\\Temp\\v1_repro_jbunpwzc\\dir_b\\synthetic_train.csv",
+    "observed_accepted": true
+  },
+  "M1-P4-013": {
+    "disposition": "CONFIRMED",
+    "arbitrary_path": "C:\\Users\\nagak\\AppData\\Local\\Temp\\v1_repro_jbunpwzc\\arbitrary_unapproved\\arbitrary_canary.csv",
+    "opened_via_os_open": true,
+    "validation_status": "PASS"
+  },
+  "M1-P4-014": {
+    "disposition": "CONFIRMED",
+    "accepted_unexpected_nested_keys": true,
+    "accepted_bool_row_count": true,
+    "accepted_wrong_feature_count": true
+  },
+  "M1-P4-015": {
+    "disposition": "CONFIRMED",
+    "uses_unbounded_capture_output": true,
+    "missing_timeout": true,
+    "accepted_nonzero_exit_2_as_pass": true
+  },
+  "M1-P4-016": {
+    "disposition": "CONFIRMED",
+    "accepted_altered_cmd_env_tmpfs_seccomp_unconfined_devreq": true
+  },
+  "M1-P4-017": {
+    "disposition": "CONFIRMED",
+    "external_socket_connect_attempted": [
+      [
+        "1.1.1.1",
+        80
+      ]
+    ],
+    "mountinfo_checked_in_v1": false,
+    "cgroup_checked_in_v1": false
+  },
+  "M1-P4-018": {
+    "disposition": "CONFIRMED",
+    "hardlink_st_nlink": 2,
+    "hardlink_alias_accepted_by_v1": true,
+    "resolves_before_ancestor_check": true,
+    "checks_ads_colon": false
+  }
+}

@@ -1,0 +1,391 @@
+# Member 1 Phase 3 Development-Only ML Configuration
+# STATUS: PROVISIONAL DEVELOPMENT CONFIGURATION (NOT AUTHORITATIVE SHARED V5)
+# This configuration does NOT grant permission to train, score official validation,
+# access restricted evaluation data, create MLflow runs, or publish artifacts.
+
+config_identity:
+  config_id: "m1-dev-v2-phase3"
+  config_version: "3.0.0-dev"
+  component: "member1_ml_pipeline"
+  phase: "phase3_development_configuration"
+  approval_status: "PROVISIONAL_DEVELOPMENT_ONLY"
+
+execution_policy:
+  operation_scope: "DEVELOPMENT_TRAINING"
+  training_execution_enabled: false
+  allow_official_validation: false
+  allow_restricted_evaluation: false
+  allow_production_execution: false
+  allow_judge_approval: false
+  allow_champion_registration: false
+  runtime_authorization_required: true
+  runtime_authorization_status: "UNIMPLEMENTED_FUTURE_PREREQUISITE_PHASE8"
+
+dataset_identity:
+  dataset_version: "V2"
+  dataset_package: "CKD_ML_Handover_V2"
+  development_relative_path: "data/datasets/train.csv"
+  raw_training_file_sha256: "f461473d00e445685f4ed1f90346feb860cfb2a73f41bf1be2ba453eb546a66b"
+  expected_rows: 21000
+  expected_patients: 7000
+  landmarks_per_patient: 3
+  prediction_months:
+    - 0
+    - 6
+    - 12
+  total_columns: 42
+  eligible_predictor_count: 37
+  positive_target_rows: 5305
+  negative_target_rows: 15695
+  clinical_validation: false
+  canonical_dataset_fingerprint_status: "PENDING_PHASE4"
+  split_manifest_sha256_status: "PENDING_PHASE5"
+
+feature_target_policy:
+  feature_schema_version: "2.0"
+  feature_bundle: "full_v2"
+  feature_bundle_status: "PROVISIONAL"
+  feature_ordering_policy: "DEFERRED_TO_PHASE4_SOURCE_SCHEMA"
+  eligible_predictors:
+    - "age_years"
+    - "bmi_kg_m2"
+    - "bun_mg_dl"
+    - "diabetes_history"
+    - "diastolic_bp_mmhg"
+    - "egfr_change_12m"
+    - "egfr_change_6m"
+    - "egfr_max"
+    - "egfr_mean"
+    - "egfr_min"
+    - "egfr_slope_per_year"
+    - "egfr_std"
+    - "glucose_mg_dl"
+    - "hba1c_pct"
+    - "history_duration_months"
+    - "hypertension_history"
+    - "kidney_marker_abnormal"
+    - "latest_egfr"
+    - "latest_uacr"
+    - "mean_diastolic_bp"
+    - "mean_glucose"
+    - "mean_hba1c"
+    - "mean_systolic_bp"
+    - "months_since_last_visit"
+    - "potassium_mmol_l"
+    - "serum_albumin_g_dl"
+    - "serum_creatinine_mg_dl"
+    - "sex"
+    - "sodium_mmol_l"
+    - "systolic_bp_mmhg"
+    - "uacr_max"
+    - "uacr_mean"
+    - "uacr_slope_per_year"
+    - "uric_acid_mg_dl"
+    - "urine_albumin_ug_ml"
+    - "urine_creatinine_mg_dl"
+    - "visit_count"
+  categorical_predictors:
+    - "sex"
+  numeric_predictors:
+    - "age_years"
+    - "bmi_kg_m2"
+    - "bun_mg_dl"
+    - "diabetes_history"
+    - "diastolic_bp_mmhg"
+    - "egfr_change_12m"
+    - "egfr_change_6m"
+    - "egfr_max"
+    - "egfr_mean"
+    - "egfr_min"
+    - "egfr_slope_per_year"
+    - "egfr_std"
+    - "glucose_mg_dl"
+    - "hba1c_pct"
+    - "history_duration_months"
+    - "hypertension_history"
+    - "kidney_marker_abnormal"
+    - "latest_egfr"
+    - "latest_uacr"
+    - "mean_diastolic_bp"
+    - "mean_glucose"
+    - "mean_hba1c"
+    - "mean_systolic_bp"
+    - "months_since_last_visit"
+    - "potassium_mmol_l"
+    - "serum_albumin_g_dl"
+    - "serum_creatinine_mg_dl"
+    - "sodium_mmol_l"
+    - "systolic_bp_mmhg"
+    - "uacr_max"
+    - "uacr_mean"
+    - "uacr_slope_per_year"
+    - "uric_acid_mg_dl"
+    - "urine_albumin_ug_ml"
+    - "urine_creatinine_mg_dl"
+    - "visit_count"
+  binary_indicator_predictors:
+    - "diabetes_history"
+    - "hypertension_history"
+    - "kidney_marker_abnormal"
+  primary_target: "simulated_decline_5pct_12m"
+  positive_class: 1
+  negative_class: 0
+  metadata_exclusions:
+    - "landmark_id"
+    - "patient_id"
+    - "prediction_month"
+    - "split"
+  target_exclusions:
+    - "simulated_decline_5pct_12m"
+    - "simulated_decline_10pct_12m"
+    - "simulated_decline_15pct_12m"
+    - "simulated_decline_20pct_12m"
+    - "future_egfr_change_12m"
+
+cross_validation:
+  evaluation_protocol_version: "v2-sgkf5-dev-1.0"
+  training_pipeline_protocol_version: "v2-train-pipeline-1.0"
+  protocol_status: "PROVISIONAL"
+  splitter: "StratifiedGroupKFold"
+  n_splits: 5
+  grouping_key: "patient_id"
+  stratification_target: "simulated_decline_5pct_12m"
+  random_seed: 42
+  shuffle: true
+  shuffle_policy_status: "PROVISIONAL_PENDING_PHASE5"
+  dataset_scope: "DEVELOPMENT_TRAINING_ONLY"
+  single_oof_assignment_per_row: true
+  patient_overlap_allowed: false
+  fold_local_preprocessing_only: true
+  row_level_random_split_allowed: false
+  pre_split_oversampling_allowed: false
+  held_out_threshold_tuning_allowed: false
+
+preprocessing:
+  profile: "default_v2"
+  profile_status: "PROVISIONAL"
+  fit_scope: "TRAINING_FOLD_ONLY"
+  imputation_strategy: "median"
+  missingness_indicators_policy: "PENDING_PHASE5_PROFILE_SELECTION"
+  numeric_scaling_for_logistic_regression: true
+  categorical_encoding: "one_hot"
+  categorical_feature: "sex"
+  known_sex_categories:
+    - "female"
+    - "male"
+  handle_unknown_categories: "ignore"
+  constant_feature_policy: "FOLD_LOCAL_PENDING_PHASE5"
+  dataset_mutation_allowed: false
+  future_derived_features_allowed: false
+  pre_split_oversampling_allowed: false
+
+model_search_domains:
+  domain_status: "PROVISIONAL_ACTIVE_DOMAINS"
+  models:
+    dummy_prior:
+      model_family: "dummy_prior"
+      is_mandatory_baseline: true
+      eligible_as_champion: false
+      active_domain: {}
+      fixed_parameters:
+        strategy: "prior"
+      runtime_resolved_parameters: []
+    logistic_regression:
+      model_family: "logistic_regression"
+      is_mandatory_baseline: false
+      eligible_as_champion: true
+      active_domain:
+        C:
+          type: "float_range"
+          min: 0.01
+          max: 10.0
+          log: true
+        penalty:
+          type: "categorical"
+          choices:
+            - "l1"
+            - "l2"
+        class_weight:
+          type: "categorical"
+          choices:
+            - null
+            - "balanced"
+      fixed_parameters:
+        solver: "liblinear"
+        max_iter: 2000
+        random_state: 42
+      runtime_resolved_parameters: []
+    random_forest:
+      model_family: "random_forest"
+      is_mandatory_baseline: false
+      eligible_as_champion: true
+      active_domain:
+        n_estimators:
+          type: "int_range"
+          min: 100
+          max: 250
+          step: 50
+        max_depth:
+          type: "categorical"
+          choices:
+            - 4
+            - 8
+            - 12
+            - 16
+        min_samples_split:
+          type: "int_range"
+          min: 2
+          max: 12
+          step: 1
+        min_samples_leaf:
+          type: "int_range"
+          min: 1
+          max: 5
+          step: 1
+        max_features:
+          type: "categorical"
+          choices:
+            - "sqrt"
+            - 0.5
+        class_weight:
+          type: "categorical"
+          choices:
+            - null
+            - "balanced"
+            - "balanced_subsample"
+      fixed_parameters:
+        bootstrap: true
+        random_state: 42
+      runtime_resolved_parameters:
+        - "n_jobs"
+    xgboost:
+      model_family: "xgboost"
+      is_mandatory_baseline: false
+      eligible_as_champion: true
+      active_domain:
+        n_estimators:
+          type: "int_range"
+          min: 100
+          max: 250
+          step: 50
+        max_depth:
+          type: "int_range"
+          min: 2
+          max: 5
+          step: 1
+        learning_rate:
+          type: "float_range"
+          min: 0.02
+          max: 0.2
+          log: true
+        subsample:
+          type: "float_range"
+          min: 0.7
+          max: 1.0
+          log: false
+        colsample_bytree:
+          type: "float_range"
+          min: 0.7
+          max: 1.0
+          log: false
+        min_child_weight:
+          type: "int_range"
+          min: 1
+          max: 5
+          step: 1
+        reg_lambda:
+          type: "float_range"
+          min: 0.1
+          max: 5.0
+          log: true
+        scale_pos_weight:
+          type: "categorical"
+          choices:
+            - 1
+            - 2
+            - 3
+      fixed_parameters:
+        gamma: 0
+        reg_alpha: 0
+        tree_method: "hist"
+        eval_metric: "logloss"
+        objective: "binary:logistic"
+        device: "cpu"
+        random_state: 42
+      runtime_resolved_parameters:
+        - "n_jobs"
+
+scientific_metrics:
+  policy_status: "PROVISIONAL"
+  positive_class: 1
+  decision_threshold: 0.5
+  threshold_comparison_rule: "greater_than_or_equal"
+  absolute_comparison_tolerance: 0.000001
+  relative_comparison_tolerance: 0.0
+  fold_std_convention: "population_ddof_0"
+  full_precision_storage: true
+  require_explicit_defined_fold_counts: true
+  require_exact_confusion_matrix_counts: true
+  required_metrics:
+    - "auroc"
+    - "average_precision"
+    - "accuracy"
+    - "balanced_accuracy"
+    - "precision"
+    - "recall"
+    - "specificity"
+    - "f1"
+    - "brier_score"
+    - "confusion_matrix_counts"
+    - "fold_stability"
+  undefined_metric_policy:
+    single_class_auroc: "undefined"
+    no_positive_average_precision: "undefined"
+    all_positive_average_precision: 1.0
+    zero_denominator_classification_metrics: "undefined"
+    brier_score_valid_nonempty: "defined"
+    replace_undefined_with_zero: false
+  calibration_method: "none"
+  ece_mce_diagnostic_only: true
+  diagnostic_calibration_bins: 10
+  gov06_acceptance_thresholds_status: "UNAPPROVED_EXCLUDED"
+
+resources:
+  random_seed: 42
+  default_estimator_n_jobs: 2
+  max_structural_n_jobs: 32
+  execution_device: "cpu"
+  gpu_enabled: false
+  trusted_runtime_authorization_required: true
+
+artifacts:
+  policy_status: "PROVISIONAL"
+  local_root: "artifacts"
+  layout_template: "{campaign_id}/{experiment_id}/attempt_{attempt:03d}"
+  attempt_dir_pattern: "^attempt_\\d{3}$"
+  expected_files:
+    - "pipeline.joblib"
+    - "manifest.json"
+    - "provenance.json"
+    - "metrics.json"
+  allow_silent_overwrite: false
+  require_sha256_evidence: true
+  require_lineage_fields:
+    - "campaign_id"
+    - "experiment_id"
+    - "attempt"
+    - "run_id"
+  create_directories_on_load: false
+
+tracking:
+  provider: "mlflow"
+  tracking_state: "INACTIVE_PHASE3"
+  active: false
+  experiment_name: "CKD_AGENT_LOOP_V2"
+  tracking_uri: "file:./mlruns"
+  auto_create_experiment: false
+  auto_create_run: false
+  allow_network_on_load: false
+  allow_production_fallback: false
+  allow_restricted_metrics: false
+  allow_env_tracking_uri_override: false

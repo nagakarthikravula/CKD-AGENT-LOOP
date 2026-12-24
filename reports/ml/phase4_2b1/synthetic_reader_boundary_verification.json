@@ -1,0 +1,5 @@
+{
+  "arbitrary_reader_disabled": true,
+  "error_code": "DATA_ACCESS_DENIED",
+  "fixed_container_entrypoint": "/workspace/input/synthetic_train.csv"
+}

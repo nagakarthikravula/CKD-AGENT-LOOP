@@ -1,0 +1,23 @@
+# Regression Preservation Report (Phase 4.1)
+
+- **Protected Historical Suites (Zero Modifications)**:
+  - Phase 1 (`tests/test_phase1_inspection.py`)
+  - Phase 2.1 (`tests/test_phase2_contracts.py`)
+  - Phase 3 (`tests/test_phase3_{config,path_policy,environment}.py`)
+  - Phase 3.1 (`tests/test_phase3_1_hardening.py`)
+- **Modified Phase 4 Historical Tests** (migrated away from removed `build_synthetic_access_context`, static `_validated_construction_token`, and false `isolated=True` expectation; full node-by-node diff documented in `modified_test_traceability.json`):
+  - `tests/phase4_fixtures.py`
+  - `tests/test_phase4_data_access.py`
+  - `tests/test_phase4_data_loader.py`
+  - `tests/test_phase4_data_validator.py`
+  - `tests/test_phase4_data_context.py`
+  - `tests/test_phase4_dataset_fingerprint.py`
+  - `tests/test_phase4_adversarial.py`
+- **New Phase 4.1 Verification Suites**:
+  - `tests/test_phase4_1_isolation_verification.py` (`M1-P4-002`)
+  - `tests/test_phase4_1_synthetic_boundary.py` (`M1-P4-003`)
+  - `tests/test_phase4_1_authority_boundary.py` (`M1-P4-004`)
+  - `tests/test_phase4_1_context_integrity.py` (`M1-P4-005`)
+  - `tests/test_phase4_1_error_sanitization.py` (`M1-P4-006`)
+  - `tests/test_phase4_1_numeric_boundaries.py` (`M1-P4-007`)
+  - `tests/test_phase4_1_adversarial.py` (probes `A01`–`A25`)

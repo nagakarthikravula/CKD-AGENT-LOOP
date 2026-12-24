@@ -1,0 +1,29 @@
+{
+  "all_six_lockfiles_unchanged": true,
+  "lockfiles": {
+    "requirements.in": {
+      "size_bytes": 362,
+      "sha256": "b929fdef1ad45043b154c882ca2ca0894e5f35eb1e1e9bdf34c75b75bd7c6564"
+    },
+    "requirements-dev.in": {
+      "size_bytes": 178,
+      "sha256": "d7a2925f4836d563550072492ea770c4f1e277e64c476b7ad42fd891ed24740a"
+    },
+    "requirements-lock.txt": {
+      "size_bytes": 11572,
+      "sha256": "f6c22844901f12b367c2d39c7fc13b47c7fdccf9863d9e068bbf2e95f94396f6"
+    },
+    "requirements-dev-lock.txt": {
+      "size_bytes": 12294,
+      "sha256": "b0743b6100222551b1a73e8a94fbac1c55d50635b41d794a571391eac10751a9"
+    },
+    "requirements-container-lock.txt": {
+      "size_bytes": 12175,
+      "sha256": "79e646e1a6b9ed4514cf1b1edb7336dcff513c326b51413c313324c6a7a3dc18"
+    },
+    "requirements-container-dev-lock.txt": {
+      "size_bytes": 12732,
+      "sha256": "57431f2dec27fa007f650199b43e09498846942d5b2ed29797b8124765f5b7ce"
+    }
+  }
+}

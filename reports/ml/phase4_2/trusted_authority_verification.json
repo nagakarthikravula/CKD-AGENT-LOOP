@@ -1,0 +1,9 @@
+{
+  "engine_check": {
+    "context_name": "desktop-linux",
+    "endpoint": "npipe:////./pipe/dockerDesktopLinuxEngine"
+  },
+  "create_inspect_start_enforced": true,
+  "host_phase41_fail_closed_preserved": true,
+  "actual_data_execution_enabled": false
+}

@@ -1,0 +1,1741 @@
+{
+    "statistical_methods": {
+        "standard_deviation": "Sample standard deviation (ddof=1 via Python statistics.stdev; 0.0 if n < 2).",
+        "quantiles": "Linear interpolation on sorted valid finite observations (Type 7 / NumPy linear method)."
+    },
+    "primary_datasets": {
+        "train": {
+            "file": "train.csv",
+            "total_rows": 21000,
+            "valid_parsed_rows": 21000,
+            "total_columns": 42,
+            "column_names": [
+                "landmark_id",
+                "patient_id",
+                "prediction_month",
+                "split",
+                "age_years",
+                "bmi_kg_m2",
+                "bun_mg_dl",
+                "diabetes_history",
+                "diastolic_bp_mmhg",
+                "egfr_change_12m",
+                "egfr_change_6m",
+                "egfr_max",
+                "egfr_mean",
+                "egfr_min",
+                "egfr_slope_per_year",
+                "egfr_std",
+                "glucose_mg_dl",
+                "hba1c_pct",
+                "history_duration_months",
+                "hypertension_history",
+                "kidney_marker_abnormal",
+                "latest_egfr",
+                "latest_uacr",
+                "mean_diastolic_bp",
+                "mean_glucose",
+                "mean_hba1c",
+                "mean_systolic_bp",
+                "months_since_last_visit",
+                "potassium_mmol_l",
+                "serum_albumin_g_dl",
+                "serum_creatinine_mg_dl",
+                "sex",
+                "sodium_mmol_l",
+                "systolic_bp_mmhg",
+                "uacr_max",
+                "uacr_mean",
+                "uacr_slope_per_year",
+                "uric_acid_mg_dl",
+                "urine_albumin_ug_ml",
+                "urine_creatinine_mg_dl",
+                "visit_count",
+                "simulated_decline_5pct_12m"
+            ],
+            "missing_required_columns": [],
+            "unexpected_columns": [],
+            "csv_parsing_diagnostics": {
+                "total_data_rows": 21000,
+                "valid_column_count_rows": 21000,
+                "malformed_row_count": 0,
+                "malformed_row_numbers_sample": [],
+                "duplicate_headers": [],
+                "blank_header_count": 0
+            },
+            "unique_patient_count": 7000,
+            "unique_landmark_count": 21000,
+            "duplicate_landmark_count": 0,
+            "completely_duplicated_row_count": 0,
+            "missing_patient_id_count": 0,
+            "missing_landmark_id_count": 0,
+            "duplicate_patient_month_count": 0,
+            "landmarks_per_patient_distribution": {
+                "3": 7000
+            },
+            "patients_with_exact_expected_months": 7000,
+            "target_distribution": {
+                "positive_count": 5305,
+                "negative_count": 15695,
+                "positive_pct": 25.261905,
+                "negative_pct": 74.738095,
+                "missing_count": 0,
+                "invalid_values": {}
+            },
+            "prediction_month_distribution": {
+                "0": 7000,
+                "12": 7000,
+                "6": 7000
+            },
+            "missing_prediction_month_count": 0,
+            "invalid_prediction_month_values": {},
+            "split_distribution": {
+                "train": 21000
+            },
+            "missing_split_count": 0,
+            "unexpected_split_values": {},
+            "missing_values": {
+                "landmark_id": {
+                    "count": 0,
+                    "pct": 0.0
+                },
+                "patient_id": {
+                    "count": 0,
+                    "pct": 0.0
+                },
+                "prediction_month": {
+                    "count": 0,
+                    "pct": 0.0
+                },
+                "split": {
+                    "count": 0,
+                    "pct": 0.0
+                },
+                "age_years": {
+                    "count": 0,
+                    "pct": 0.0
+                },
+                "bmi_kg_m2": {
+                    "count": 0,
+                    "pct": 0.0
+                },
+                "bun_mg_dl": {
+                    "count": 0,
+                    "pct": 0.0
+                },
+                "diabetes_history": {
+                    "count": 0,
+                    "pct": 0.0
+                },
+                "diastolic_bp_mmhg": {
+                    "count": 0,
+                    "pct": 0.0
+                },
+                "egfr_change_12m": {
+                    "count": 14000,
+                    "pct": 66.666667
+                },
+                "egfr_change_6m": {
+                    "count": 7000,
+                    "pct": 33.333333
+                },
+                "egfr_max": {
+                    "count": 0,
+                    "pct": 0.0
+                },
+                "egfr_mean": {
+                    "count": 0,
+                    "pct": 0.0
+                },
+                "egfr_min": {
+                    "count": 0,
+                    "pct": 0.0
+                },
+                "egfr_slope_per_year": {
+                    "count": 7000,
+                    "pct": 33.333333
+                },
+                "egfr_std": {
+                    "count": 7000,
+                    "pct": 33.333333
+                },
+                "glucose_mg_dl": {
+                    "count": 0,
+                    "pct": 0.0
+                },
+                "hba1c_pct": {
+                    "count": 0,
+                    "pct": 0.0
+                },
+                "history_duration_months": {
+                    "count": 0,
+                    "pct": 0.0
+                },
+                "hypertension_history": {
+                    "count": 0,
+                    "pct": 0.0
+                },
+                "kidney_marker_abnormal": {
+                    "count": 0,
+                    "pct": 0.0
+                },
+                "latest_egfr": {
+                    "count": 0,
+                    "pct": 0.0
+                },
+                "latest_uacr": {
+                    "count": 0,
+                    "pct": 0.0
+                },
+                "mean_diastolic_bp": {
+                    "count": 0,
+                    "pct": 0.0
+                },
+                "mean_glucose": {
+                    "count": 0,
+                    "pct": 0.0
+                },
+                "mean_hba1c": {
+                    "count": 0,
+                    "pct": 0.0
+                },
+                "mean_systolic_bp": {
+                    "count": 0,
+                    "pct": 0.0
+                },
+                "months_since_last_visit": {
+                    "count": 0,
+                    "pct": 0.0
+                },
+                "potassium_mmol_l": {
+                    "count": 0,
+                    "pct": 0.0
+                },
+                "serum_albumin_g_dl": {
+                    "count": 0,
+                    "pct": 0.0
+                },
+                "serum_creatinine_mg_dl": {
+                    "count": 0,
+                    "pct": 0.0
+                },
+                "sex": {
+                    "count": 0,
+                    "pct": 0.0
+                },
+                "sodium_mmol_l": {
+                    "count": 0,
+                    "pct": 0.0
+                },
+                "systolic_bp_mmhg": {
+                    "count": 0,
+                    "pct": 0.0
+                },
+                "uacr_max": {
+                    "count": 0,
+                    "pct": 0.0
+                },
+                "uacr_mean": {
+                    "count": 0,
+                    "pct": 0.0
+                },
+                "uacr_slope_per_year": {
+                    "count": 7000,
+                    "pct": 33.333333
+                },
+                "uric_acid_mg_dl": {
+                    "count": 0,
+                    "pct": 0.0
+                },
+                "urine_albumin_ug_ml": {
+                    "count": 0,
+                    "pct": 0.0
+                },
+                "urine_creatinine_mg_dl": {
+                    "count": 0,
+                    "pct": 0.0
+                },
+                "visit_count": {
+                    "count": 0,
+                    "pct": 0.0
+                },
+                "simulated_decline_5pct_12m": {
+                    "count": 0,
+                    "pct": 0.0
+                }
+            },
+            "missing_values_by_prediction_month": {
+                "0": {
+                    "row_count": 7000,
+                    "features_with_missing": {
+                        "egfr_change_12m": {
+                            "count": 7000,
+                            "pct": 100.0
+                        },
+                        "egfr_change_6m": {
+                            "count": 7000,
+                            "pct": 100.0
+                        },
+                        "egfr_slope_per_year": {
+                            "count": 7000,
+                            "pct": 100.0
+                        },
+                        "egfr_std": {
+                            "count": 7000,
+                            "pct": 100.0
+                        },
+                        "uacr_slope_per_year": {
+                            "count": 7000,
+                            "pct": 100.0
+                        }
+                    }
+                },
+                "6": {
+                    "row_count": 7000,
+                    "features_with_missing": {
+                        "egfr_change_12m": {
+                            "count": 7000,
+                            "pct": 100.0
+                        }
+                    }
+                },
+                "12": {
+                    "row_count": 7000,
+                    "features_with_missing": {}
+                }
+            },
+            "numerical_parsing_failures": {},
+            "integer_parsing_failures": {},
+            "infinite_numerical_values": {},
+            "nan_numerical_values": {},
+            "unexpected_categorical_values": {},
+            "unexpected_binary_values": {},
+            "numeric_statistics": {
+                "age_years": {
+                    "valid_count": 21000,
+                    "missing_count": 0,
+                    "missing_pct": 0.0,
+                    "min": 18.0,
+                    "max": 81.0,
+                    "mean": 49.891429,
+                    "median": 51.0,
+                    "std": 18.056407,
+                    "q1": 34.5,
+                    "q3": 64.5
+                },
+                "bmi_kg_m2": {
+                    "valid_count": 21000,
+                    "missing_count": 0,
+                    "missing_pct": 0.0,
+                    "min": 14.628448,
+                    "max": 76.008285,
+                    "mean": 30.063742,
+                    "median": 28.670683,
+                    "std": 7.703628,
+                    "q1": 24.9,
+                    "q3": 33.733442
+                },
+                "bun_mg_dl": {
+                    "valid_count": 21000,
+                    "missing_count": 0,
+                    "missing_pct": 0.0,
+                    "min": 2.300909,
+                    "max": 92.471061,
+                    "mean": 14.876019,
+                    "median": 14.0,
+                    "std": 6.049876,
+                    "q1": 11.0,
+                    "q3": 17.203566
+                },
+                "diabetes_history": {
+                    "valid_count": 21000,
+                    "missing_count": 0,
+                    "missing_pct": 0.0,
+                    "min": 0.0,
+                    "max": 1.0,
+                    "mean": 0.159429,
+                    "median": 0.0,
+                    "std": 0.366084,
+                    "q1": 0.0,
+                    "q3": 0.0
+                },
+                "diastolic_bp_mmhg": {
+                    "valid_count": 21000,
+                    "missing_count": 0,
+                    "missing_pct": 0.0,
+                    "min": 40.033947,
+                    "max": 128.613257,
+                    "mean": 74.288865,
+                    "median": 73.33,
+                    "std": 11.744341,
+                    "q1": 66.124446,
+                    "q3": 81.368915
+                },
+                "egfr_change_12m": {
+                    "valid_count": 7000,
+                    "missing_count": 14000,
+                    "missing_pct": 66.666667,
+                    "min": -19.1972,
+                    "max": 13.9217,
+                    "mean": -2.164495,
+                    "median": -1.74245,
+                    "std": 3.466302,
+                    "q1": -4.0165,
+                    "q3": -0.22325
+                },
+                "egfr_change_6m": {
+                    "valid_count": 14000,
+                    "missing_count": 7000,
+                    "missing_pct": 33.333333,
+                    "min": -12.3909,
+                    "max": 9.2323,
+                    "mean": -1.082247,
+                    "median": -0.86225,
+                    "std": 2.243958,
+                    "q1": -2.235875,
+                    "q3": 0.13195
+                },
+                "egfr_max": {
+                    "valid_count": 21000,
+                    "missing_count": 0,
+                    "missing_pct": 0.0,
+                    "min": 3.1227,
+                    "max": 158.9969,
+                    "mean": 94.70233,
+                    "median": 95.9906,
+                    "std": 22.95474,
+                    "q1": 78.7847,
+                    "q3": 111.2609
+                },
+                "egfr_mean": {
+                    "valid_count": 21000,
+                    "missing_count": 0,
+                    "missing_pct": 0.0,
+                    "min": 2.933733,
+                    "max": 158.9969,
+                    "mean": 93.835768,
+                    "median": 95.06125,
+                    "std": 23.112286,
+                    "q1": 77.668262,
+                    "q3": 110.640075
+                },
+                "egfr_min": {
+                    "valid_count": 21000,
+                    "missing_count": 0,
+                    "missing_pct": 0.0,
+                    "min": 2.7832,
+                    "max": 158.9969,
+                    "mean": 92.967734,
+                    "median": 94.1364,
+                    "std": 23.314165,
+                    "q1": 76.5903,
+                    "q3": 109.85525
+                },
+                "egfr_slope_per_year": {
+                    "valid_count": 14000,
+                    "missing_count": 7000,
+                    "missing_pct": 33.333333,
+                    "min": -22.7188,
+                    "max": 14.5494,
+                    "mean": -2.172413,
+                    "median": -1.7378,
+                    "std": 4.015355,
+                    "q1": -4.218825,
+                    "q3": -0.0219
+                },
+                "egfr_std": {
+                    "valid_count": 14000,
+                    "missing_count": 7000,
+                    "missing_pct": 33.333333,
+                    "min": 0.0002,
+                    "max": 7.881057,
+                    "mean": 1.173205,
+                    "median": 0.869126,
+                    "std": 1.01079,
+                    "q1": 0.41045,
+                    "q3": 1.683934
+                },
+                "glucose_mg_dl": {
+                    "valid_count": 21000,
+                    "missing_count": 0,
+                    "missing_pct": 0.0,
+                    "min": 41.177707,
+                    "max": 584.7,
+                    "mean": 101.832527,
+                    "median": 93.108312,
+                    "std": 37.146748,
+                    "q1": 86.0,
+                    "q3": 103.050652
+                },
+                "hba1c_pct": {
+                    "valid_count": 21000,
+                    "missing_count": 0,
+                    "missing_pct": 0.0,
+                    "min": 2.637559,
+                    "max": 16.2,
+                    "mean": 5.875418,
+                    "median": 5.587698,
+                    "std": 1.202971,
+                    "q1": 5.281247,
+                    "q3": 6.0
+                },
+                "history_duration_months": {
+                    "valid_count": 21000,
+                    "missing_count": 0,
+                    "missing_pct": 0.0,
+                    "min": 0.0,
+                    "max": 12.0,
+                    "mean": 6.0,
+                    "median": 6.0,
+                    "std": 4.899096,
+                    "q1": 0.0,
+                    "q3": 12.0
+                },
+                "hypertension_history": {
+                    "valid_count": 21000,
+                    "missing_count": 0,
+                    "missing_pct": 0.0,
+                    "min": 0.0,
+                    "max": 1.0,
+                    "mean": 0.365571,
+                    "median": 0.0,
+                    "std": 0.481601,
+                    "q1": 0.0,
+                    "q3": 1.0
+                },
+                "kidney_marker_abnormal": {
+                    "valid_count": 21000,
+                    "missing_count": 0,
+                    "missing_pct": 0.0,
+                    "min": 0.0,
+                    "max": 1.0,
+                    "mean": 0.206619,
+                    "median": 0.0,
+                    "std": 0.404889,
+                    "q1": 0.0,
+                    "q3": 0.0
+                },
+                "latest_egfr": {
+                    "valid_count": 21000,
+                    "missing_count": 0,
+                    "missing_pct": 0.0,
+                    "min": 2.7832,
+                    "max": 158.9969,
+                    "mean": 93.294205,
+                    "median": 94.5568,
+                    "std": 23.323614,
+                    "q1": 76.8653,
+                    "q3": 110.23735
+                },
+                "latest_uacr": {
+                    "valid_count": 21000,
+                    "missing_count": 0,
+                    "missing_pct": 0.0,
+                    "min": 0.2954,
+                    "max": 3318.0153,
+                    "mean": 26.82736,
+                    "median": 9.1463,
+                    "std": 101.82646,
+                    "q1": 4.791775,
+                    "q3": 18.39565
+                },
+                "mean_diastolic_bp": {
+                    "valid_count": 21000,
+                    "missing_count": 0,
+                    "missing_pct": 0.0,
+                    "min": 41.826666,
+                    "max": 127.9,
+                    "mean": 74.285615,
+                    "median": 73.33,
+                    "std": 11.636121,
+                    "q1": 66.291262,
+                    "q3": 81.33
+                },
+                "mean_glucose": {
+                    "valid_count": 21000,
+                    "missing_count": 0,
+                    "missing_pct": 0.0,
+                    "min": 42.0,
+                    "max": 584.7,
+                    "mean": 101.849582,
+                    "median": 93.0,
+                    "std": 36.938933,
+                    "q1": 86.195991,
+                    "q3": 102.555419
+                },
+                "mean_hba1c": {
+                    "valid_count": 21000,
+                    "missing_count": 0,
+                    "missing_pct": 0.0,
+                    "min": 2.738063,
+                    "max": 16.2,
+                    "mean": 5.875845,
+                    "median": 5.576626,
+                    "std": 1.198032,
+                    "q1": 5.294222,
+                    "q3": 6.0
+                },
+                "mean_systolic_bp": {
+                    "valid_count": 21000,
+                    "missing_count": 0,
+                    "missing_pct": 0.0,
+                    "min": 75.790586,
+                    "max": 218.08,
+                    "mean": 123.78601,
+                    "median": 121.117613,
+                    "std": 19.052517,
+                    "q1": 110.0,
+                    "q3": 134.414198
+                },
+                "months_since_last_visit": {
+                    "valid_count": 21000,
+                    "missing_count": 0,
+                    "missing_pct": 0.0,
+                    "min": 0.0,
+                    "max": 0.0,
+                    "mean": 0.0,
+                    "median": 0.0,
+                    "std": 0.0,
+                    "q1": 0.0,
+                    "q3": 0.0
+                },
+                "potassium_mmol_l": {
+                    "valid_count": 21000,
+                    "missing_count": 0,
+                    "missing_pct": 0.0,
+                    "min": 2.724058,
+                    "max": 5.873733,
+                    "mean": 4.089828,
+                    "median": 4.099079,
+                    "std": 0.353967,
+                    "q1": 3.861432,
+                    "q3": 4.3
+                },
+                "serum_albumin_g_dl": {
+                    "valid_count": 21000,
+                    "missing_count": 0,
+                    "missing_pct": 0.0,
+                    "min": 2.32,
+                    "max": 5.479872,
+                    "mean": 4.0679,
+                    "median": 4.088926,
+                    "std": 0.341034,
+                    "q1": 3.861156,
+                    "q3": 4.3
+                },
+                "serum_creatinine_mg_dl": {
+                    "valid_count": 21000,
+                    "missing_count": 0,
+                    "missing_pct": 0.0,
+                    "min": 0.259209,
+                    "max": 16.164154,
+                    "mean": 0.896104,
+                    "median": 0.85,
+                    "std": 0.395193,
+                    "q1": 0.714123,
+                    "q3": 1.002939
+                },
+                "sodium_mmol_l": {
+                    "valid_count": 21000,
+                    "missing_count": 0,
+                    "missing_pct": 0.0,
+                    "min": 120.915815,
+                    "max": 150.951085,
+                    "mean": 140.56551,
+                    "median": 140.744924,
+                    "std": 2.66733,
+                    "q1": 139.0,
+                    "q3": 142.213681
+                },
+                "systolic_bp_mmhg": {
+                    "valid_count": 21000,
+                    "missing_count": 0,
+                    "missing_pct": 0.0,
+                    "min": 74.314181,
+                    "max": 221.624652,
+                    "mean": 123.777905,
+                    "median": 121.214742,
+                    "std": 19.247693,
+                    "q1": 110.0,
+                    "q3": 134.67
+                },
+                "uacr_max": {
+                    "valid_count": 21000,
+                    "missing_count": 0,
+                    "missing_pct": 0.0,
+                    "min": 0.375,
+                    "max": 3318.0153,
+                    "mean": 27.911749,
+                    "median": 9.6102,
+                    "std": 105.806986,
+                    "q1": 5.04045,
+                    "q3": 19.112125
+                },
+                "uacr_mean": {
+                    "valid_count": 21000,
+                    "missing_count": 0,
+                    "missing_pct": 0.0,
+                    "min": 0.334167,
+                    "max": 3012.431367,
+                    "mean": 26.333018,
+                    "median": 9.1487,
+                    "std": 99.066734,
+                    "q1": 4.817037,
+                    "q3": 18.0947
+                },
+                "uacr_slope_per_year": {
+                    "valid_count": 14000,
+                    "missing_count": 7000,
+                    "missing_pct": 33.333333,
+                    "min": -1137.534,
+                    "max": 1255.3342,
+                    "mean": 2.059909,
+                    "median": 0.19835,
+                    "std": 30.274407,
+                    "q1": -0.9861,
+                    "q3": 2.036675
+                },
+                "uric_acid_mg_dl": {
+                    "valid_count": 21000,
+                    "missing_count": 0,
+                    "missing_pct": 0.0,
+                    "min": 1.01,
+                    "max": 11.885517,
+                    "mean": 5.405386,
+                    "median": 5.279425,
+                    "std": 1.495118,
+                    "q1": 4.364658,
+                    "q3": 6.3
+                },
+                "urine_albumin_ug_ml": {
+                    "valid_count": 21000,
+                    "missing_count": 0,
+                    "missing_pct": 0.0,
+                    "min": 0.195957,
+                    "max": 10431.063718,
+                    "mean": 47.606409,
+                    "median": 9.174826,
+                    "std": 269.242122,
+                    "q1": 4.507933,
+                    "q3": 19.338485
+                },
+                "urine_creatinine_mg_dl": {
+                    "valid_count": 21000,
+                    "missing_count": 0,
+                    "missing_pct": 0.0,
+                    "min": 5.377169,
+                    "max": 683.700299,
+                    "mean": 131.972066,
+                    "median": 116.414163,
+                    "std": 88.86501,
+                    "q1": 64.287267,
+                    "q3": 178.000294
+                },
+                "visit_count": {
+                    "valid_count": 21000,
+                    "missing_count": 0,
+                    "missing_pct": 0.0,
+                    "min": 1.0,
+                    "max": 3.0,
+                    "mean": 2.0,
+                    "median": 2.0,
+                    "std": 0.816516,
+                    "q1": 1.0,
+                    "q3": 3.0
+                }
+            },
+            "categorical_statistics": {
+                "sex": {
+                    "missing_count": 0,
+                    "categories": {
+                        "female": {
+                            "count": 10950,
+                            "pct": 52.142857
+                        },
+                        "male": {
+                            "count": 10050,
+                            "pct": 47.857143
+                        }
+                    }
+                }
+            }
+        },
+        "validation": {
+            "file": "validation.csv",
+            "total_rows": 4500,
+            "valid_parsed_rows": 4500,
+            "total_columns": 42,
+            "column_names": [
+                "landmark_id",
+                "patient_id",
+                "prediction_month",
+                "split",
+                "age_years",
+                "bmi_kg_m2",
+                "bun_mg_dl",
+                "diabetes_history",
+                "diastolic_bp_mmhg",
+                "egfr_change_12m",
+                "egfr_change_6m",
+                "egfr_max",
+                "egfr_mean",
+                "egfr_min",
+                "egfr_slope_per_year",
+                "egfr_std",
+                "glucose_mg_dl",
+                "hba1c_pct",
+                "history_duration_months",
+                "hypertension_history",
+                "kidney_marker_abnormal",
+                "latest_egfr",
+                "latest_uacr",
+                "mean_diastolic_bp",
+                "mean_glucose",
+                "mean_hba1c",
+                "mean_systolic_bp",
+                "months_since_last_visit",
+                "potassium_mmol_l",
+                "serum_albumin_g_dl",
+                "serum_creatinine_mg_dl",
+                "sex",
+                "sodium_mmol_l",
+                "systolic_bp_mmhg",
+                "uacr_max",
+                "uacr_mean",
+                "uacr_slope_per_year",
+                "uric_acid_mg_dl",
+                "urine_albumin_ug_ml",
+                "urine_creatinine_mg_dl",
+                "visit_count",
+                "simulated_decline_5pct_12m"
+            ],
+            "missing_required_columns": [],
+            "unexpected_columns": [],
+            "csv_parsing_diagnostics": {
+                "total_data_rows": 4500,
+                "valid_column_count_rows": 4500,
+                "malformed_row_count": 0,
+                "malformed_row_numbers_sample": [],
+                "duplicate_headers": [],
+                "blank_header_count": 0
+            },
+            "unique_patient_count": 1500,
+            "unique_landmark_count": 4500,
+            "duplicate_landmark_count": 0,
+            "completely_duplicated_row_count": 0,
+            "missing_patient_id_count": 0,
+            "missing_landmark_id_count": 0,
+            "duplicate_patient_month_count": 0,
+            "landmarks_per_patient_distribution": {
+                "3": 1500
+            },
+            "patients_with_exact_expected_months": 1500,
+            "target_distribution": {
+                "positive_count": 1081,
+                "negative_count": 3419,
+                "positive_pct": 24.022222,
+                "negative_pct": 75.977778,
+                "missing_count": 0,
+                "invalid_values": {}
+            },
+            "prediction_month_distribution": {
+                "0": 1500,
+                "12": 1500,
+                "6": 1500
+            },
+            "missing_prediction_month_count": 0,
+            "invalid_prediction_month_values": {},
+            "split_distribution": {
+                "validation": 4500
+            },
+            "missing_split_count": 0,
+            "unexpected_split_values": {},
+            "missing_values": {
+                "landmark_id": {
+                    "count": 0,
+                    "pct": 0.0
+                },
+                "patient_id": {
+                    "count": 0,
+                    "pct": 0.0
+                },
+                "prediction_month": {
+                    "count": 0,
+                    "pct": 0.0
+                },
+                "split": {
+                    "count": 0,
+                    "pct": 0.0
+                },
+                "age_years": {
+                    "count": 0,
+                    "pct": 0.0
+                },
+                "bmi_kg_m2": {
+                    "count": 0,
+                    "pct": 0.0
+                },
+                "bun_mg_dl": {
+                    "count": 0,
+                    "pct": 0.0
+                },
+                "diabetes_history": {
+                    "count": 0,
+                    "pct": 0.0
+                },
+                "diastolic_bp_mmhg": {
+                    "count": 0,
+                    "pct": 0.0
+                },
+                "egfr_change_12m": {
+                    "count": 3000,
+                    "pct": 66.666667
+                },
+                "egfr_change_6m": {
+                    "count": 1500,
+                    "pct": 33.333333
+                },
+                "egfr_max": {
+                    "count": 0,
+                    "pct": 0.0
+                },
+                "egfr_mean": {
+                    "count": 0,
+                    "pct": 0.0
+                },
+                "egfr_min": {
+                    "count": 0,
+                    "pct": 0.0
+                },
+                "egfr_slope_per_year": {
+                    "count": 1500,
+                    "pct": 33.333333
+                },
+                "egfr_std": {
+                    "count": 1500,
+                    "pct": 33.333333
+                },
+                "glucose_mg_dl": {
+                    "count": 0,
+                    "pct": 0.0
+                },
+                "hba1c_pct": {
+                    "count": 0,
+                    "pct": 0.0
+                },
+                "history_duration_months": {
+                    "count": 0,
+                    "pct": 0.0
+                },
+                "hypertension_history": {
+                    "count": 0,
+                    "pct": 0.0
+                },
+                "kidney_marker_abnormal": {
+                    "count": 0,
+                    "pct": 0.0
+                },
+                "latest_egfr": {
+                    "count": 0,
+                    "pct": 0.0
+                },
+                "latest_uacr": {
+                    "count": 0,
+                    "pct": 0.0
+                },
+                "mean_diastolic_bp": {
+                    "count": 0,
+                    "pct": 0.0
+                },
+                "mean_glucose": {
+                    "count": 0,
+                    "pct": 0.0
+                },
+                "mean_hba1c": {
+                    "count": 0,
+                    "pct": 0.0
+                },
+                "mean_systolic_bp": {
+                    "count": 0,
+                    "pct": 0.0
+                },
+                "months_since_last_visit": {
+                    "count": 0,
+                    "pct": 0.0
+                },
+                "potassium_mmol_l": {
+                    "count": 0,
+                    "pct": 0.0
+                },
+                "serum_albumin_g_dl": {
+                    "count": 0,
+                    "pct": 0.0
+                },
+                "serum_creatinine_mg_dl": {
+                    "count": 0,
+                    "pct": 0.0
+                },
+                "sex": {
+                    "count": 0,
+                    "pct": 0.0
+                },
+                "sodium_mmol_l": {
+                    "count": 0,
+                    "pct": 0.0
+                },
+                "systolic_bp_mmhg": {
+                    "count": 0,
+                    "pct": 0.0
+                },
+                "uacr_max": {
+                    "count": 0,
+                    "pct": 0.0
+                },
+                "uacr_mean": {
+                    "count": 0,
+                    "pct": 0.0
+                },
+                "uacr_slope_per_year": {
+                    "count": 1500,
+                    "pct": 33.333333
+                },
+                "uric_acid_mg_dl": {
+                    "count": 0,
+                    "pct": 0.0
+                },
+                "urine_albumin_ug_ml": {
+                    "count": 0,
+                    "pct": 0.0
+                },
+                "urine_creatinine_mg_dl": {
+                    "count": 0,
+                    "pct": 0.0
+                },
+                "visit_count": {
+                    "count": 0,
+                    "pct": 0.0
+                },
+                "simulated_decline_5pct_12m": {
+                    "count": 0,
+                    "pct": 0.0
+                }
+            },
+            "missing_values_by_prediction_month": {
+                "0": {
+                    "row_count": 1500,
+                    "features_with_missing": {
+                        "egfr_change_12m": {
+                            "count": 1500,
+                            "pct": 100.0
+                        },
+                        "egfr_change_6m": {
+                            "count": 1500,
+                            "pct": 100.0
+                        },
+                        "egfr_slope_per_year": {
+                            "count": 1500,
+                            "pct": 100.0
+                        },
+                        "egfr_std": {
+                            "count": 1500,
+                            "pct": 100.0
+                        },
+                        "uacr_slope_per_year": {
+                            "count": 1500,
+                            "pct": 100.0
+                        }
+                    }
+                },
+                "6": {
+                    "row_count": 1500,
+                    "features_with_missing": {
+                        "egfr_change_12m": {
+                            "count": 1500,
+                            "pct": 100.0
+                        }
+                    }
+                },
+                "12": {
+                    "row_count": 1500,
+                    "features_with_missing": {}
+                }
+            },
+            "numerical_parsing_failures": {},
+            "integer_parsing_failures": {},
+            "infinite_numerical_values": {},
+            "nan_numerical_values": {},
+            "unexpected_categorical_values": {},
+            "unexpected_binary_values": {},
+            "numeric_statistics": {
+                "age_years": {
+                    "valid_count": 4500,
+                    "missing_count": 0,
+                    "missing_pct": 0.0,
+                    "min": 18.0,
+                    "max": 81.0,
+                    "mean": 49.314667,
+                    "median": 50.5,
+                    "std": 18.264641,
+                    "q1": 34.0,
+                    "q3": 64.0
+                },
+                "bmi_kg_m2": {
+                    "valid_count": 4500,
+                    "missing_count": 0,
+                    "missing_pct": 0.0,
+                    "min": 14.29602,
+                    "max": 65.503066,
+                    "mean": 29.872466,
+                    "median": 28.667156,
+                    "std": 7.335847,
+                    "q1": 24.71982,
+                    "q3": 33.501273
+                },
+                "bun_mg_dl": {
+                    "valid_count": 4500,
+                    "missing_count": 0,
+                    "missing_pct": 0.0,
+                    "min": 2.270569,
+                    "max": 55.546316,
+                    "mean": 14.703385,
+                    "median": 13.867066,
+                    "std": 5.564462,
+                    "q1": 11.0,
+                    "q3": 17.269524
+                },
+                "diabetes_history": {
+                    "valid_count": 4500,
+                    "missing_count": 0,
+                    "missing_pct": 0.0,
+                    "min": 0.0,
+                    "max": 1.0,
+                    "mean": 0.162,
+                    "median": 0.0,
+                    "std": 0.368492,
+                    "q1": 0.0,
+                    "q3": 0.0
+                },
+                "diastolic_bp_mmhg": {
+                    "valid_count": 4500,
+                    "missing_count": 0,
+                    "missing_pct": 0.0,
+                    "min": 39.631566,
+                    "max": 116.831311,
+                    "mean": 73.67118,
+                    "median": 73.0,
+                    "std": 11.381898,
+                    "q1": 65.836152,
+                    "q3": 80.67
+                },
+                "egfr_change_12m": {
+                    "valid_count": 1500,
+                    "missing_count": 3000,
+                    "missing_pct": 66.666667,
+                    "min": -15.6149,
+                    "max": 10.9514,
+                    "mean": -2.152924,
+                    "median": -1.7304,
+                    "std": 3.475333,
+                    "q1": -4.03855,
+                    "q3": -0.094325
+                },
+                "egfr_change_6m": {
+                    "valid_count": 3000,
+                    "missing_count": 1500,
+                    "missing_pct": 33.333333,
+                    "min": -14.0073,
+                    "max": 8.7159,
+                    "mean": -1.076462,
+                    "median": -0.8573,
+                    "std": 2.267607,
+                    "q1": -2.269725,
+                    "q3": 0.148025
+                },
+                "egfr_max": {
+                    "valid_count": 4500,
+                    "missing_count": 0,
+                    "missing_pct": 0.0,
+                    "min": 3.5665,
+                    "max": 149.0768,
+                    "mean": 95.282537,
+                    "median": 95.4086,
+                    "std": 23.044487,
+                    "q1": 79.3661,
+                    "q3": 112.9566
+                },
+                "egfr_mean": {
+                    "valid_count": 4500,
+                    "missing_count": 0,
+                    "missing_pct": 0.0,
+                    "min": 3.432233,
+                    "max": 148.6424,
+                    "mean": 94.418291,
+                    "median": 94.92385,
+                    "std": 23.223025,
+                    "q1": 78.187888,
+                    "q3": 112.265087
+                },
+                "egfr_min": {
+                    "valid_count": 4500,
+                    "missing_count": 0,
+                    "missing_pct": 0.0,
+                    "min": 3.2273,
+                    "max": 148.1387,
+                    "mean": 93.551874,
+                    "median": 94.05915,
+                    "std": 23.439785,
+                    "q1": 77.1012,
+                    "q3": 111.463825
+                },
+                "egfr_slope_per_year": {
+                    "valid_count": 3000,
+                    "missing_count": 1500,
+                    "missing_pct": 33.333333,
+                    "min": -21.2938,
+                    "max": 17.284,
+                    "mean": -2.168349,
+                    "median": -1.698,
+                    "std": 4.061578,
+                    "q1": -4.19155,
+                    "q3": 0.08915
+                },
+                "egfr_std": {
+                    "valid_count": 3000,
+                    "missing_count": 1500,
+                    "missing_pct": 33.333333,
+                    "min": 0.00075,
+                    "max": 6.665426,
+                    "mean": 1.172092,
+                    "median": 0.864506,
+                    "std": 1.028114,
+                    "q1": 0.408011,
+                    "q3": 1.666709
+                },
+                "glucose_mg_dl": {
+                    "valid_count": 4500,
+                    "missing_count": 0,
+                    "missing_pct": 0.0,
+                    "min": 48.300653,
+                    "max": 399.123862,
+                    "mean": 101.293215,
+                    "median": 93.531606,
+                    "std": 34.387767,
+                    "q1": 86.485437,
+                    "q3": 102.754295
+                },
+                "hba1c_pct": {
+                    "valid_count": 4500,
+                    "missing_count": 0,
+                    "missing_pct": 0.0,
+                    "min": 3.802779,
+                    "max": 15.709806,
+                    "mean": 5.853847,
+                    "median": 5.552805,
+                    "std": 1.201607,
+                    "q1": 5.260073,
+                    "q3": 5.96997
+                },
+                "history_duration_months": {
+                    "valid_count": 4500,
+                    "missing_count": 0,
+                    "missing_pct": 0.0,
+                    "min": 0.0,
+                    "max": 12.0,
+                    "mean": 6.0,
+                    "median": 6.0,
+                    "std": 4.899524,
+                    "q1": 0.0,
+                    "q3": 12.0
+                },
+                "hypertension_history": {
+                    "valid_count": 4500,
+                    "missing_count": 0,
+                    "missing_pct": 0.0,
+                    "min": 0.0,
+                    "max": 1.0,
+                    "mean": 0.322,
+                    "median": 0.0,
+                    "std": 0.467295,
+                    "q1": 0.0,
+                    "q3": 1.0
+                },
+                "kidney_marker_abnormal": {
+                    "valid_count": 4500,
+                    "missing_count": 0,
+                    "missing_pct": 0.0,
+                    "min": 0.0,
+                    "max": 1.0,
+                    "mean": 0.208,
+                    "median": 0.0,
+                    "std": 0.405922,
+                    "q1": 0.0,
+                    "q3": 0.0
+                },
+                "latest_egfr": {
+                    "valid_count": 4500,
+                    "missing_count": 0,
+                    "missing_pct": 0.0,
+                    "min": 3.2273,
+                    "max": 149.0768,
+                    "mean": 93.879203,
+                    "median": 94.60065,
+                    "std": 23.463962,
+                    "q1": 77.520775,
+                    "q3": 111.8387
+                },
+                "latest_uacr": {
+                    "valid_count": 4500,
+                    "missing_count": 0,
+                    "missing_pct": 0.0,
+                    "min": 0.4027,
+                    "max": 2500.921,
+                    "mean": 26.552143,
+                    "median": 8.6608,
+                    "std": 111.965915,
+                    "q1": 4.69915,
+                    "q3": 17.9715
+                },
+                "mean_diastolic_bp": {
+                    "valid_count": 4500,
+                    "missing_count": 0,
+                    "missing_pct": 0.0,
+                    "min": 41.560783,
+                    "max": 113.401788,
+                    "mean": 73.702704,
+                    "median": 73.0,
+                    "std": 11.213769,
+                    "q1": 66.0,
+                    "q3": 80.449252
+                },
+                "mean_glucose": {
+                    "valid_count": 4500,
+                    "missing_count": 0,
+                    "missing_pct": 0.0,
+                    "min": 50.289501,
+                    "max": 397.324318,
+                    "mean": 101.288087,
+                    "median": 93.014416,
+                    "std": 34.22525,
+                    "q1": 86.980559,
+                    "q3": 102.0
+                },
+                "mean_hba1c": {
+                    "valid_count": 4500,
+                    "missing_count": 0,
+                    "missing_pct": 0.0,
+                    "min": 3.846701,
+                    "max": 15.655286,
+                    "mean": 5.85324,
+                    "median": 5.544845,
+                    "std": 1.19678,
+                    "q1": 5.27222,
+                    "q3": 5.962407
+                },
+                "mean_systolic_bp": {
+                    "valid_count": 4500,
+                    "missing_count": 0,
+                    "missing_pct": 0.0,
+                    "min": 79.95,
+                    "max": 196.22,
+                    "mean": 122.50772,
+                    "median": 120.0,
+                    "std": 18.438244,
+                    "q1": 108.998778,
+                    "q3": 132.108247
+                },
+                "months_since_last_visit": {
+                    "valid_count": 4500,
+                    "missing_count": 0,
+                    "missing_pct": 0.0,
+                    "min": 0.0,
+                    "max": 0.0,
+                    "mean": 0.0,
+                    "median": 0.0,
+                    "std": 0.0,
+                    "q1": 0.0,
+                    "q3": 0.0
+                },
+                "potassium_mmol_l": {
+                    "valid_count": 4500,
+                    "missing_count": 0,
+                    "missing_pct": 0.0,
+                    "min": 2.68,
+                    "max": 5.791109,
+                    "mean": 4.092076,
+                    "median": 4.1,
+                    "std": 0.35972,
+                    "q1": 3.87864,
+                    "q3": 4.3
+                },
+                "serum_albumin_g_dl": {
+                    "valid_count": 4500,
+                    "missing_count": 0,
+                    "missing_pct": 0.0,
+                    "min": 2.871354,
+                    "max": 5.221784,
+                    "mean": 4.057804,
+                    "median": 4.064929,
+                    "std": 0.339836,
+                    "q1": 3.832066,
+                    "q3": 4.3
+                },
+                "serum_creatinine_mg_dl": {
+                    "valid_count": 4500,
+                    "missing_count": 0,
+                    "missing_pct": 0.0,
+                    "min": 0.28,
+                    "max": 13.850349,
+                    "mean": 0.895319,
+                    "median": 0.845151,
+                    "std": 0.441276,
+                    "q1": 0.7164,
+                    "q3": 0.993035
+                },
+                "sodium_mmol_l": {
+                    "valid_count": 4500,
+                    "missing_count": 0,
+                    "missing_pct": 0.0,
+                    "min": 127.287173,
+                    "max": 149.8,
+                    "mean": 140.546506,
+                    "median": 140.53182,
+                    "std": 2.726099,
+                    "q1": 139.0,
+                    "q3": 142.179845
+                },
+                "systolic_bp_mmhg": {
+                    "valid_count": 4500,
+                    "missing_count": 0,
+                    "missing_pct": 0.0,
+                    "min": 79.95,
+                    "max": 197.028749,
+                    "mean": 122.461753,
+                    "median": 119.986051,
+                    "std": 18.651481,
+                    "q1": 108.804295,
+                    "q3": 132.639854
+                },
+                "uacr_max": {
+                    "valid_count": 4500,
+                    "missing_count": 0,
+                    "missing_pct": 0.0,
+                    "min": 0.5479,
+                    "max": 2500.921,
+                    "mean": 27.428859,
+                    "median": 9.06715,
+                    "std": 113.779477,
+                    "q1": 4.9457,
+                    "q3": 18.6
+                },
+                "uacr_mean": {
+                    "valid_count": 4500,
+                    "missing_count": 0,
+                    "missing_pct": 0.0,
+                    "min": 0.491933,
+                    "max": 2398.760067,
+                    "mean": 25.903358,
+                    "median": 8.63845,
+                    "std": 107.545354,
+                    "q1": 4.7506,
+                    "q3": 17.788125
+                },
+                "uacr_slope_per_year": {
+                    "valid_count": 3000,
+                    "missing_count": 1500,
+                    "missing_pct": 33.333333,
+                    "min": -264.0429,
+                    "max": 809.6366,
+                    "mean": 2.440239,
+                    "median": 0.16545,
+                    "std": 27.755867,
+                    "q1": -1.0274,
+                    "q3": 1.8465
+                },
+                "uric_acid_mg_dl": {
+                    "valid_count": 4500,
+                    "missing_count": 0,
+                    "missing_pct": 0.0,
+                    "min": 1.576004,
+                    "max": 13.84,
+                    "mean": 5.350754,
+                    "median": 5.208081,
+                    "std": 1.453485,
+                    "q1": 4.318343,
+                    "q3": 6.226069
+                },
+                "urine_albumin_ug_ml": {
+                    "valid_count": 4500,
+                    "missing_count": 0,
+                    "missing_pct": 0.0,
+                    "min": 0.22,
+                    "max": 4131.752054,
+                    "mean": 42.464152,
+                    "median": 8.7,
+                    "std": 187.542065,
+                    "q1": 4.5,
+                    "q3": 18.123587
+                },
+                "urine_creatinine_mg_dl": {
+                    "valid_count": 4500,
+                    "missing_count": 0,
+                    "missing_pct": 0.0,
+                    "min": 6.278881,
+                    "max": 644.597825,
+                    "mean": 132.526006,
+                    "median": 119.0,
+                    "std": 87.989406,
+                    "q1": 66.541238,
+                    "q3": 177.906549
+                },
+                "visit_count": {
+                    "valid_count": 4500,
+                    "missing_count": 0,
+                    "missing_pct": 0.0,
+                    "min": 1.0,
+                    "max": 3.0,
+                    "mean": 2.0,
+                    "median": 2.0,
+                    "std": 0.816587,
+                    "q1": 1.0,
+                    "q3": 3.0
+                }
+            },
+            "categorical_statistics": {
+                "sex": {
+                    "missing_count": 0,
+                    "categories": {
+                        "female": {
+                            "count": 2361,
+                            "pct": 52.466667
+                        },
+                        "male": {
+                            "count": 2139,
+                            "pct": 47.533333
+                        }
+                    }
+                }
+            }
+        }
+    },
+    "optional_targets": {
+        "train": {
+            "file": "train_optional_targets.csv",
+            "total_rows": 21000,
+            "valid_parsed_rows": 21000,
+            "total_columns": 9,
+            "column_names": [
+                "landmark_id",
+                "patient_id",
+                "prediction_month",
+                "split",
+                "simulated_decline_5pct_12m",
+                "simulated_decline_10pct_12m",
+                "simulated_decline_15pct_12m",
+                "simulated_decline_20pct_12m",
+                "future_egfr_change_12m"
+            ],
+            "missing_required_columns": [],
+            "unexpected_columns": [],
+            "unique_landmark_count": 21000,
+            "duplicate_landmark_count": 0,
+            "missing_id_rows": 0,
+            "missing_values": {},
+            "alignment_with_primary": {
+                "exact_landmark_alignment": true,
+                "missing_in_optional_count": 0,
+                "extra_in_optional_count": 0,
+                "patient_id_mismatches": 0,
+                "prediction_month_mismatches": 0,
+                "split_mismatches": 0,
+                "primary_target_mismatches": 0
+            },
+            "nested_decline_threshold_violations": 0,
+            "binary_target_distributions": {
+                "simulated_decline_5pct_12m": {
+                    "positive_count": 5305,
+                    "negative_count": 15695,
+                    "positive_pct": 25.261905
+                },
+                "simulated_decline_10pct_12m": {
+                    "positive_count": 1327,
+                    "negative_count": 19673,
+                    "positive_pct": 6.319048
+                },
+                "simulated_decline_15pct_12m": {
+                    "positive_count": 117,
+                    "negative_count": 20883,
+                    "positive_pct": 0.557143
+                },
+                "simulated_decline_20pct_12m": {
+                    "positive_count": 1,
+                    "negative_count": 20999,
+                    "positive_pct": 0.004762
+                }
+            },
+            "continuous_target_stats": {
+                "future_egfr_change_12m": {
+                    "valid_count": 21000,
+                    "missing_count": 0,
+                    "missing_pct": 0.0,
+                    "min": -19.1972,
+                    "max": 15.3505,
+                    "mean": -2.135911,
+                    "median": -1.71365,
+                    "std": 3.452341,
+                    "q1": -4.008475,
+                    "q3": -0.192875
+                },
+                "parse_failures": 0,
+                "non_finite_values": 0
+            }
+        },
+        "validation": {
+            "file": "validation_optional_targets.csv",
+            "total_rows": 4500,
+            "valid_parsed_rows": 4500,
+            "total_columns": 9,
+            "column_names": [
+                "landmark_id",
+                "patient_id",
+                "prediction_month",
+                "split",
+                "simulated_decline_5pct_12m",
+                "simulated_decline_10pct_12m",
+                "simulated_decline_15pct_12m",
+                "simulated_decline_20pct_12m",
+                "future_egfr_change_12m"
+            ],
+            "missing_required_columns": [],
+            "unexpected_columns": [],
+            "unique_landmark_count": 4500,
+            "duplicate_landmark_count": 0,
+            "missing_id_rows": 0,
+            "missing_values": {},
+            "alignment_with_primary": {
+                "exact_landmark_alignment": true,
+                "missing_in_optional_count": 0,
+                "extra_in_optional_count": 0,
+                "patient_id_mismatches": 0,
+                "prediction_month_mismatches": 0,
+                "split_mismatches": 0,
+                "primary_target_mismatches": 0
+            },
+            "nested_decline_threshold_violations": 0,
+            "binary_target_distributions": {
+                "simulated_decline_5pct_12m": {
+                    "positive_count": 1081,
+                    "negative_count": 3419,
+                    "positive_pct": 24.022222
+                },
+                "simulated_decline_10pct_12m": {
+                    "positive_count": 261,
+                    "negative_count": 4239,
+                    "positive_pct": 5.8
+                },
+                "simulated_decline_15pct_12m": {
+                    "positive_count": 34,
+                    "negative_count": 4466,
+                    "positive_pct": 0.755556
+                },
+                "simulated_decline_20pct_12m": {
+                    "positive_count": 0,
+                    "negative_count": 4500,
+                    "positive_pct": 0.0
+                }
+            },
+            "continuous_target_stats": {
+                "future_egfr_change_12m": {
+                    "valid_count": 4500,
+                    "missing_count": 0,
+                    "missing_pct": 0.0,
+                    "min": -18.2913,
+                    "max": 14.1848,
+                    "mean": -2.018606,
+                    "median": -1.63885,
+                    "std": 3.470872,
+                    "q1": -3.8961,
+                    "q3": 0.01355
+                },
+                "parse_failures": 0,
+                "non_finite_values": 0
+            }
+        }
+    },
+    "cross_dataset_checks": {
+        "identical_primary_column_order": true,
+        "patient_overlap_count": 0,
+        "landmark_overlap_count": 0
+    },
+    "feature_dictionary_missing_count_check": {
+        "passed": true,
+        "checked_predictor_count": 37,
+        "mismatches": [],
+        "out_of_range": []
+    },
+    "dataset_summary_consistency_check": {
+        "source_file": "reports/dataset_summary.json",
+        "reported_values": {
+            "created_at": "2026-12-15T12:41:00.360365+00:00",
+            "training_rows": 21000,
+            "validation_rows": 4500,
+            "training_patients": 7000,
+            "validation_patients": 1500,
+            "training_positive_count": 5305,
+            "validation_positive_count": 1081,
+            "training_positive_rate": 0.25261904761904763,
+            "validation_positive_rate": 0.24022222222222223
+        },
+        "observed_values": {
+            "training_rows": 21000,
+            "validation_rows": 4500,
+            "training_patients": 7000,
+            "validation_patients": 1500,
+            "training_positive_count": 5305,
+            "validation_positive_count": 1081
+        },
+        "verified_against_csvs": {
+            "training_rows_match": true,
+            "validation_rows_match": true,
+            "training_patients_match": true,
+            "validation_patients_match": true,
+            "training_positive_count_match": true,
+            "validation_positive_count_match": true,
+            "training_positive_rate_match": true,
+            "validation_positive_rate_match": true
+        },
+        "mismatches": {},
+        "passed": true
+    },
+    "v2_reference_counts_comparison": {
+        "enforced": true,
+        "passed": true,
+        "expected": {
+            "training_rows": 21000,
+            "validation_rows": 4500,
+            "training_patients": 7000,
+            "validation_patients": 1500,
+            "training_positive_count": 5305,
+            "training_negative_count": 15695,
+            "validation_positive_count": 1081,
+            "validation_negative_count": 3419,
+            "train_total_columns": 42,
+            "validation_total_columns": 42
+        },
+        "observed": {
+            "training_rows": 21000,
+            "validation_rows": 4500,
+            "training_patients": 7000,
+            "validation_patients": 1500,
+            "training_positive_count": 5305,
+            "training_negative_count": 15695,
+            "validation_positive_count": 1081,
+            "validation_negative_count": 3419,
+            "train_total_columns": 42,
+            "validation_total_columns": 42
+        },
+        "mismatches": {}
+    },
+    "generated_at_utc": "2026-12-16T04:02:38.173997+00:00",
+    "critical_validation_failures": [],
+    "overall_status": "PASS"
+}

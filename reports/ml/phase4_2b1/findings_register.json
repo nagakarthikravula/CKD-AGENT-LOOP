@@ -1,0 +1,94 @@
+{
+  "findings": [
+    {
+      "finding_id": "M1-P4-001",
+      "status": "OPEN",
+      "notes": "Pending Stage 4.2.C independent acceptance and authorized Stage 4.2.D actual V2 run"
+    },
+    {
+      "finding_id": "M1-P4-02",
+      "status": "PRESERVED_ACCEPTED_CORRECTION",
+      "notes": "Verified preserved across 404 host & 90 container tests"
+    },
+    {
+      "finding_id": "M1-P4-03",
+      "status": "PRESERVED_ACCEPTED_CORRECTION",
+      "notes": "Verified preserved across 404 host & 90 container tests"
+    },
+    {
+      "finding_id": "M1-P4-04",
+      "status": "PRESERVED_ACCEPTED_CORRECTION",
+      "notes": "Verified preserved across 404 host & 90 container tests"
+    },
+    {
+      "finding_id": "M1-P4-05",
+      "status": "PRESERVED_ACCEPTED_CORRECTION",
+      "notes": "Verified preserved across 404 host & 90 container tests"
+    },
+    {
+      "finding_id": "M1-P4-06",
+      "status": "PRESERVED_ACCEPTED_CORRECTION",
+      "notes": "Verified preserved across 404 host & 90 container tests"
+    },
+    {
+      "finding_id": "M1-P4-07",
+      "status": "PRESERVED_ACCEPTED_CORRECTION",
+      "notes": "Verified preserved across 404 host & 90 container tests"
+    },
+    {
+      "finding_id": "M1-P4-08",
+      "status": "PRESERVED_ACCEPTED_CORRECTION",
+      "notes": "Verified preserved across 404 host & 90 container tests"
+    },
+    {
+      "finding_id": "M1-P4-09",
+      "status": "PRESERVED_ACCEPTED_CORRECTION",
+      "notes": "Verified preserved across 404 host & 90 container tests"
+    },
+    {
+      "finding_id": "M1-P4-010",
+      "status": "PRESERVED_ACCEPTED_CORRECTION",
+      "notes": "Verified preserved across 404 host & 90 container tests"
+    },
+    {
+      "finding_id": "M1-P4-011",
+      "status": "CORRECTED_PENDING_INDEPENDENT_REVIEW",
+      "notes": "Confirmed on V1; fixed and verified in tests/test_phase4_2b1_image_authority.py"
+    },
+    {
+      "finding_id": "M1-P4-012",
+      "status": "CORRECTED_PENDING_INDEPENDENT_REVIEW",
+      "notes": "Confirmed on V1; fixed and verified in tests/test_phase4_2b1_mount_identity.py"
+    },
+    {
+      "finding_id": "M1-P4-013",
+      "status": "CORRECTED_PENDING_INDEPENDENT_REVIEW",
+      "notes": "Confirmed on V1; fixed and verified in tests/test_phase4_2b1_ingestion_boundary.py"
+    },
+    {
+      "finding_id": "M1-P4-014",
+      "status": "CORRECTED_PENDING_INDEPENDENT_REVIEW",
+      "notes": "Confirmed on V1; fixed and verified in tests/test_phase4_2b1_output_schema.py"
+    },
+    {
+      "finding_id": "M1-P4-015",
+      "status": "CORRECTED_PENDING_INDEPENDENT_REVIEW",
+      "notes": "Confirmed on V1; fixed and verified in tests/test_phase4_2b1_bounded_execution.py"
+    },
+    {
+      "finding_id": "M1-P4-016",
+      "status": "CORRECTED_PENDING_INDEPENDENT_REVIEW",
+      "notes": "Confirmed on V1; fixed and verified in tests/test_phase4_2b1_runtime_policy.py"
+    },
+    {
+      "finding_id": "M1-P4-017",
+      "status": "CORRECTED_PENDING_INDEPENDENT_REVIEW",
+      "notes": "Confirmed on V1; fixed and verified in tests/test_phase4_2b1_effective_isolation.py"
+    },
+    {
+      "finding_id": "M1-P4-018",
+      "status": "CORRECTED_PENDING_INDEPENDENT_REVIEW",
+      "notes": "Confirmed on V1; fixed and verified in tests/test_phase4_2b1_host_path_aliases.py"
+    }
+  ]
+}

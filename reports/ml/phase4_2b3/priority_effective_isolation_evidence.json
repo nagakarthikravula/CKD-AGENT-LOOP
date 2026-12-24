@@ -1,0 +1,46 @@
+{
+  "R50_network": {
+    "mocked_parser_verified": true,
+    "live_container_observed": {
+      "network_isolated_local": true,
+      "interfaces": [
+        "lo"
+      ],
+      "hostconfig_network_mode": "none"
+    }
+  },
+  "R51_tmpfs_noexec": {
+    "live_exec_denial_permission_error": true,
+    "mountinfo_flag": true
+  },
+  "R52_tmpfs_nosuid": {
+    "live_mountinfo_flag": true,
+    "disposition": "PARTIALLY_COVERED",
+    "note": "Verified via live kernel /proc/self/mountinfo & no-new-privileges without unsafe setuid probe."
+  },
+  "R53_tmpfs_nodev": {
+    "live_mountinfo_flag": true,
+    "disposition": "PARTIALLY_COVERED",
+    "note": "Verified via live kernel /proc/self/mountinfo & non-root uid=10001 without unsafe mknod probe."
+  },
+  "R54_cgroup_limits": {
+    "live_cgroup_version": "v2",
+    "pids_limit_observed": 128,
+    "memory_limit_observed_bytes": 2147483648,
+    "cpu_quota_observed": "200000 100000"
+  },
+  "R55_ro_write_denial": {
+    "live_root_write_denied": true,
+    "live_input_write_denied": true,
+    "input_bytes_unchanged": true
+  },
+  "R56_forbidden_canaries": {
+    "checked_paths_count": 7,
+    "per_path_open_denial_in_container": true,
+    "live_passed": true
+  },
+  "preserved_R36_R37_R39_R40": {
+    "status": "PASS",
+    "suite": "tests/test_phase4_2b1_bounded_execution.py"
+  }
+}

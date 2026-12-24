@@ -1,0 +1,26 @@
+{
+  "host_phase4_2b2": {
+    "returncode": 0,
+    "duration_seconds": 4.33,
+    "passed": 5,
+    "skipped": 0,
+    "failed": 0,
+    "summary": "5 passed in 3.09s"
+  },
+  "host_combined": {
+    "returncode": 0,
+    "duration_seconds": 49.0,
+    "passed": 412,
+    "skipped": 1,
+    "failed": 0,
+    "summary": "412 passed, 1 skipped, 2 warnings in 47.10s"
+  },
+  "clean_combined": {
+    "returncode": 0,
+    "duration_seconds": 47.7,
+    "passed": 412,
+    "skipped": 1,
+    "failed": 0,
+    "summary": "412 passed, 1 skipped, 2 warnings in 45.85s"
+  }
+}

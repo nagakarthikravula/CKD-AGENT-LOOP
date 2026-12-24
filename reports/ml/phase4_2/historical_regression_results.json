@@ -1,0 +1,58 @@
+{
+  "phase1": {
+    "returncode": 0,
+    "passed": 45,
+    "skipped": 0,
+    "failed": 0,
+    "summary": "45 passed in 3.39s"
+  },
+  "phase2_1": {
+    "returncode": 0,
+    "passed": 120,
+    "skipped": 0,
+    "failed": 0,
+    "summary": "120 passed in 0.39s"
+  },
+  "phase3_original": {
+    "returncode": 0,
+    "passed": 61,
+    "skipped": 1,
+    "failed": 0,
+    "summary": "61 passed, 1 skipped, 2 warnings in 14.06s"
+  },
+  "phase3_1": {
+    "returncode": 0,
+    "passed": 38,
+    "skipped": 0,
+    "failed": 0,
+    "summary": "38 passed in 7.48s"
+  },
+  "phase4": {
+    "returncode": 0,
+    "passed": 32,
+    "skipped": 0,
+    "failed": 0,
+    "summary": "32 passed in 9.65s"
+  },
+  "phase4_adversarial": {
+    "returncode": 0,
+    "passed": 3,
+    "skipped": 0,
+    "failed": 0,
+    "summary": "3 passed in 1.80s"
+  },
+  "phase4_1": {
+    "returncode": 0,
+    "passed": 17,
+    "skipped": 0,
+    "failed": 0,
+    "summary": "17 passed in 3.37s"
+  },
+  "phase4_1_1": {
+    "returncode": 0,
+    "passed": 4,
+    "skipped": 0,
+    "failed": 0,
+    "summary": "4 passed in 8.65s"
+  }
+}

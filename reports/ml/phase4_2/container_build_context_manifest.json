@@ -1,0 +1,238 @@
+{
+  "allowlist_version": "4.2.0",
+  "payload_count": 46,
+  "prohibited_datasets_included": false,
+  "git_metadata_included": false,
+  "payloads": [
+    {
+      "relative_path": "requirements-container-lock.txt",
+      "size_bytes": 12175,
+      "sha256": "79e646e1a6b9ed4514cf1b1edb7336dcff513c326b51413c313324c6a7a3dc18"
+    },
+    {
+      "relative_path": "requirements-container-dev-lock.txt",
+      "size_bytes": 12732,
+      "sha256": "57431f2dec27fa007f650199b43e09498846942d5b2ed29797b8124765f5b7ce"
+    },
+    {
+      "relative_path": "configs/ml/development.yaml",
+      "size_bytes": 10472,
+      "sha256": "612d9f33dda28fe98e46508a67cdffa584f2696fa401e4723e494dc44493eed2"
+    },
+    {
+      "relative_path": "data/schema/feature_schema.json",
+      "size_bytes": 2685,
+      "sha256": "6e94d7224a434ef8e10ff0f6058842e1788f0a197d83481c5e346b3df0c3b179"
+    },
+    {
+      "relative_path": "data/schema/feature_dictionary.csv",
+      "size_bytes": 1376,
+      "sha256": "0ca04b1b95d917d113ed516325aaa1cbf9e28229f4825b12bd82fb43065127d4"
+    },
+    {
+      "relative_path": "data/schema/target_schema.json",
+      "size_bytes": 536,
+      "sha256": "168ebcac8b0d6da9d7e0238b2ed23486074faa106e28bb8b8596f8d08c43f5a6"
+    },
+    {
+      "relative_path": "ml/__init__.py",
+      "size_bytes": 2062,
+      "sha256": "d6a49487b807e796b2a70f1f98fef9d2911d526e9679b96b353baa16c97a9c2b"
+    },
+    {
+      "relative_path": "ml/contracts_proposal.py",
+      "size_bytes": 67993,
+      "sha256": "7bdfc384ad104c01090acffdc05981cee93f57aaf4bc2688844655ae15007345"
+    },
+    {
+      "relative_path": "ml/config/__init__.py",
+      "size_bytes": 3445,
+      "sha256": "6e5d880f7cab4b3450842f1aea9b82e527f4077a38a5405190b14576f43f5742"
+    },
+    {
+      "relative_path": "ml/config/errors.py",
+      "size_bytes": 2714,
+      "sha256": "cfdbadbf9f0eca1b336774515b248aafc7b0171579fe13dcb8244b5d93660157"
+    },
+    {
+      "relative_path": "ml/config/loader.py",
+      "size_bytes": 15381,
+      "sha256": "d8e02227e546771e47c7f8f643a560ace134b38b61a0b65dcc2cf5f614357635"
+    },
+    {
+      "relative_path": "ml/config/path_policy.py",
+      "size_bytes": 15096,
+      "sha256": "1e10e9396e7a0ca9798d78887a1e2d10075b95ada8c408f30d5c33bb433faa2a"
+    },
+    {
+      "relative_path": "ml/config/schemas.py",
+      "size_bytes": 62058,
+      "sha256": "ec96a7138d6c4c6744689807a65b6077fa08d51d480dd51825b220a9175da987"
+    },
+    {
+      "relative_path": "ml/data_errors.py",
+      "size_bytes": 5759,
+      "sha256": "25d6bb781b5255c153287345b3825a62c026f82ca33d2ba21bc63341c643962f"
+    },
+    {
+      "relative_path": "ml/data_access.py",
+      "size_bytes": 20060,
+      "sha256": "50192cefaac296b7b7618656d18d017bee75326c3484132e619401a7f96131b3"
+    },
+    {
+      "relative_path": "ml/data_context.py",
+      "size_bytes": 24553,
+      "sha256": "c7cf275bc81f8076da857c560a49814f4a828e72e402d2a0673950e33070bc5e"
+    },
+    {
+      "relative_path": "ml/data_validator.py",
+      "size_bytes": 29205,
+      "sha256": "f094b16eb448e23326f20963fae3b18d60295110442c97bb7183ef035115d91e"
+    },
+    {
+      "relative_path": "ml/data_loader.py",
+      "size_bytes": 24238,
+      "sha256": "d0916edfe0c67bede7d0fc0597d5f3b8385366ba010ca21163c4d8a28126f365"
+    },
+    {
+      "relative_path": "ml/dataset_fingerprint.py",
+      "size_bytes": 13615,
+      "sha256": "684263ac72105168bae3f84ae4128dc8b1b23851630667545fc267e0c260f5eb"
+    },
+    {
+      "relative_path": "ml/runtime_boundary.py",
+      "size_bytes": 21730,
+      "sha256": "2058d84ed09c7d2cd1eb29e0b5c17ddb249f377a2ea1ebe9baea72b98a1b91dd"
+    },
+    {
+      "relative_path": "scripts/verify_development_dataset.py",
+      "size_bytes": 11375,
+      "sha256": "7c46f0b32400402584f1a5b40e9a928f3bcac4edef9c2bdf7cc1c7a88fb7cf50"
+    },
+    {
+      "relative_path": "scripts/verify_development_runtime.py",
+      "size_bytes": 7204,
+      "sha256": "c52854b4c1987139733a943422c01970e1879d8df1a59d919eba0b8eebc4d4d1"
+    },
+    {
+      "relative_path": "runtime/development/Dockerfile",
+      "size_bytes": 1028,
+      "sha256": "b765f201b00bf9c5615241279419ed244ea2b8a470823c79584270f6f4695214"
+    },
+    {
+      "relative_path": "runtime/development/runtime_policy.json",
+      "size_bytes": 2034,
+      "sha256": "249d175110269ec325083cb0a4f0a09e7d0ec134a1a6be8c3471061c2603c66c"
+    },
+    {
+      "relative_path": "runtime/development/build_context_allowlist.json",
+      "size_bytes": 2015,
+      "sha256": "709b9ef87dbdba389c8552e87d25d170b8b0418facede43552feb85f5c0bbfb1"
+    },
+    {
+      "relative_path": "tests/phase4_fixtures.py",
+      "size_bytes": 3696,
+      "sha256": "4f4d5994567084cdc8c6c62d339b44a70549efcb5e94796ed3a5d45734713c81"
+    },
+    {
+      "relative_path": "tests/test_phase4_data_access.py",
+      "size_bytes": 11527,
+      "sha256": "bae18a95936eaff07a93d92d3cfd61c5707e6f97fc04177fe3c9c8437cceabfe"
+    },
+    {
+      "relative_path": "tests/test_phase4_data_loader.py",
+      "size_bytes": 5967,
+      "sha256": "fd8b4fbde669465e93fbffbf64b94dda5305baaca8b647c3e053624df8e711f1"
+    },
+    {
+      "relative_path": "tests/test_phase4_data_validator.py",
+      "size_bytes": 7883,
+      "sha256": "652828134d61027ebc12dbb26b3e259cd080958bfe86f7303a2bcd2dd8203796"
+    },
+    {
+      "relative_path": "tests/test_phase4_data_context.py",
+      "size_bytes": 9269,
+      "sha256": "5a5189ebc1926e099c529ed62cc0caf62cc7fb77c39f6319ebc9ccc8a5fe1d51"
+    },
+    {
+      "relative_path": "tests/test_phase4_dataset_fingerprint.py",
+      "size_bytes": 6838,
+      "sha256": "219cc1f0a0463d2a95d67529d238155a1c143749ce89a41a6998bde8ac693140"
+    },
+    {
+      "relative_path": "tests/test_phase4_adversarial.py",
+      "size_bytes": 11152,
+      "sha256": "e9f9f892a4db005daf23027a6b9e53a30bd76802a5763bb4ee653967edb819f6"
+    },
+    {
+      "relative_path": "tests/test_phase4_1_isolation_verification.py",
+      "size_bytes": 4639,
+      "sha256": "0b1d796ff853810aa0d7346ad0f33acaf32b3b4a19648b8f25a729e5f44c41bb"
+    },
+    {
+      "relative_path": "tests/test_phase4_1_synthetic_boundary.py",
+      "size_bytes": 4758,
+      "sha256": "69c76166c741b75f3eb0099f4529cf190a605192fbeecb1663c5876adc28728f"
+    },
+    {
+      "relative_path": "tests/test_phase4_1_authority_boundary.py",
+      "size_bytes": 4416,
+      "sha256": "ebd776d243dac9c878bb278f3b10251f0b28af241b3bdc69e889859c88dd80e1"
+    },
+    {
+      "relative_path": "tests/test_phase4_1_context_integrity.py",
+      "size_bytes": 5455,
+      "sha256": "75b718e0d2f6b9287ec5d644a926b810444a3edc10e5e9aef2db3e2d6abb2111"
+    },
+    {
+      "relative_path": "tests/test_phase4_1_error_sanitization.py",
+      "size_bytes": 3069,
+      "sha256": "1ac0464bfab71db3f57a636a268ac9c7f96ba50888f55362cb8e25bbad899b98"
+    },
+    {
+      "relative_path": "tests/test_phase4_1_numeric_boundaries.py",
+      "size_bytes": 5179,
+      "sha256": "f43894a758f6dc7a7247eb7a1bc1d28eb35f40f3d5bcde4a5956df401812a025"
+    },
+    {
+      "relative_path": "tests/test_phase4_1_adversarial.py",
+      "size_bytes": 10561,
+      "sha256": "4443a9ae5859de82d0ca466c3cdd334aece5e420ce6c807470479212641fb6ba"
+    },
+    {
+      "relative_path": "tests/test_phase4_1_1_boundary_corrections.py",
+      "size_bytes": 27400,
+      "sha256": "8966ab640b377e70b55778767e2a86645abc31bf8bef227e2408b6b7c2d64fe0"
+    },
+    {
+      "relative_path": "tests/test_phase4_2_runtime_policy.py",
+      "size_bytes": 5304,
+      "sha256": "381bf3ad4bcb8232803117698d450815e78a1587d8fe67818ae61bdc677329a2"
+    },
+    {
+      "relative_path": "tests/test_phase4_2_runtime_launcher.py",
+      "size_bytes": 8941,
+      "sha256": "c6bc3c7dc831a763a4796b6575a0c1bb68ffb29959c840abda776d0edc00a3a0"
+    },
+    {
+      "relative_path": "tests/test_phase4_2_mount_boundary.py",
+      "size_bytes": 5029,
+      "sha256": "1eb3b56b0596c53d9f3a908541d1f366e73514d011dc0b1cfddcf9a3db030a15"
+    },
+    {
+      "relative_path": "tests/test_phase4_2_trusted_ingestion.py",
+      "size_bytes": 4679,
+      "sha256": "6a321e83c87104ca5c784afc4079d8356c6013389f271c0c2dc0432e6eb29643"
+    },
+    {
+      "relative_path": "tests/test_phase4_2_actual_provenance.py",
+      "size_bytes": 4322,
+      "sha256": "6c2933fba01b23d78de7417b85c546af97ca837aa30662cb1b6ce676177861db"
+    },
+    {
+      "relative_path": "tests/test_phase4_2_adversarial.py",
+      "size_bytes": 17895,
+      "sha256": "af244b8ceba7845d7e0893985ffe34b3ff80002c2c64391eaa8a0c3b1d476887"
+    }
+  ]
+}

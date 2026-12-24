@@ -1,0 +1,75 @@
+{
+  "policy_id": "m1-dev-restricted-runtime-policy",
+  "policy_version": "4.2.0",
+  "stage": "PROPOSED_STAGE_4_2D_REQUIRES_EXPLICIT_AUTHORIZATION",
+  "approved_engine": {
+    "context_name": "desktop-linux",
+    "endpoint": "npipe:////./pipe/dockerDesktopLinuxEngine",
+    "os_type": "linux",
+    "architecture": "x86_64"
+  },
+  "base_image": {
+    "repository": "docker.io/library/python",
+    "tag": "3.11.9-slim-bookworm",
+    "digest": "python@sha256:8fb099199b9f2d70342674bd9dbccd3ed03a258f26bbd1d556822c6dfc60c317"
+  },
+  "workload_security": {
+    "user": "10001:10001",
+    "read_only_rootfs": true,
+    "network_mode": "none",
+    "cap_drop": [
+      "ALL"
+    ],
+    "cap_add": [],
+    "security_opt": [
+      "no-new-privileges:true"
+    ],
+    "privileged": false,
+    "host_pid": false,
+    "host_ipc": false,
+    "allow_docker_socket": false,
+    "pids_limit": 128,
+    "memory_limit": "2g",
+    "memory_bytes": 2147483648,
+    "cpus_limit": "2.0",
+    "nano_cpus": 2000000000,
+    "restart_policy": "no",
+    "tmpfs_mounts": {
+      "/tmp": "rw,noexec,nosuid,nodev,size=256m"
+    },
+    "allowed_env_keys": [
+      "PYTHONNOUSERSITE",
+      "PYTHONDONTWRITEBYTECODE",
+      "PYTHONHASHSEED",
+      "CKD_RUNTIME_MODE",
+      "CKD_EXPECTED_SYNTHETIC_SHA256"
+    ],
+    "fixed_entrypoint": [
+      "python",
+      "/app/scripts/verify_development_runtime.py"
+    ]
+  },
+  "mount_policy": {
+    "require_single_file_readonly": true,
+    "allow_directory_mounts": false,
+    "allow_writable_host_mounts": false,
+    "allowed_destinations": [
+      "/workspace/input/synthetic_train.csv",
+      "/workspace/data/schema/feature_schema.json",
+      "/workspace/data/schema/feature_dictionary.csv",
+      "/workspace/data/schema/target_schema.json",
+      "/workspace/configs/ml/development.yaml"
+    ],
+    "prohibited_host_substrings": [
+      "validation.csv",
+      "validation_optional_targets.csv",
+      "train_optional_targets.csv",
+      "final_test.csv",
+      "restricted",
+      "docker.sock",
+      ".git",
+      ".venv"
+    ]
+  },
+  "actual_data_execution_enabled": false
+}

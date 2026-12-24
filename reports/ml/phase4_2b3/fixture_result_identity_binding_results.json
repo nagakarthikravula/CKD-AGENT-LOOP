@@ -1,0 +1,18 @@
+{
+  "function": "ml.runtime_boundary.parse_and_validate_collector_output",
+  "mandatory_for_pass": [
+    "expected_aggregates (row_count, patient_count, positive_count, negative_count, feature_count)",
+    "expected_canonical_fingerprint (exact 64-hex SHA-256)",
+    "expected_raw_sha256 (exact 64-hex SHA-256)",
+    "expected_fingerprint_protocol ('m1-dataset-fingerprint-v1')"
+  ],
+  "rejected_mismatch_cases": [
+    "T08_wrong_fingerprint",
+    "T09_wrong_raw_sha256",
+    "T10_both_wrong",
+    "T11_missing_fingerprint",
+    "T12_missing_raw_sha256",
+    "T13_matching_counts_overridden"
+  ],
+  "status": "PASS"
+}

@@ -1,0 +1,6 @@
+{
+  "launcher_function": "scripts/launch_development_verification.py::run_restricted_synthetic_verification",
+  "source_of_expected_identities": "Verified ApprovedSyntheticSourceInventory returned by single-snapshot load_and_verify_approved_execution_record",
+  "t15_mocked_launcher_e2e": "PASS",
+  "t16_live_container_e2e": "PASS"
+}

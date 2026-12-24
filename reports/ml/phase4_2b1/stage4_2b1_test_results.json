@@ -1,0 +1,18 @@
+{
+  "host_stage4_2b1": {
+    "returncode": 0,
+    "duration_seconds": 2.31,
+    "passed": 8,
+    "skipped": 0,
+    "failed": 0,
+    "summary": "8 passed in 1.49s"
+  },
+  "host_combined": {
+    "returncode": 0,
+    "duration_seconds": 31.67,
+    "passed": 404,
+    "skipped": 1,
+    "failed": 0,
+    "summary": "404 passed, 1 skipped, 2 warnings in 30.39s"
+  }
+}
