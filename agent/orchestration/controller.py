@@ -87,6 +87,7 @@ class AutonomousCampaignController:
         provenance_provider: MockProvenanceProvider | None = None,
         policy: BudgetPolicy | None = None,
         lease_ttl_seconds: int = 120,
+        lifecycle_observer: object | None = None,
     ) -> None:
         ensure_execution_mode_supported(config, trainer=trainer, judge=judge)
 
@@ -135,6 +136,155 @@ class AutonomousCampaignController:
             trial_registry=self.trial_registry,
             policy=self.policy,
         )
+        self.lifecycle_observer = lifecycle_observer
+        initial_seq = 0
+        if lifecycle_observer is not None and hasattr(lifecycle_observer, "_get_high_water"):
+            try:
+                hw = lifecycle_observer._get_high_water(self.campaign_id, None)
+                if hw is not None:
+                    initial_seq = int(hw[0]) + 1
+            except Exception:
+                initial_seq = 0
+        self._obs_seq = initial_seq
+        self.observation_errors: list[dict[str, str]] = []
+
+    def _emit_campaign_observation(self, lifecycle_state: str, committed_seq: int | None = None) -> None:
+        if self.lifecycle_observer is None:
+            return
+        try:
+            from agent.tracking.models import CampaignMetadataProjection
+
+            seq = self._obs_seq if committed_seq is None else committed_seq
+            self._obs_seq = max(self._obs_seq + 1, seq + 1)
+            meta = CampaignMetadataProjection(
+                campaign_id=self.campaign_id,
+                execution_mode="mock",
+                tracking_scope="synthetic_mock",
+                dataset_version="V2",
+                feature_schema_version="2.0",
+                feature_bundle="full_v2",
+                evaluation_protocol_version="v2-sgkf5-dev-1.0",
+                training_protocol_version="v2-train-pipeline-1.0",
+                preprocessing_profile="default_v2",
+                calibration_method="none",
+                decision_threshold=0.5,
+                cv_folds=5,
+                random_seed=42,
+            )
+            self.lifecycle_observer.observe_campaign(
+                observation_id=f"{self.campaign_id}:camp:{seq}:{lifecycle_state}",
+                metadata=meta,
+                lifecycle_state=lifecycle_state,
+                committed_seq=seq,
+                committed=True,
+            )
+        except Exception as exc:
+            self.observation_errors.append({
+                "scope": "CAMPAIGN",
+                "lifecycle_state": str(lifecycle_state),
+                "error_type": type(exc).__name__,
+                "reconciliation_required": "true",
+            })
+
+    def _emit_attempt_observations(self) -> None:
+        if self.lifecycle_observer is None:
+            return
+        try:
+            import json as _json
+            from agent.tracking.models import (
+                AttemptIdentityProjection,
+                AttemptTrackingPayload,
+                CampaignMetadataProjection,
+                RequestedDummyHyperparams,
+                RequestedLogRegHyperparams,
+                RequestedRFHyperparams,
+                RequestedXGBHyperparams,
+                TrackingLifecycleStatusProjection,
+            )
+
+            _hp_map = {
+                "dummy_prior": RequestedDummyHyperparams,
+                "logistic_regression": RequestedLogRegHyperparams,
+                "random_forest": RequestedRFHyperparams,
+                "xgboost": RequestedXGBHyperparams,
+            }
+            meta = CampaignMetadataProjection(
+                campaign_id=self.campaign_id,
+                execution_mode="mock",
+                tracking_scope="synthetic_mock",
+                dataset_version="V2",
+                feature_schema_version="2.0",
+                feature_bundle="full_v2",
+                evaluation_protocol_version="v2-sgkf5-dev-1.0",
+                training_protocol_version="v2-train-pipeline-1.0",
+                preprocessing_profile="default_v2",
+                calibration_method="none",
+                decision_threshold=0.5,
+                cv_folds=5,
+                random_seed=42,
+            )
+            with self.campaign_registry.backend.read_connection() as conn:
+                rows = conn.execute(
+                    """
+                    SELECT ea.experiment_id, ea.attempt, ea.run_id, ea.attempt_state,
+                           le.model_type, le.requested_hyperparameters_json
+                    FROM execution_attempts ea
+                    JOIN logical_experiments le
+                      ON le.campaign_id = ea.campaign_id AND le.experiment_id = ea.experiment_id
+                    WHERE ea.campaign_id = ?
+                    ORDER BY ea.id ASC
+                    """,
+                    (self.campaign_id,),
+                ).fetchall()
+            for r in rows:
+                exp_id = str(r["experiment_id"])
+                att_num = int(r["attempt"])
+                att_run_id = str(r["run_id"] or self.run_id)
+                state = str(r["attempt_state"])
+                model_type = str(r["model_type"])
+                raw_hp = _json.loads(r["requested_hyperparameters_json"])
+                hp_cls = _hp_map[model_type]
+                req_hp = hp_cls.model_validate(raw_hp)
+                _auth_map = {
+                    "COMPLETED": ("SUCCEEDED", "FINISHED"),
+                    "SUCCEEDED": ("SUCCEEDED", "FINISHED"),
+                    "FAILED": ("FAILED", "FAILED"),
+                    "INTERRUPTED": ("INTERRUPTED", "KILLED"),
+                    "BLOCKED_INTEGRITY": ("BLOCKED_INTEGRITY", "KILLED"),
+                    "CANCELLED": ("CANCELLED", "KILLED"),
+                }
+                auth_state, terminal = _auth_map.get(state, ("FAILED", "FAILED"))
+                payload = AttemptTrackingPayload(
+                    campaign=meta,
+                    attempt=AttemptIdentityProjection(
+                        campaign_id=self.campaign_id,
+                        session_run_id=att_run_id,
+                        experiment_id=exp_id,
+                        attempt=att_num,
+                        model_type=model_type,
+                    ),
+                    requested_hyperparameters=req_hp,
+                    lifecycle_status=TrackingLifecycleStatusProjection(
+                        authoritative_state=auth_state,
+                        mlflow_terminal_status=terminal,
+                    ),
+                )
+                seq = self._obs_seq
+                self._obs_seq += 1
+                self.lifecycle_observer.observe_attempt(
+                    observation_id=f"{self.campaign_id}:{exp_id}:a{att_num}:{state}",
+                    payload=payload,
+                    lifecycle_state=state,
+                    committed_seq=seq,
+                    committed=True,
+                )
+        except Exception as exc:
+            self.observation_errors.append({
+                "scope": "ATTEMPT",
+                "lifecycle_state": "ATTEMPT_SYNC",
+                "error_type": type(exc).__name__,
+                "reconciliation_required": "true",
+            })
 
     def close(self) -> None:
         """Dispose Optuna RDBStorage SQLAlchemy engine resources cleanly."""
@@ -190,12 +340,16 @@ class AutonomousCampaignController:
 
         camp, _session, rec = self._ensure_campaign_session()
         if camp.blocked_integrity:
-            return self.inspect_campaign()
+            summary = self.inspect_campaign()
+            self._emit_campaign_observation(summary.lifecycle_state.value)
+            return summary
 
         try:
             exceeded, timing_msg = self.campaign_registry.check_campaign_timing(self.campaign_id)
         except ClockAnomalyError:
-            return self.inspect_campaign()
+            summary = self.inspect_campaign()
+            self._emit_campaign_observation(summary.lifecycle_state.value)
+            return summary
 
         if exceeded and not camp.optimization_closed:
             fb = self.feedback_processor.process(
@@ -213,7 +367,9 @@ class AutonomousCampaignController:
                 study_name=make_study_name(self.campaign_id),
                 close_reason=timing_msg or fb.reason_code,
             )
-            return self.inspect_campaign()
+            summary = self.inspect_campaign()
+            self._emit_campaign_observation(summary.lifecycle_state.value)
+            return summary
 
         lease = self._acquire_lease()
         try:
@@ -236,7 +392,9 @@ class AutonomousCampaignController:
         finally:
             self._release_lease(lease.owner_token, lease.fencing_token)
 
-        return self.inspect_campaign()
+        summary = self.inspect_campaign()
+        self._emit_campaign_observation(summary.lifecycle_state.value)
+        return summary
 
     def inspect_campaign(self) -> AutonomousCampaignSummary:
         """Return read-only structured campaign state without mutating budget or trials."""
@@ -343,7 +501,9 @@ class AutonomousCampaignController:
             )
         )
         self.campaign_registry.pause_campaign(self.campaign_id, reason=reason)
-        return self.inspect_campaign()
+        summary = self.inspect_campaign()
+        self._emit_campaign_observation(summary.lifecycle_state.value)
+        return summary
 
     def resume_campaign(self, *, run_id: str | None = None) -> AutonomousCampaignSummary:
         """Resume a paused campaign cleanly; prohibits resuming closed or integrity-blocked campaigns."""
@@ -360,7 +520,9 @@ class AutonomousCampaignController:
             split_manifest_id=self.runtime_facts.split_manifest_id,
         )
         self.campaign_registry.resume_paused_campaign(self.campaign_id)
-        return self.inspect_campaign()
+        summary = self.inspect_campaign()
+        self._emit_campaign_observation(summary.lifecycle_state.value)
+        return summary
 
     def request_permanent_stop(
         self,
@@ -821,6 +983,8 @@ class AutonomousCampaignController:
             self._release_lease(lease.owner_token, lease.fencing_token)
 
         summary = self.inspect_campaign()
+        self._emit_attempt_observations()
+        self._emit_campaign_observation(summary.lifecycle_state.value)
         return AutonomousRunResult(
             campaign_id=self.campaign_id,
             run_id=self.run_id,

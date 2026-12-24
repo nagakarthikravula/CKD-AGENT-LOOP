@@ -1,0 +1,31 @@
+# Sanitized M2-A34 Synthetic Demonstration Configuration Example
+# NO credentials, NO personal paths, NO production fallback permitted.
+
+project:
+  name: ckd-agent-loop-synthetic-demo
+  execution_mode: mock          # STRICT: production mode fails closed
+
+isolation:
+  trusted_synthetic_root: "<ABSOLUTE_PATH_TO_EMPTY_SYNTHETIC_ROOT>"
+  enforce_single_process_lock: true
+  fail_closed_on_existing_destination: true
+  generate_fresh_campaign_id: true
+
+tracking:
+  enabled: true
+  synthetic_only: true
+  backend: local_sqlite_mlflow
+  experiment_namespace_prefix: ckd-agent-synthetic-m2-a34
+  allow_remote_uri: false
+  fallback_to_default_store: false
+
+adapters:
+  trainer: agent.mocks.trainer.MockTrainer
+  judge: agent.mocks.judge.MockJudge
+  final_operator: agent.mocks.final_operator.MockIndependentOperator
+  final_evaluator: agent.mocks.final_evaluator.MockFinalEvaluator
+
+bounds:
+  max_steps: 40
+  max_no_progress_streak: 5
+  lease_ttl_seconds: 120
