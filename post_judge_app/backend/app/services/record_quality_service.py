@@ -317,6 +317,15 @@ def prepare_patient_assessment(
     prepared_ids = sorted(obs.id for obs in selected_observations)
     digest = compute_source_digest(patient.id, cutoff_utc, selected_observations)
 
+    from app.services.research_inference_service import evaluate_patient_research_readiness
+
+    rr = evaluate_patient_research_readiness(
+        session,
+        patient=patient,
+        cutoff_utc=cutoff_utc,
+        assessment_id="preparation",
+    )
+
     return AssessmentPreparationResponse(
         patient=patient_resp,
         medical_history=medical_history,
@@ -327,4 +336,7 @@ def prepare_patient_assessment(
         record_quality=record_quality,
         prepared_observation_ids=prepared_ids,
         source_digest=digest,
+        research_eligible=rr.eligible_for_research_inference,
+        research_missing_inputs=rr.missing_inputs,
+        research_model_available=rr.research_model_available,
     )

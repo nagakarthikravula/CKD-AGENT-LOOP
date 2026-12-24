@@ -559,6 +559,10 @@ class AssessmentRecordResponse(BaseModel):
     prediction_executed: bool = False
     model_available: bool = False
     status_notice: str
+    has_research_prediction: bool = False
+    research_gradient_boosting_probability: Optional[float] = None
+    research_logistic_regression_probability: Optional[float] = None
+    research_executed_at: Optional[datetime] = None
 
 
 class AssessmentListResponse(BaseModel):
@@ -637,3 +641,6 @@ class AssessmentPreparationResponse(BaseModel):
     record_quality: RecordQualitySummary
     prepared_observation_ids: list[str]
     source_digest: str
+    research_eligible: bool = False
+    research_missing_inputs: list[str] = Field(default_factory=list)
+    research_model_available: bool = False

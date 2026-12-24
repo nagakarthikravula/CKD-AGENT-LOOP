@@ -143,19 +143,29 @@ export function AssessmentHistoryPage() {
                     <tr key={a.id}>
                       <td><code>{a.id.slice(0, 8)}</code></td>
                       <td>
-                        <StatusBadge
-                          tone={
-                            a.assessment_status === "SUBMITTED_AWAITING_MODEL"
-                              ? "success"
-                              : a.assessment_status === "CANCELLED"
-                                ? "danger"
-                                : "warning"
-                          }
-                        >
-                          {formatAssessmentStatusLabel(a.assessment_status)}
-                        </StatusBadge>
+                        {a.has_research_prediction ? (
+                          <StatusBadge tone="info">Research Prediction Completed</StatusBadge>
+                        ) : (
+                          <StatusBadge
+                            tone={
+                              a.assessment_status === "SUBMITTED_AWAITING_MODEL"
+                                ? "success"
+                                : a.assessment_status === "CANCELLED"
+                                  ? "danger"
+                                  : "warning"
+                            }
+                          >
+                            {formatAssessmentStatusLabel(a.assessment_status)}
+                          </StatusBadge>
+                        )}
                       </td>
-                      <td>{formatPredictionStatusLabel(a.prediction_status)}</td>
+                      <td>
+                        {a.has_research_prediction &&
+                        a.research_gradient_boosting_probability != null &&
+                        a.research_logistic_regression_probability != null
+                          ? `GBDT ${(a.research_gradient_boosting_probability * 100).toFixed(1)}% · LR ${(a.research_logistic_regression_probability * 100).toFixed(1)}% (Research Only)`
+                          : formatPredictionStatusLabel(a.prediction_status)}
+                      </td>
                       <td>{formatISTDateTime(a.created_at)}</td>
                       <td>
                         {a.submitted_at

@@ -6,7 +6,13 @@ from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
 from app.core.exceptions import ApiError
-from app.models.entities import Assessment, ClinicalObservation, Patient, User
+from app.models.entities import (
+    Assessment,
+    ClinicalObservation,
+    Patient,
+    ResearchPrediction,
+    User,
+)
 from app.repositories.audit_repository import AuditEventRepository
 from app.schemas.clinical import (
     AssessmentCreateRequest,
@@ -37,7 +43,10 @@ def _load_json_dict(raw: Optional[str]) -> Optional[dict[str, Any]]:
     return dict(json.loads(raw))
 
 
-def _to_response(assessment: Assessment) -> AssessmentRecordResponse:
+def _to_response(
+    assessment: Assessment,
+    research_pred: Optional[ResearchPrediction] = None,
+) -> AssessmentRecordResponse:
     return AssessmentRecordResponse(
         id=assessment.id,
         patient_id=assessment.patient_id,
@@ -60,6 +69,14 @@ def _to_response(assessment: Assessment) -> AssessmentRecordResponse:
         prediction_executed=False,
         model_available=False,
         status_notice=PREDICTION_NOTICE,
+        has_research_prediction=research_pred is not None,
+        research_gradient_boosting_probability=(
+            research_pred.gradient_boosting_probability if research_pred else None
+        ),
+        research_logistic_regression_probability=(
+            research_pred.logistic_regression_probability if research_pred else None
+        ),
+        research_executed_at=research_pred.executed_at if research_pred else None,
     )
 
 
@@ -234,8 +251,19 @@ def list_assessments(
         stmt.order_by(Assessment.updated_at.desc()).limit(limit).offset(offset)
     ).all()
 
+    rp_by_aid: dict[str, ResearchPrediction] = {}
+    if rows:
+        aids = [a.id for a in rows]
+        rp_rows = session.scalars(
+            select(ResearchPrediction)
+            .where(ResearchPrediction.assessment_id.in_(aids))
+            .order_by(ResearchPrediction.executed_at.asc())
+        ).all()
+        for rp in rp_rows:
+            rp_by_aid[rp.assessment_id] = rp
+
     return AssessmentListResponse(
-        items=[_to_response(a) for a in rows],
+        items=[_to_response(a, rp_by_aid.get(a.id)) for a in rows],
         total=total,
         limit=limit,
         offset=offset,

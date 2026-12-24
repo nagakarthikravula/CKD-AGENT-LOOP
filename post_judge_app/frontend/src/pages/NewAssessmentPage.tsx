@@ -14,9 +14,12 @@ import {
   ApiClientError,
   cancelAssessment,
   createAssessment,
+  fetchReportPdfBlob,
+  generateAssessmentReport,
   getAssessment,
   getPatientAssessmentPreparation,
   getPatients,
+  runAssessmentResearchPrediction,
   submitAssessment,
   updateAssessment,
   validateAssessment,
@@ -28,6 +31,7 @@ import {
   type PatientRecord,
   type PreparedParameterMeasurement,
   type RecordQualityCategory,
+  type ResearchPredictionResultResponse,
 } from "../types/clinical";
 
 function formatLocalDateTimeInput(date: Date): string {
@@ -84,6 +88,10 @@ export function NewAssessmentPage() {
   const [draftId, setDraftId] = useState<string>(draftIdParam);
   const [savedAssessment, setSavedAssessment] = useState<AssessmentRecord | null>(null);
   const [completed, setCompleted] = useState(false);
+  const [researchResult, setResearchResult] =
+    useState<ResearchPredictionResultResponse | null>(null);
+  const [researchMissingNotice, setResearchMissingNotice] = useState("");
+  const [pdfBusy, setPdfBusy] = useState(false);
 
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -274,6 +282,8 @@ export function NewAssessmentPage() {
     setBusy(true);
     setError("");
     setNotice("");
+    setResearchResult(null);
+    setResearchMissingNotice("");
     try {
       let current = savedAssessment;
       if (!current || current.assessment_status !== "VALIDATED") {
@@ -282,12 +292,60 @@ export function NewAssessmentPage() {
       }
       const submitted = await submitAssessment(current.id);
       setSavedAssessment(submitted);
+
+      if (preparation.research_eligible) {
+        try {
+          const pred = await runAssessmentResearchPrediction(submitted.id);
+          setResearchResult(pred);
+          setNotice("Assessment submitted and synthetic research prediction generated.");
+        } catch (predErr) {
+          setResearchMissingNotice(
+            predErr instanceof ApiClientError
+              ? predErr.message
+              : "Research prediction could not be executed automatically."
+          );
+          setNotice("Assessment submitted and persisted.");
+        }
+      } else {
+        if ((preparation.research_missing_inputs ?? []).length > 0) {
+          setResearchMissingNotice(
+            `Missing inputs for published research model: ${(
+              preparation.research_missing_inputs ?? []
+            ).join(", ")}.`
+          );
+        }
+        setNotice("Assessment submitted and persisted.");
+      }
+
       setCompleted(true);
-      setNotice("Assessment submitted and persisted.");
     } catch (err) {
       setError(err instanceof ApiClientError ? err.message : "Failed to submit assessment.");
     } finally {
       setBusy(false);
+    }
+  };
+
+  const handleDownloadPdf = async () => {
+    if (!savedAssessment) return;
+    setPdfBusy(true);
+    setError("");
+    try {
+      const report = await generateAssessmentReport(savedAssessment.id);
+      const { blob, filename } = await fetchReportPdfBlob(report.id, "download");
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      setError(
+        err instanceof ApiClientError ? err.message : "Failed to generate PDF report."
+      );
+    } finally {
+      setPdfBusy(false);
     }
   };
 
@@ -331,31 +389,164 @@ export function NewAssessmentPage() {
         ) : completed && savedAssessment ? (
           <div className="panel" style={{ textAlign: "center", padding: "28px" }}>
             <CheckCircle2 size={44} color="var(--color-accent)" style={{ marginBottom: "10px" }} />
-            <h2 style={{ margin: "0 0 8px", color: "var(--color-primary)" }}>
-              Assessment Saved and Submitted
-            </h2>
-            <p style={{ margin: "0 0 16px", color: "var(--color-text-muted)" }}>
-              Assessment ID: <code>{savedAssessment.id}</code> · Status:{" "}
-              <StatusBadge tone="success">{formatWorkflowStatus(savedAssessment.assessment_status)}</StatusBadge>
-            </p>
+            {researchResult ? (
+              <>
+                <h2 style={{ margin: "0 0 8px", color: "var(--color-primary)" }}>
+                  Assessment Completed — Research Prediction Generated
+                </h2>
+                <p style={{ margin: "0 0 14px", color: "var(--color-text-muted)" }}>
+                  Assessment ID: <code>{savedAssessment.id}</code> · Patient:{" "}
+                  <strong>{researchResult.patient_code}</strong> · Classification:{" "}
+                  <StatusBadge tone="info">SYNTHETIC_RESEARCH_ONLY</StatusBadge>
+                </p>
 
-            <AlertBanner tone="warning">
-              <strong>Assessment results currently unavailable — no approved prediction model is active.</strong>
-              <br />
-              The patient record snapshot has been securely recorded. Synthetic data — not for clinical use.
-            </AlertBanner>
+                <AlertBanner tone="warning">
+                  <strong>
+                    SYNTHETIC RESEARCH ONLY · NOT CLINICALLY VALIDATED · NOT JUDGE-APPROVED · NOT INTENDED FOR DIAGNOSIS OR TREATMENT
+                  </strong>
+                  <br />
+                  Approved Clinical Model: Unavailable (PREDICTION_ENABLED=false).
+                </AlertBanner>
 
-            <div style={{ display: "flex", gap: "10px", justifyContent: "center", flexWrap: "wrap", marginTop: "16px" }}>
-              <Link to={`/staff/assessments/${savedAssessment.id}`} className="btn btn-primary btn-sm">
-                View Assessment Details
-              </Link>
-              <Link to="/staff/assessments" className="btn btn-secondary btn-sm">
-                Assessment History
-              </Link>
-              <Link to={`/staff/patients/${savedAssessment.patient_id}`} className="btn btn-secondary btn-sm">
-                Return to Patient Profile
-              </Link>
-            </div>
+                <div
+                  className="stats-grid"
+                  style={{ marginTop: "16px", marginBottom: "16px", textAlign: "left" }}
+                >
+                  <div className="card stat-card">
+                    <div>
+                      <div className="stat-label">Gradient Boosting Probability</div>
+                      <div className="stat-value">
+                        {(researchResult.gradient_boosting_probability * 100).toFixed(2)}%
+                      </div>
+                      <div className="muted-text" style={{ fontSize: "0.82rem" }}>
+                        Class: {researchResult.gradient_boosting_class}
+                      </div>
+                    </div>
+                  </div>
+                  <div className="card stat-card">
+                    <div>
+                      <div className="stat-label">Logistic Regression Probability</div>
+                      <div className="stat-value">
+                        {(researchResult.logistic_regression_probability * 100).toFixed(2)}%
+                      </div>
+                      <div className="muted-text" style={{ fontSize: "0.82rem" }}>
+                        Class: {researchResult.logistic_regression_class}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div
+                  style={{
+                    textAlign: "left",
+                    fontSize: "0.86rem",
+                    color: "var(--color-text-muted)",
+                    border: "1px solid var(--color-border)",
+                    borderRadius: "8px",
+                    padding: "12px 14px",
+                    marginBottom: "16px",
+                  }}
+                >
+                  <div>
+                    <strong>Model Identity:</strong> {researchResult.model_bundle_identity} (
+                    {researchResult.model_family})
+                  </div>
+                  <div>
+                    <strong>Prediction Target &amp; Horizon:</strong>{" "}
+                    <code>{researchResult.target}</code> ({researchResult.horizon_months}-month horizon)
+                  </div>
+                  <div>
+                    <strong>Assessment Reference Date:</strong>{" "}
+                    {new Date(researchResult.assessment_cutoff_at).toLocaleString()} ·{" "}
+                    <strong>Prediction Timestamp:</strong>{" "}
+                    {new Date(researchResult.predicted_at_utc).toLocaleString()}
+                  </div>
+                </div>
+
+                <div
+                  style={{
+                    display: "flex",
+                    gap: "10px",
+                    justifyContent: "center",
+                    flexWrap: "wrap",
+                    marginTop: "16px",
+                  }}
+                >
+                  <Link
+                    to={`/staff/assessments/${savedAssessment.id}`}
+                    className="btn btn-primary btn-sm"
+                  >
+                    View Full Results
+                  </Link>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="secondary"
+                    onClick={() => void handleDownloadPdf()}
+                    disabled={pdfBusy}
+                  >
+                    {pdfBusy ? "Generating PDF..." : "Download PDF Report"}
+                  </Button>
+                  <Link to="/staff/assessments" className="btn btn-secondary btn-sm">
+                    Assessment History
+                  </Link>
+                  <Link
+                    to={`/staff/patients/${savedAssessment.patient_id}`}
+                    className="btn btn-secondary btn-sm"
+                  >
+                    Return to Patient Profile
+                  </Link>
+                </div>
+              </>
+            ) : (
+              <>
+                <h2 style={{ margin: "0 0 8px", color: "var(--color-primary)" }}>
+                  Assessment Saved and Submitted
+                </h2>
+                <p style={{ margin: "0 0 16px", color: "var(--color-text-muted)" }}>
+                  Assessment ID: <code>{savedAssessment.id}</code> · Status:{" "}
+                  <StatusBadge tone="success">
+                    {formatWorkflowStatus(savedAssessment.assessment_status)}
+                  </StatusBadge>
+                </p>
+
+                <AlertBanner tone="warning">
+                  <strong>
+                    Assessment results currently unavailable — no approved prediction model is active.
+                  </strong>
+                  <br />
+                  {researchMissingNotice
+                    ? researchMissingNotice
+                    : "The patient record snapshot has been securely recorded. Synthetic data — not for clinical use."}
+                </AlertBanner>
+
+                <div
+                  style={{
+                    display: "flex",
+                    gap: "10px",
+                    justifyContent: "center",
+                    flexWrap: "wrap",
+                    marginTop: "16px",
+                  }}
+                >
+                  <Link
+                    to={`/staff/assessments/${savedAssessment.id}`}
+                    className="btn btn-primary btn-sm"
+                  >
+                    View Assessment Details
+                  </Link>
+                  <Link to="/staff/assessments" className="btn btn-secondary btn-sm">
+                    Assessment History
+                  </Link>
+                  <Link
+                    to={`/staff/patients/${savedAssessment.patient_id}`}
+                    className="btn btn-secondary btn-sm"
+                  >
+                    Return to Patient Profile
+                  </Link>
+                </div>
+              </>
+            )}
           </div>
         ) : (
           <>
@@ -687,6 +878,24 @@ export function NewAssessmentPage() {
                         ? formatWorkflowStatus(savedAssessment.assessment_status)
                         : "Not Yet Validated"}
                     </StatusBadge>
+                  </div>
+
+                  <div style={{ marginBottom: "14px" }}>
+                    {preparation.research_eligible ? (
+                      <AlertBanner tone="info">
+                        <strong>Published Research Model Ready:</strong> All 23 published-model features are satisfied. Submitting this assessment will automatically generate Gradient Boosting and Logistic Regression synthetic research predictions.
+                      </AlertBanner>
+                    ) : (
+                      <AlertBanner tone="warning">
+                        <strong>Research Prediction Not Ready:</strong>{" "}
+                        {(preparation.research_missing_inputs ?? []).length > 0
+                          ? `Missing required inputs: ${(preparation.research_missing_inputs ?? []).join(", ")}.`
+                          : "Published research model service unavailable."}{" "}
+                        <Link to={`/staff/patients/${preparation.patient.id}`}>
+                          Record Clinical Observations
+                        </Link>
+                      </AlertBanner>
+                    )}
                   </div>
 
                   <div className="modal-actions" style={{ justifyContent: "flex-start", flexWrap: "wrap" }}>

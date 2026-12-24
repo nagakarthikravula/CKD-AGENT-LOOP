@@ -199,6 +199,10 @@ export interface AssessmentRecord {
   prediction_executed: boolean;
   model_available: boolean;
   status_notice: string;
+  has_research_prediction?: boolean;
+  research_gradient_boosting_probability?: number | null;
+  research_logistic_regression_probability?: number | null;
+  research_executed_at?: string | null;
 }
 
 export interface AssessmentListResponse {
@@ -474,6 +478,9 @@ export interface AssessmentPreparationResponse {
   record_quality: RecordQualitySummary;
   prepared_observation_ids: string[];
   source_digest: string;
+  research_eligible?: boolean;
+  research_missing_inputs?: string[];
+  research_model_available?: boolean;
 }
 
 export interface ResearchModelStatusResponse {

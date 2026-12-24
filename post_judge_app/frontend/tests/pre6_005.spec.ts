@@ -96,21 +96,25 @@ test.describe("APP-PRE6-005 Published Research Model Integration", () => {
     await page.getByRole("button", { name: "Validate Inputs" }).click();
     await expect(page.getByText("Validated", { exact: true })).toBeVisible();
     await page.getByRole("button", { name: "Save & Submit Assessment" }).click();
-    await expect(page.getByText("Assessment Saved and Submitted")).toBeVisible();
+    await expect(
+      page.getByText("Assessment Completed — Research Prediction Generated")
+    ).toBeVisible();
+    await expect(page.getByText("Gradient Boosting Probability")).toBeVisible();
+    await expect(page.getByText("Logistic Regression Probability")).toBeVisible();
 
-    await page.getByRole("link", { name: "Assessment History" }).last().click();
-    await expect(page).toHaveURL(/\/staff\/assessments$/);
-    await page.getByRole("link", { name: "View" }).first().click();
+    await page.screenshot({
+      path: `${ARTIFACT_DIR}/final_auto_prediction_result.png`,
+      fullPage: true,
+    });
+
+    await page.getByRole("link", { name: "View Full Results" }).click();
     await expect(page).toHaveURL(/\/staff\/assessments\/.+/);
 
-    // Verify Research Inference card & mandatory warning
+    // Verify Research Inference card & mandatory warning (persisted automatically)
     await expect(page.getByText("Synthetic Research Inference (Published Model)")).toBeVisible();
     await expect(
       page.getByText(/SYNTHETIC RESEARCH INFERENCE ONLY · NOT JUDGE-APPROVED/i)
     ).toBeVisible();
-
-    // Execute live published-model prediction
-    await page.getByRole("button", { name: "Generate Research Prediction" }).click();
     await expect(page.getByText("Gradient Boosting")).toBeVisible();
     await expect(page.getByText("Logistic Regression")).toBeVisible();
 
@@ -122,6 +126,11 @@ test.describe("APP-PRE6-005 Published Research Model Integration", () => {
     // Generate PDF report containing research model output
     await page.getByRole("button", { name: "Generate PDF Report" }).click();
     await expect(page.getByText(/PDF report generated/)).toBeVisible();
+
+    // Assessment History displays "Research Prediction Completed"
+    await page.getByRole("link", { name: "Assessment History" }).last().click();
+    await expect(page).toHaveURL(/\/staff\/assessments$/);
+    await expect(page.getByText("Research Prediction Completed").first()).toBeVisible();
 
     await page.screenshot({
       path: `${ARTIFACT_DIR}/pre6_005_assessment_research_predict.png`,

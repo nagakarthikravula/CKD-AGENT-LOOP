@@ -275,7 +275,32 @@ def prepare_published_model_inputs(
             message="Synthetic research inference is strictly restricted to verified synthetic patient records.",
         )
 
-    cutoff_utc = _to_utc(assessment.assessment_cutoff_at)
+    return evaluate_patient_research_readiness(
+        session,
+        patient=patient,
+        cutoff_utc=_to_utc(assessment.assessment_cutoff_at),
+        assessment_id=assessment.id,
+        raw_selected_ids_json=getattr(assessment, "selected_observation_ids_json", None),
+        overrides=overrides,
+    )
+
+
+def evaluate_patient_research_readiness(
+    session: Session,
+    *,
+    patient: Patient,
+    cutoff_utc: datetime,
+    assessment_id: str = "preparation",
+    raw_selected_ids_json: Optional[str] = None,
+    overrides: Optional[ResearchPredictRequest] = None,
+) -> ResearchReadinessResponse:
+    if not patient.is_synthetic:
+        raise ApiError(
+            status_code=403,
+            code="NON_SYNTHETIC_PATIENT_REJECTED",
+            message="Synthetic research inference is strictly restricted to verified synthetic patient records.",
+        )
+
     obs_rows = list(
         session.scalars(
             select(ClinicalObservation)
@@ -425,10 +450,9 @@ def prepare_published_model_inputs(
 
     unique_source_ids = sorted(set(source_ids))
     stale_source = False
-    raw_sel = getattr(assessment, "selected_observation_ids_json", None)
-    if raw_sel:
+    if raw_selected_ids_json:
         try:
-            frozen_ids = set(json.loads(raw_sel))
+            frozen_ids = set(json.loads(raw_selected_ids_json))
             if frozen_ids and not set(unique_source_ids).issubset(frozen_ids):
                 stale_source = True
         except Exception:
@@ -436,7 +460,7 @@ def prepare_published_model_inputs(
 
     digest_payload = json.dumps(
         {
-            "assessment_id": assessment.id,
+            "assessment_id": assessment_id,
             "cutoff": cutoff_utc.isoformat(),
             "mapped_inputs": mapped,
             "source_observation_ids": unique_source_ids,
@@ -455,7 +479,7 @@ def prepare_published_model_inputs(
         notice = f"Missing required inputs for published model: {', '.join(missing)}."
 
     return ResearchReadinessResponse(
-        assessment_id=assessment.id,
+        assessment_id=assessment_id,
         patient_id=patient.id,
         patient_code=patient.patient_code,
         is_synthetic_patient=patient.is_synthetic,
