@@ -1,0 +1,43 @@
+# IDE & Editor
+.vscode/
+.idea/
+
+# Python & Caches
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Virtual Environments & Secrets
+.venv/
+venv/
+venvs/
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Databases, Models, Archives & Runtime Artifacts
+*.db
+*.sqlite
+*.sqlite3
+*.joblib
+*.pkl
+*.pickle
+*.onnx
+*.zip
+*.log
+mlruns/
+mlartifacts/
+synthetic_runtime/
+inputs/
+deliverables/
+raw_logs/
+_zip_staging/
+restricted_data/
+holdout/
+private_evaluation/
