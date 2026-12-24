@@ -16,7 +16,9 @@ test.describe("Jatayuu CKD Package 3 Clinical Workflows", () => {
     await page.getByRole("button", { name: "Sign In" }).click();
     await expect(page).toHaveURL(/\/staff\/dashboard$/);
     await expect(page.getByText("Active Synthetic Patients")).toBeVisible();
-    await expect(page.getByText("Model Unavailable")).toBeVisible();
+    await expect(
+      page.getByText("Manage patient records, assessments and follow-up activities.")
+    ).toBeVisible();
 
     // Workflow B: Navigate to Patients -> Full-page 3-step Register -> Search -> Profile -> Edit
     await page.getByRole("link", { name: "Patients", exact: true }).click();
@@ -72,16 +74,18 @@ test.describe("Jatayuu CKD Package 3 Clinical Workflows", () => {
     await page.getByRole("button", { name: "Validate Inputs" }).click();
     await expect(page.getByText("Validated", { exact: true })).toBeVisible();
 
-    await page.getByRole("button", { name: "Save & Submit Assessment" }).click();
-    await expect(page.getByText("Assessment Saved and Submitted")).toBeVisible();
+    await page.getByRole("button", { name: "Save Without Prediction" }).click();
+    await expect(page.getByText("Assessment Saved")).toBeVisible();
     await expect(
-      page.getByText(/Assessment results currently unavailable/i)
+      page.getByText(/Additional measurements are required before a prediction can be generated/i)
     ).toBeVisible();
 
     // Verify in Assessment History & Detail immutability
     await page.getByRole("link", { name: "Assessment History" }).last().click();
     await expect(page).toHaveURL(/\/staff\/assessments$/);
-    await expect(page.locator("tbody").getByText("Awaiting results").first()).toBeVisible();
+    await expect(
+      page.locator("tbody").getByText("Saved — Additional Information Required").first()
+    ).toBeVisible();
     await page.getByRole("link", { name: "View" }).first().click();
     await expect(page.getByText("Captured Snapshot Patient")).toBeVisible();
     await expect(

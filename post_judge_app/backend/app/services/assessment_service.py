@@ -46,10 +46,13 @@ def _load_json_dict(raw: Optional[str]) -> Optional[dict[str, Any]]:
 def _to_response(
     assessment: Assessment,
     research_pred: Optional[ResearchPrediction] = None,
+    patient: Optional[Patient] = None,
 ) -> AssessmentRecordResponse:
     return AssessmentRecordResponse(
         id=assessment.id,
         patient_id=assessment.patient_id,
+        patient_code=patient.patient_code if patient else None,
+        patient_name=patient.display_name if patient else None,
         created_by_user_id=assessment.created_by_user_id,
         assessment_cutoff_at=assessment.assessment_cutoff_at,
         assessment_status=assessment.assessment_status,  # type: ignore[arg-type]
@@ -252,8 +255,10 @@ def list_assessments(
     ).all()
 
     rp_by_aid: dict[str, ResearchPrediction] = {}
+    patients_by_id: dict[str, Patient] = {}
     if rows:
         aids = [a.id for a in rows]
+        pids = list({a.patient_id for a in rows})
         rp_rows = session.scalars(
             select(ResearchPrediction)
             .where(ResearchPrediction.assessment_id.in_(aids))
@@ -261,9 +266,14 @@ def list_assessments(
         ).all()
         for rp in rp_rows:
             rp_by_aid[rp.assessment_id] = rp
+        for pat in session.scalars(select(Patient).where(Patient.id.in_(pids))).all():
+            patients_by_id[pat.id] = pat
 
     return AssessmentListResponse(
-        items=[_to_response(a, rp_by_aid.get(a.id)) for a in rows],
+        items=[
+            _to_response(a, rp_by_aid.get(a.id), patients_by_id.get(a.patient_id))
+            for a in rows
+        ],
         total=total,
         limit=limit,
         offset=offset,

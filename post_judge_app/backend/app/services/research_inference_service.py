@@ -330,46 +330,46 @@ def evaluate_patient_research_readiness(
     source_ids: list[str] = []
 
     if patient.synthetic_age_years is None:
-        missing.append("age_years")
+        missing.append("Age (years)")
     else:
         mapped["age_years"] = float(patient.synthetic_age_years)
 
     if patient.synthetic_sex in ("FEMALE", "MALE"):
         mapped["sex"] = patient.synthetic_sex.lower()
     else:
-        missing.append("sex (must be FEMALE or MALE)")
+        missing.append("Sex (Female or Male)")
 
     if patient.hypertension_history == "YES":
         mapped["hypertension_history"] = 1
     elif patient.hypertension_history == "NO":
         mapped["hypertension_history"] = 0
     else:
-        missing.append("hypertension_history (YES/NO required; currently UNKNOWN)")
+        missing.append("Hypertension History (Yes or No)")
 
     if patient.diabetes_history == "YES":
         mapped["diabetes_history"] = 1
     elif patient.diabetes_history == "NO":
         mapped["diabetes_history"] = 0
     else:
-        missing.append("diabetes_history (YES/NO required; currently UNKNOWN)")
+        missing.append("Diabetes History (Yes or No)")
 
-    obs_field_map: list[tuple[tuple[str, ...], str]] = [
-        (("serum_creatinine",), "serum_creatinine_mg_dl"),
-        (("blood_urea_nitrogen", "bun"), "bun_mg_dl"),
-        (("serum_albumin",), "serum_albumin_g_dl"),
-        (("bmi",), "bmi_kg_m2"),
-        (("hba1c",), "hba1c_pct"),
-        (("blood_glucose", "glucose"), "glucose_mg_dl"),
-        (("potassium",), "potassium_mmol_l"),
-        (("sodium",), "sodium_mmol_l"),
-        (("uric_acid",), "uric_acid_mg_dl"),
-        (("systolic_bp",), "systolic_bp_mmhg"),
-        (("diastolic_bp",), "diastolic_bp_mmhg"),
+    obs_field_map: list[tuple[tuple[str, ...], str, str]] = [
+        (("serum_creatinine",), "serum_creatinine_mg_dl", "Serum Creatinine (mg/dL)"),
+        (("blood_urea_nitrogen", "bun"), "bun_mg_dl", "Blood Urea Nitrogen (BUN) (mg/dL)"),
+        (("serum_albumin",), "serum_albumin_g_dl", "Serum Albumin (g/dL)"),
+        (("bmi",), "bmi_kg_m2", "Body Mass Index (BMI) (kg/m2)"),
+        (("hba1c",), "hba1c_pct", "HbA1c (%)"),
+        (("blood_glucose", "glucose"), "glucose_mg_dl", "Blood Glucose (mg/dL)"),
+        (("potassium",), "potassium_mmol_l", "Serum Potassium (mmol/L)"),
+        (("sodium",), "sodium_mmol_l", "Serum Sodium (mmol/L)"),
+        (("uric_acid",), "uric_acid_mg_dl", "Uric Acid (mg/dL)"),
+        (("systolic_bp",), "systolic_bp_mmhg", "Systolic Blood Pressure (mmHg)"),
+        (("diastolic_bp",), "diastolic_bp_mmhg", "Diastolic Blood Pressure (mmHg)"),
     ]
-    for cat_keys, model_key in obs_field_map:
+    for cat_keys, model_key, readable_label in obs_field_map:
         obs = next((latest_by_type.get(k) for k in cat_keys if latest_by_type.get(k) is not None), None)
         if obs is None or obs.numeric_value is None:
-            missing.append(model_key)
+            missing.append(readable_label)
         else:
             mapped[model_key] = float(obs.numeric_value)
             source_ids.append(obs.id)
@@ -388,7 +388,7 @@ def evaluate_patient_research_readiness(
             mapped["urine_creatinine_mg_dl"] = 100.0
             source_ids.append(uacr_obs.id)
         else:
-            missing.append("urine_albumin_ug_ml (or UACR observation)")
+            missing.append("Urine Albumin (ug/mL) or UACR (mg/g)")
 
     if "urine_creatinine_mg_dl" not in mapped:
         if overrides and overrides.urine_creatinine_mg_dl is not None:
@@ -398,7 +398,7 @@ def evaluate_patient_research_readiness(
             mapped["urine_creatinine_mg_dl"] = float(ucr_obs.numeric_value)
             source_ids.append(ucr_obs.id)
         else:
-            missing.append("urine_creatinine_mg_dl")
+            missing.append("Urine Creatinine (mg/dL)")
 
     # Landmark month & eGFR change from baseline
     if overrides and overrides.month is not None:

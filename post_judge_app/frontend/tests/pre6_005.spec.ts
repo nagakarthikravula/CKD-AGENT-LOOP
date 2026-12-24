@@ -50,8 +50,12 @@ test.describe("APP-PRE6-005 Published Research Model Integration", () => {
     await expect(page).toHaveURL(/\/staff\/dashboard/);
 
     await expect(
-      page.getByText(/Published synthetic research predictions/i)
+      page.getByText("Manage patient records, assessments and follow-up activities.")
     ).toBeVisible();
+    await page.screenshot({
+      path: `${ARTIFACT_DIR}/final29_staff_dashboard.png`,
+      fullPage: true,
+    });
 
     // Register a synthetic patient with all required clinical parameters for published-model inference
     await page.goto("/staff/patients/new");
@@ -95,7 +99,11 @@ test.describe("APP-PRE6-005 Published Research Model Integration", () => {
 
     await page.getByRole("button", { name: "Validate Inputs" }).click();
     await expect(page.getByText("Validated", { exact: true })).toBeVisible();
-    await page.getByRole("button", { name: "Save & Submit Assessment" }).click();
+    await page.screenshot({
+      path: `${ARTIFACT_DIR}/final31_new_assessment.png`,
+      fullPage: true,
+    });
+    await page.getByRole("button", { name: "Generate Assessment Result" }).click();
     await expect(
       page.getByText("Assessment Completed — Research Prediction Generated")
     ).toBeVisible();
@@ -122,15 +130,23 @@ test.describe("APP-PRE6-005 Published Research Model Integration", () => {
     await page.reload();
     await expect(page.getByText("Gradient Boosting")).toBeVisible();
     await expect(page.getByText("Logistic Regression")).toBeVisible();
+    await page.screenshot({
+      path: `${ARTIFACT_DIR}/final32_assessment_results.png`,
+      fullPage: true,
+    });
 
     // Generate PDF report containing research model output
     await page.getByRole("button", { name: "Generate PDF Report" }).click();
     await expect(page.getByText(/PDF report generated/)).toBeVisible();
 
-    // Assessment History displays "Research Prediction Completed"
+    // Assessment History displays "Completed" and GBDT/LR estimates
     await page.getByRole("link", { name: "Assessment History" }).last().click();
     await expect(page).toHaveURL(/\/staff\/assessments$/);
-    await expect(page.getByText("Research Prediction Completed").first()).toBeVisible();
+    await expect(page.getByText("Completed", { exact: true }).first()).toBeVisible();
+    await page.screenshot({
+      path: `${ARTIFACT_DIR}/final33_assessment_history.png`,
+      fullPage: true,
+    });
 
     await page.screenshot({
       path: `${ARTIFACT_DIR}/pre6_005_assessment_research_predict.png`,

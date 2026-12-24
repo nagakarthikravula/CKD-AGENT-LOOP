@@ -4,7 +4,7 @@ import {
   Activity,
   ClipboardList,
   FilePlus2,
-  Search,
+  FileText,
   UserPlus,
   Users,
 } from "lucide-react";
@@ -12,26 +12,21 @@ import {
 import { AlertBanner, StateNotice, StatusBadge } from "../components/ui/Primitives";
 import { useAuth } from "../context/AuthContext";
 import { AppShellLayout } from "../layouts/AppShellLayout";
-import { ApiClientError, getClinicalDashboard, getResearchModelStatus } from "../services/api";
-import type { ClinicalDashboardResponse, ResearchModelStatusResponse } from "../types/clinical";
+import { ApiClientError, getClinicalDashboard } from "../services/api";
+import type { ClinicalDashboardResponse } from "../types/clinical";
 
 export function StaffDashboardPage() {
   const { user } = useAuth();
   const [dashboard, setDashboard] = useState<ClinicalDashboardResponse | null>(null);
-  const [researchModel, setResearchModel] = useState<ResearchModelStatusResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
   useEffect(() => {
     let active = true;
-    Promise.all([
-      getClinicalDashboard(),
-      getResearchModelStatus().catch(() => null),
-    ])
-      .then(([data, resModel]) => {
+    getClinicalDashboard()
+      .then((data) => {
         if (active) {
           setDashboard(data);
-          setResearchModel(resModel);
           setError("");
         }
       })
@@ -57,22 +52,10 @@ export function StaffDashboardPage() {
       <div className="welcome-banner">
         <div>
           <h2>Welcome back, {user?.display_name ?? "Clinician"}</h2>
-          <p>
-            Manage synthetic patients, record longitudinal clinical observations, and prepare structured CKD assessments.
-          </p>
+          <p>Manage patient records, assessments and follow-up activities.</p>
         </div>
-        <StatusBadge tone={researchModel?.available ? "info" : "warning"}>
-          {researchModel?.available
-            ? "Published Research Model — Available (Research Only) · Approved Model Unavailable"
-            : "Model Unavailable · Predictions Disabled"}
-        </StatusBadge>
+        <StatusBadge tone="info">Synthetic Research Prototype</StatusBadge>
       </div>
-
-      <AlertBanner tone="info">
-        {researchModel?.available
-          ? "Published synthetic research predictions (not clinically validated and not Judge-approved) are available on synthetic assessments. Approved clinical predictions remain disabled."
-          : "Synthetic-data development prototype — not clinically validated and not for clinical use. Approved clinical predictions remain disabled."}
-      </AlertBanner>
 
       {loading && (
         <StateNotice
@@ -138,17 +121,17 @@ export function StaffDashboardPage() {
               <h3 className="card-title">Quick Clinical Actions</h3>
             </div>
             <div style={{ display: "flex", gap: "10px", flexWrap: "wrap" }}>
-              <Link to="/staff/patients?register=1" className="btn btn-primary btn-sm">
-                <UserPlus size={15} /> Register Synthetic Patient
-              </Link>
-              <Link to="/staff/patients" className="btn btn-secondary btn-sm">
-                <Search size={15} /> Find Patient
-              </Link>
               <Link to="/staff/assessments/new" className="btn btn-primary btn-sm">
-                <FilePlus2 size={15} /> Create Assessment
+                <FilePlus2 size={15} /> New Assessment
               </Link>
-              <Link to="/staff/patients" className="btn btn-secondary btn-sm">
-                <Activity size={15} /> Record Clinical Observation
+              <Link to="/staff/patients/new" className="btn btn-secondary btn-sm">
+                <UserPlus size={15} /> Register Patient
+              </Link>
+              <Link to="/staff/worklist" className="btn btn-secondary btn-sm">
+                <ClipboardList size={15} /> Patient Worklist
+              </Link>
+              <Link to="/staff/reports" className="btn btn-secondary btn-sm">
+                <FileText size={15} /> Reports
               </Link>
             </div>
           </div>

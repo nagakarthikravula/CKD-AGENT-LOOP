@@ -37,8 +37,8 @@ test.describe("Jatayuu CKD Package 4 Results, Explainability & PDF Reports", () 
     await expect(page.getByText("Retrieved Latest Clinical Measurements")).toBeVisible();
     await page.getByRole("button", { name: "Validate Inputs" }).click();
     await expect(page.getByText("Validated", { exact: true })).toBeVisible();
-    await page.getByRole("button", { name: "Save & Submit Assessment" }).click();
-    await expect(page.getByText("Assessment Saved and Submitted")).toBeVisible();
+    await page.getByRole("button", { name: "Save Without Prediction" }).click();
+    await expect(page.getByText("Assessment Saved")).toBeVisible();
 
     // Workflow A & B: Open Assessment Results & verify snapshot + inactive explainability
     await page.getByRole("link", { name: "Assessment History" }).last().click();

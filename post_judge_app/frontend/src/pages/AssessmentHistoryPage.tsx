@@ -130,30 +130,33 @@ export function AssessmentHistoryPage() {
               <table className="data-table">
                 <thead>
                   <tr>
-                    <th>Assessment ID</th>
-                    <th>Workflow Status</th>
-                    <th>Prediction Status</th>
-                    <th>Created</th>
-                    <th>Submitted</th>
+                    <th>Patient</th>
+                    <th>Assessment Date</th>
+                    <th>Completion Status</th>
+                    <th>Result Summary</th>
                     <th>Actions</th>
                   </tr>
                 </thead>
                 <tbody>
                   {items.map((a) => (
                     <tr key={a.id}>
-                      <td><code>{a.id.slice(0, 8)}</code></td>
+                      <td>
+                        <strong>{a.patient_name ?? "Synthetic Patient"}</strong>
+                        <div className="muted-text" style={{ fontSize: "0.8rem" }}>
+                          {a.patient_code ?? a.id.slice(0, 8)}
+                        </div>
+                      </td>
+                      <td>{formatISTDateTime(a.assessment_cutoff_at)}</td>
                       <td>
                         {a.has_research_prediction ? (
-                          <StatusBadge tone="info">Research Prediction Completed</StatusBadge>
+                          <StatusBadge tone="success">Completed</StatusBadge>
+                        ) : a.assessment_status === "SUBMITTED_AWAITING_MODEL" ? (
+                          <StatusBadge tone="warning">
+                            Saved — Additional Information Required
+                          </StatusBadge>
                         ) : (
                           <StatusBadge
-                            tone={
-                              a.assessment_status === "SUBMITTED_AWAITING_MODEL"
-                                ? "success"
-                                : a.assessment_status === "CANCELLED"
-                                  ? "danger"
-                                  : "warning"
-                            }
+                            tone={a.assessment_status === "CANCELLED" ? "danger" : "warning"}
                           >
                             {formatAssessmentStatusLabel(a.assessment_status)}
                           </StatusBadge>
@@ -165,12 +168,6 @@ export function AssessmentHistoryPage() {
                         a.research_logistic_regression_probability != null
                           ? `GBDT ${(a.research_gradient_boosting_probability * 100).toFixed(1)}% · LR ${(a.research_logistic_regression_probability * 100).toFixed(1)}% (Research Only)`
                           : formatPredictionStatusLabel(a.prediction_status)}
-                      </td>
-                      <td>{formatISTDateTime(a.created_at)}</td>
-                      <td>
-                        {a.submitted_at
-                          ? formatISTDateTime(a.submitted_at)
-                          : "—"}
                       </td>
                       <td>
                         <div style={{ display: "flex", gap: "6px", flexWrap: "wrap" }}>

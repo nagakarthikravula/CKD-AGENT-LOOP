@@ -501,18 +501,19 @@ export function NewAssessmentPage() {
             ) : (
               <>
                 <h2 style={{ margin: "0 0 8px", color: "var(--color-primary)" }}>
-                  Assessment Saved and Submitted
+                  Assessment Saved
                 </h2>
                 <p style={{ margin: "0 0 16px", color: "var(--color-text-muted)" }}>
-                  Assessment ID: <code>{savedAssessment.id}</code> · Status:{" "}
-                  <StatusBadge tone="success">
-                    {formatWorkflowStatus(savedAssessment.assessment_status)}
+                  Patient: <strong>{preparation?.patient.display_name}</strong> (
+                  {preparation?.patient.patient_code}) · Status:{" "}
+                  <StatusBadge tone="warning">
+                    Saved — Additional Information Required
                   </StatusBadge>
                 </p>
 
                 <AlertBanner tone="warning">
                   <strong>
-                    Assessment results currently unavailable — no approved prediction model is active.
+                    Additional measurements are required before a prediction can be generated.
                   </strong>
                   <br />
                   {researchMissingNotice
@@ -550,11 +551,34 @@ export function NewAssessmentPage() {
           </div>
         ) : (
           <>
+            <div className="panel" style={{ padding: "14px 18px" }}>
+              <div
+                style={{
+                  display: "grid",
+                  gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))",
+                  gap: "10px",
+                  fontSize: "0.86rem",
+                  fontWeight: 600,
+                }}
+              >
+                <div style={{ color: "var(--color-primary)" }}>Step 1 — Select Patient</div>
+                <div style={{ color: preparation ? "var(--color-primary)" : "var(--color-text-muted)" }}>
+                  Step 2 — Review Patient Information
+                </div>
+                <div style={{ color: preparation ? "var(--color-primary)" : "var(--color-text-muted)" }}>
+                  Step 3 — Review Assessment Readiness
+                </div>
+                <div style={{ color: completed ? "var(--color-primary)" : "var(--color-text-muted)" }}>
+                  Step 4 — Generate Result
+                </div>
+              </div>
+            </div>
+
             {/* Section A: Patient Selection */}
             <div className="panel">
               <div className="panel-header">
                 <div>
-                  <h2 className="panel-title">1. Select Patient</h2>
+                  <h2 className="panel-title">Step 1 — Select Patient</h2>
                   <p className="panel-subtitle">
                     Search and select an active patient. Clinical information and latest observations are retrieved automatically from the patient record.
                   </p>
@@ -866,9 +890,9 @@ export function NewAssessmentPage() {
                 <div className="panel">
                   <div className="panel-header">
                     <div>
-                      <h2 className="panel-title">7. Review & Submit Assessment</h2>
+                      <h2 className="panel-title">Step 4 — Generate Result</h2>
                       <p className="panel-subtitle">
-                        Validation locks an immutable snapshot of the retrieved patient details and measurements before submission.
+                        Review readiness and generate the synthetic research assessment result, or save the clinical snapshot if additional measurements are still pending.
                       </p>
                     </div>
                     <StatusBadge
@@ -883,17 +907,21 @@ export function NewAssessmentPage() {
                   <div style={{ marginBottom: "14px" }}>
                     {preparation.research_eligible ? (
                       <AlertBanner tone="info">
-                        <strong>Published Research Model Ready:</strong> All 23 published-model features are satisfied. Submitting this assessment will automatically generate Gradient Boosting and Logistic Regression synthetic research predictions.
+                        <strong>Ready to Generate Result:</strong> All required patient details and clinical measurements are available.
                       </AlertBanner>
                     ) : (
                       <AlertBanner tone="warning">
-                        <strong>Research Prediction Not Ready:</strong>{" "}
-                        {(preparation.research_missing_inputs ?? []).length > 0
-                          ? `Missing required inputs: ${(preparation.research_missing_inputs ?? []).join(", ")}.`
-                          : "Published research model service unavailable."}{" "}
-                        <Link to={`/staff/patients/${preparation.patient.id}`}>
-                          Record Clinical Observations
-                        </Link>
+                        <strong>Additional measurements are required before a prediction can be generated.</strong>
+                        {(preparation.research_missing_inputs ?? []).length > 0 && (
+                          <div style={{ marginTop: "6px" }}>
+                            Missing: {(preparation.research_missing_inputs ?? []).join(", ")}.
+                          </div>
+                        )}
+                        <div style={{ marginTop: "6px" }}>
+                          <Link to={`/staff/patients/${preparation.patient.id}`}>
+                            Record Clinical Observations
+                          </Link>
+                        </div>
                       </AlertBanner>
                     )}
                   </div>
@@ -925,13 +953,24 @@ export function NewAssessmentPage() {
                     >
                       {busy ? "Validating..." : "Validate Inputs"}
                     </Button>
-                    <Button
-                      type="button"
-                      onClick={() => void handleSubmit()}
-                      disabled={busy || !hasPreparedObservations || isArchivedPatient}
-                    >
-                      {busy ? "Submitting..." : "Save & Submit Assessment"}
-                    </Button>
+                    {preparation.research_eligible ? (
+                      <Button
+                        type="button"
+                        onClick={() => void handleSubmit()}
+                        disabled={busy || !hasPreparedObservations || isArchivedPatient}
+                      >
+                        {busy ? "Generating Result..." : "Generate Assessment Result"}
+                      </Button>
+                    ) : (
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        onClick={() => void handleSubmit()}
+                        disabled={busy || !hasPreparedObservations || isArchivedPatient}
+                      >
+                        {busy ? "Saving..." : "Save Without Prediction"}
+                      </Button>
+                    )}
                   </div>
                 </div>
               </>

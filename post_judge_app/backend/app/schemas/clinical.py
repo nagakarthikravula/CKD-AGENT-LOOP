@@ -77,6 +77,8 @@ class DashboardObservationSummary(BaseModel):
 
     id: str
     patient_id: str
+    patient_code: Optional[str] = None
+    patient_name: Optional[str] = None
     observation_type: str
     observed_at: datetime
     numeric_value: Optional[float] = None
@@ -89,6 +91,8 @@ class DashboardAssessmentSummary(BaseModel):
 
     id: str
     patient_id: str
+    patient_code: Optional[str] = None
+    patient_name: Optional[str] = None
     assessment_status: AssessmentStatus
     prediction_status: PredictionStatus
     assessment_cutoff_at: datetime
@@ -428,6 +432,8 @@ class ObservationRecordResponse(BaseModel):
 
     id: str
     patient_id: str
+    patient_code: Optional[str] = None
+    patient_name: Optional[str] = None
     observation_type: str
     observed_at: datetime
     numeric_value: Optional[float] = None
@@ -540,6 +546,8 @@ class AssessmentUpdateRequest(BaseModel):
 class AssessmentRecordResponse(BaseModel):
     id: str
     patient_id: str
+    patient_code: Optional[str] = None
+    patient_name: Optional[str] = None
     created_by_user_id: Optional[str] = None
     assessment_cutoff_at: datetime
     assessment_status: AssessmentStatus

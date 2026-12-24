@@ -180,6 +180,8 @@ export interface PatientTrendsResponse {
 export interface AssessmentRecord {
   id: string;
   patient_id: string;
+  patient_code?: string | null;
+  patient_name?: string | null;
   created_by_user_id: string | null;
   assessment_cutoff_at: string;
   assessment_status: AssessmentStatus;
