@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CKD-AGENT-LOOP — Live Working Model Demo | Team Vector</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<header class="hero">
+  <div class="hero-inner">
+    <div class="hero-top">
+      <div class="brand">
+        <div class="brand-badge">V</div>
+        <div>
+          <h1>CKD-AGENT-LOOP — Live Working Model Demo</h1>
+          <p>Autonomous Feedback-Driven ML Agent, Independent Judge &amp; Clinical Web Platform &bull; Virtusa Jatayu Season 6</p>
+        </div>
+      </div>
+      <div class="hero-meta">
+        <span class="pill pill-live"><span class="dot"></span> Live In-Browser Inference</span>
+        <span class="pill">Team Vector &bull; Raghu Engineering College</span>
+        <a class="pill" style="text-decoration:none;" href="https://github.com/nagakarthikravula/CKD-AGENT-LOOP" target="_blank" rel="noopener">GitHub Repo ↗</a>
+      </div>
+    </div>
+
+    <div class="hero-disclaimer">
+      <strong>Research &amp; Non-Clinical Disclaimer:</strong> Interactive POC trained on synthetic longitudinal cohort data (<code>phase_09b/simulated_decline_5pct_12m/train.csv</code>) for Virtusa Jatayu Season 6 Stage 2 Final Evaluation. Separate from Member 1's closed <code>106/106</code> Phase 8 fit ledger. <strong>NOT clinically validated</strong> and must NOT be used for medical diagnosis or treatment.
+    </div>
+
+    <nav class="tabs" role="tablist">
+      <button class="tab-btn active" data-tab="lab">🧪 1. Live Prediction Lab</button>
+      <button class="tab-btn" data-tab="agent">🤖 2. Agent Loop Simulator</button>
+      <button class="tab-btn" data-tab="judge">🛡️ 3. Independent Judge Verifier</button>
+      <button class="tab-btn" data-tab="bench">📊 4. Benchmarks &amp; Governance</button>
+      <button class="tab-btn" data-tab="arch">🏗️ 5. Architecture &amp; Branches</button>
+    </nav>
+  </div>
+</header>
+
+<main class="container">
+
+  <!-- ==================== TAB 1: LIVE PREDICTION LAB ==================== -->
+  <section id="tab-lab" class="tab-panel active">
+    <div class="grid-2">
+      <!-- Left: Inputs -->
+      <div class="card">
+        <div class="card-title">
+          <span>Patient Clinical Inputs (Synthetic Test Case)</span>
+          <span class="sub" id="active-preset-tag">Real test.csv preset</span>
+        </div>
+
+        <div class="preset-bar" id="preset-bar"></div>
+
+        <div class="form-section-lbl">Demographics &amp; History</div>
+        <div class="form-grid">
+          <div class="field"><label>Age <span class="unit">yrs</span></label><input type="number" id="f-age_years" step="0.5" min="18" max="95"></div>
+          <div class="field"><label>Sex</label><select id="f-sex"><option value="female">Female</option><option value="male">Male</option></select></div>
+          <div class="field"><label>Visit Month <span class="unit">mo</span></label><select id="f-month"><option value="0">Month 0 (Baseline)</option><option value="6">Month 6</option><option value="12">Month 12</option></select></div>
+          <div class="field"><label>BMI <span class="unit">kg/m²</span></label><input type="number" id="f-bmi_kg_m2" step="0.1" min="14" max="55"></div>
+          <div class="field"><label>Hypertension</label><select id="f-hypertension_history"><option value="0">No (0)</option><option value="1">Yes (1)</option></select></div>
+          <div class="field"><label>Diabetes</label><select id="f-diabetes_history"><option value="0">No (0)</option><option value="1">Yes (1)</option></select></div>
+        </div>
+
+        <div class="form-section-lbl">Kidney Biomarkers &amp; Trajectory (Auto-computes eGFR &amp; UACR)</div>
+        <div class="form-grid">
+          <div class="field"><label>Serum Creatinine <span class="unit">mg/dL</span></label><input type="number" id="f-serum_creatinine_mg_dl" step="0.01" min="0.3" max="8"></div>
+          <div class="field"><label>Urine Albumin <span class="unit">µg/mL</span></label><input type="number" id="f-urine_albumin_ug_ml" step="0.5" min="0.5" max="1500"></div>
+          <div class="field"><label>Urine Creatinine <span class="unit">mg/dL</span></label><input type="number" id="f-urine_creatinine_mg_dl" step="1" min="10" max="500"></div>
+          <div class="field"><label>BUN <span class="unit">mg/dL</span></label><input type="number" id="f-bun_mg_dl" step="0.5" min="3" max="90"></div>
+          <div class="field"><label>Serum Albumin <span class="unit">g/dL</span></label><input type="number" id="f-serum_albumin_g_dl" step="0.05" min="1.5" max="6"></div>
+          <div class="field"><label>Δ eGFR from Base <span class="unit">mL/min</span></label><input type="number" id="f-egfr_change_from_baseline" step="0.2" min="-45" max="20"></div>
+        </div>
+
+        <div class="form-section-lbl">Metabolic, Electrolytes &amp; Blood Pressure</div>
+        <div class="form-grid">
+          <div class="field"><label>Systolic BP <span class="unit">mmHg</span></label><input type="number" id="f-systolic_bp_mmhg" step="1" min="80" max="230"></div>
+          <div class="field"><label>Diastolic BP <span class="unit">mmHg</span></label><input type="number" id="f-diastolic_bp_mmhg" step="1" min="40" max="140"></div>
+          <div class="field"><label>HbA1c <span class="unit">%</span></label><input type="number" id="f-hba1c_pct" step="0.1" min="4" max="15"></div>
+          <div class="field"><label>Glucose <span class="unit">mg/dL</span></label><input type="number" id="f-glucose_mg_dl" step="1" min="50" max="450"></div>
+          <div class="field"><label>Potassium <span class="unit">mmol/L</span></label><input type="number" id="f-potassium_mmol_l" step="0.05" min="2.5" max="7"></div>
+          <div class="field"><label>Sodium <span class="unit">mmol/L</span></label><input type="number" id="f-sodium_mmol_l" step="0.5" min="120" max="155"></div>
+          <div class="field"><label>Uric Acid <span class="unit">mg/dL</span></label><input type="number" id="f-uric_acid_mg_dl" step="0.1" min="1.5" max="14"></div>
+        </div>
+
+        <div class="derived-strip">
+          <div class="derived-item"><div class="d-val" id="d-egfr">—</div><div class="d-lbl">CKD-EPI 2021 eGFR (mL/min/1.73m²)</div></div>
+          <div class="derived-item"><div class="d-val" id="d-uacr">—</div><div class="d-lbl">Derived UACR (mg/g)</div></div>
+          <div class="derived-item"><div class="d-val" id="d-flag">—</div><div class="d-lbl">Screening Marker Status</div></div>
+        </div>
+      </div>
+
+      <!-- Right: Live Prediction Output -->
+      <div style="display:flex;flex-direction:column;gap:16px;">
+        <div class="card">
+          <div class="card-title">
+            <span>Predicted 12-Month ≥5% eGFR Decline Risk</span>
+            <span id="risk-badge" class="badge b-blue">Calculating…</span>
+          </div>
+
+          <div class="gauge-wrap">
+            <svg id="risk-gauge" viewBox="0 0 320 190" width="300" aria-label="Risk Gauge">
+              <path d="M 30 162 A 130 130 0 0 1 290 162" fill="none" stroke="#e2e8f0" stroke-width="22" stroke-linecap="round"/>
+              <path id="gauge-arc" d="M 30 162 A 130 130 0 0 1 290 162" fill="none" stroke="#0b4ea2" stroke-width="22" stroke-linecap="round" stroke-dasharray="408.4" stroke-dashoffset="408.4"/>
+              <text id="gauge-pct" x="160" y="134" text-anchor="middle" font-size="38" font-weight="800" fill="#0f172a">--%</text>
+              <text x="160" y="158" text-anchor="middle" font-size="11.5" font-weight="600" fill="#64748b">Gradient Boosting Probability</text>
+              <text x="30" y="183" text-anchor="middle" font-size="10" fill="#64748b">0%</text>
+              <text x="160" y="13" text-anchor="middle" font-size="10" font-weight="700" fill="#64748b">50%</text>
+              <text x="290" y="183" text-anchor="middle" font-size="10" fill="#64748b">100%</text>
+            </svg>
+
+            <div class="model-compare">
+              <div class="mc-box">
+                <div class="m-name">GBDT Ensemble (55 Trees)</div>
+                <div class="m-prob" id="gb-prob">--%</div>
+                <div class="sub" id="gb-class">Class: —</div>
+              </div>
+              <div class="mc-box">
+                <div class="m-name">Logistic Regression</div>
+                <div class="m-prob" id="lr-prob">--%</div>
+                <div class="sub" id="lr-class">Class: —</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="mt-12">
+            <label style="display:flex;justify-content:space-between;font-size:11.5px;font-weight:700;color:var(--text-2);">
+              <span>Decision Threshold</span>
+              <span id="thr-val" style="color:var(--blue);">0.50</span>
+            </label>
+            <input type="range" id="thr-slider" min="0.10" max="0.90" step="0.01" value="0.50">
+          </div>
+
+          <div id="preset-truth" class="result-box result-ok" style="display:none;margin-top:10px;"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>Top Feature Contributions (LR Log-Odds)</span>
+            <span class="sub">Red ↑ raises risk · Green ↓ lowers risk</span>
+          </div>
+          <div id="contrib-list"></div>
+          <div class="sub mt-12">
+            Exact client-side inference parity vs scikit-learn: <code>LR diff 2.22e-16</code> &bull; <code>GBDT diff 6.62e-08</code> &bull; Target: <code>simulated_decline_5pct_12m</code>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 2: AUTONOMOUS AGENT LOOP ==================== -->
+  <section id="tab-agent" class="tab-panel">
+    <div class="grid-4">
+      <div class="kpi purple"><div class="val" id="ag-trials">0 / 12</div><div class="lbl">Optuna Logical Trials</div></div>
+      <div class="kpi"><div class="val" id="ag-calls">0 / 15</div><div class="lbl">Total Trainer Invocations</div></div>
+      <div class="kpi green"><div class="val" id="ag-best">—</div><div class="lbl">Best Dev AUROC</div></div>
+      <div class="kpi teal"><div class="val" id="ag-state">READY</div><div class="lbl">Lifecycle State</div></div>
+    </div>
+
+    <div class="card mt-16">
+      <div class="card-title">
+        <span>Bounded Optuna TPE Campaign Playback (mirrors <code>configs/agent_config.yaml</code>)</span>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn primary" id="ag-play">▶ Auto-Play Campaign</button>
+          <button class="btn" id="ag-step">Step Next Trial</button>
+          <button class="btn danger" id="ag-reset">Reset</button>
+        </div>
+      </div>
+      <div class="sub">Demonstrates canonical signature deduplication, retry budget caps, 10-level conservative feedback policy, immutable champion freeze, and truthful exit code <code>0</code>.</div>
+      <div class="progress-bar"><div class="progress-fill" id="ag-progress" style="width:0%;"></div></div>
+
+      <div class="grid-2 mt-16">
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr><th>#</th><th>Model</th><th>Key Params</th><th class="num">Dev AUROC</th><th>Policy Verdict</th><th>Action</th></tr>
+            </thead>
+            <tbody id="ag-table-body">
+              <tr><td colspan="6" class="center sub" style="padding:20px;">Click <strong>Auto-Play Campaign</strong> or <strong>Step Next Trial</strong> to run the simulated loop.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div>
+          <div style="font-size:12px;font-weight:700;color:var(--navy);margin-bottom:6px;">Post-Commit SQLite Sidecar &amp; Lifecycle Audit Log</div>
+          <div class="log-box" id="ag-log">
+            <div class="log-info">[INIT] Loaded configs/agent_config.yaml (execution_mode="mock", sequential_only=true)</div>
+            <div class="log-info">[INIT] SQLite CampaignRegistry &amp; TrackingSidecar ready.</div>
+            <div class="log-info">[INIT] Budget: 1 baseline + max 12 optimized + max 2 retries = 15 max invocations.</div>
+          </div>
+          <div id="ag-summary" class="result-box result-ok mt-12" style="display:none;"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 3: INDEPENDENT JUDGE VERIFIER ==================== -->
+  <section id="tab-judge" class="tab-panel">
+    <div class="grid-even">
+      <!-- Canonical Path Safety -->
+      <div class="card">
+        <div class="card-title">
+          <span>1. Canonical Path Safety Validator</span>
+          <span class="badge b-blue">M3-A17.1 A17-F02/F03</span>
+        </div>
+        <div class="sub">Mirrors <code>judge_foundation/artifact_integrity.py</code>: blocks traversal, Windows ADS/colons, URL schemes, percent-encoding, and reserved device names.</div>
+        <div class="preset-bar mt-12">
+          <button class="btn sm" data-path="artifacts/xgboost_fold0.joblib">Valid Path</button>
+          <button class="btn sm" data-path="../../etc/passwd">Traversal</button>
+          <button class="btn sm" data-path="report.json:secret">Windows ADS</button>
+          <button class="btn sm" data-path="models/CON.joblib">Reserved Name</button>
+          <button class="btn sm" data-path="models/%2e%2e/leak.pkl">Percent-Encoded</button>
+        </div>
+        <input class="input-text mono" id="j-path-input" value="artifacts/xgboost_fold0.joblib">
+        <button class="btn primary mt-12" id="j-path-btn">Validate Path</button>
+        <div id="j-path-out" class="result-box result-ok"></div>
+      </div>
+
+      <!-- SHA-256 Digest Verifier -->
+      <div class="card">
+        <div class="card-title">
+          <span>2. Real Web-Crypto SHA-256 Integrity Check</span>
+          <span class="badge b-green">Strict 64-Hex</span>
+        </div>
+        <div class="sub">Computes actual cryptographic SHA-256 digest and verifies against expected lowercase hex regex <code>\A[a-f0-9]{64}\Z</code>.</div>
+        <label style="font-size:11.5px;font-weight:700;display:block;margin-top:10px;">Artifact Content / Manifest Text</label>
+        <textarea id="j-sha-text" rows="2">{"model":"xgboost","version":"v2","auroc":0.8216}</textarea>
+        <label style="font-size:11.5px;font-weight:700;display:block;margin-top:8px;">Expected SHA-256 (optional — leave blank to compute)</label>
+        <input class="input-text mono" id="j-sha-expected" placeholder="64 lowercase hex characters">
+        <div style="display:flex;gap:8px;margin-top:10px;">
+          <button class="btn primary" id="j-sha-btn">Compute &amp; Verify SHA-256</button>
+          <button class="btn" id="j-sha-fill">Fill Matching Hash</button>
+        </div>
+        <div id="j-sha-out" class="result-box result-ok mono"></div>
+      </div>
+    </div>
+
+    <!-- 14-Field Privacy Allowlist Sanitizer -->
+    <div class="card mt-16">
+      <div class="card-title">
+        <span>3. Constructive 14-Field Privacy Allowlist Firewall</span>
+        <span class="badge b-purple">M3-A17.1 A17-F01</span>
+      </div>
+      <div class="sub">Mirrors <code>judge_foundation/privacy.py</code>: strips forbidden/private keys (<code>patient_name</code>, <code>raw_rows</code>, <code>private_holdout_metrics</code>, etc.) and enforces strict numeric bounds including <code>brier_skill_score &lt;= 1.0</code>.</div>
+      <div class="grid-even mt-12">
+        <div>
+          <label style="font-size:11.5px;font-weight:700;display:block;margin-bottom:4px;">Incoming Raw Judge Envelope (JSON — edit to test!)</label>
+          <textarea id="j-priv-in" rows="10">{
+  "candidate_id": "CAND_XGB_007",
+  "verdict": "PASS_SYNTHETIC_GATE",
+  "auroc": 0.8216,
+  "auprc": 0.5828,
+  "brier_score": 0.1556,
+  "brier_skill_score": 0.176,
+  "f1_score": 0.5781,
+  "synthetic_only": true,
+  "patient_name": "REDACTED_PII_TEST",
+  "raw_rows": [1, 2, 3, 4],
+  "private_holdout_score": 0.9912,
+  "workstation_path": "C:\\Users\\secret\\model.joblib"
+}</textarea>
+          <button class="btn primary mt-12" id="j-priv-btn">Run Privacy Sanitizer</button>
+        </div>
+        <div>
+          <label style="font-size:11.5px;font-weight:700;display:block;margin-bottom:4px;">Sanitized Public Output (Safe for Agent Feedback)</label>
+          <textarea id="j-priv-out" rows="10" readonly style="background:#f8fafc;"></textarea>
+          <div id="j-priv-summary" class="result-box result-ok"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 4: BENCHMARKS & GOVERNANCE ==================== -->
+  <section id="tab-bench" class="tab-panel">
+    <div class="grid-even">
+      <div class="card">
+        <div class="card-title">
+          <span>Member 1 Verified Phase 9/10 Pooled OOF Results</span>
+          <span class="badge b-green">21,000 rows · 7,000 pts</span>
+        </div>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead><tr><th>Model</th><th>Role</th><th class="num">AUROC</th><th class="num">AUPRC</th><th class="num">F1</th><th class="num">Brier</th><th class="num">ECE</th></tr></thead>
+            <tbody id="m1-table"></tbody>
+          </table>
+        </div>
+        <div class="sub mt-12">AUROC measures threshold-independent ranking — NOT classification accuracy. Historical baseline (<code>106/106 CLOSED</code> ledger).</div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>Interactive Confusion Matrix (Threshold = 0.50)</span>
+          <select id="cm-model-sel" style="width:auto;padding:4px 8px;border-radius:6px;border:1px solid var(--border);font-size:12px;">
+            <option value="4" selected>XGBoost (Phase 10 OOF)</option>
+            <option value="3">Random Forest (Phase 10 OOF)</option>
+            <option value="2">Logistic Reg. (Phase 10 OOF)</option>
+            <option value="1">eGFR-only LR (Baseline)</option>
+            <option value="0">Dummy Prior (Baseline)</option>
+            <option value="live_gb">Live Demo GBDT (test.csv)</option>
+            <option value="live_lr">Live Demo LR (test.csv)</option>
+          </select>
+        </div>
+        <div class="cm-grid mt-12">
+          <div></div><div class="cm-hdr">Predicted Negative (0)</div><div class="cm-hdr">Predicted Positive (1)</div>
+          <div class="cm-hdr" style="display:flex;align-items:center;justify-content:center;">Actual 0</div>
+          <div class="cm-cell cm-ok"><div class="cn" id="cm-tn">—</div><div class="cl">True Negative (TN)</div></div>
+          <div class="cm-cell cm-err"><div class="cn" id="cm-fp">—</div><div class="cl">False Positive (FP)</div></div>
+          <div class="cm-hdr" style="display:flex;align-items:center;justify-content:center;">Actual 1</div>
+          <div class="cm-cell cm-err"><div class="cn" id="cm-fn">—</div><div class="cl">False Negative (FN)</div></div>
+          <div class="cm-cell cm-ok"><div class="cn" id="cm-tp">—</div><div class="cl">True Positive (TP)</div></div>
+        </div>
+        <div id="cm-extra" class="sub center mt-12"></div>
+      </div>
+    </div>
+
+    <div class="grid-even mt-16">
+      <div class="card">
+        <div class="card-title"><span>Live Demo GBDT — Top Global Feature Importances</span><span class="sub">From trained model_bundle.json</span></div>
+        <div id="feat-imp-list"></div>
+      </div>
+      <div class="card">
+        <div class="card-title"><span>Cross-Member Governance Gates</span><span class="badge b-amber">Transparency</span></div>
+        <table>
+          <thead><tr><th>Governance Item</th><th>Owner</th><th>Status</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Gate A</strong> (Spec alignment)</td><td>Collective</td><td><span class="badge b-green">CLOSED</span></td></tr>
+            <tr><td><strong>M3-A15</strong> disposition (REM-01–14)</td><td>Member 3</td><td><span class="badge b-amber">PENDING</span></td></tr>
+            <tr><td><strong>M2-A31</strong> controlled source release</td><td>Member 2</td><td><span class="badge b-red">RESTRICTED</span></td></tr>
+            <tr><td><strong>M1-A28</strong> static compatibility</td><td>Member 1</td><td><span class="badge b-red">INACTIVE</span></td></tr>
+            <tr><td><strong>DEC-14</strong> (Artifact URI &amp; transfer)</td><td>M1+M2+M3</td><td><span class="badge b-amber">OPEN</span></td></tr>
+            <tr><td><strong>DEC-15</strong> (MLflow store isolation)</td><td>M1+M2+M3</td><td><span class="badge b-amber">OPEN</span></td></tr>
+            <tr><td><strong>Shared V5 (2.0.0) &amp; Gate B</strong></td><td>Collective</td><td><span class="badge b-red">NOT_AUTHORIZED</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 5: ARCHITECTURE & BRANCHES ==================== -->
+  <section id="tab-arch" class="tab-panel">
+    <div class="grid-4">
+      <div class="kpi"><div class="val">5</div><div class="lbl">Active Feature Branches</div></div>
+      <div class="kpi green"><div class="val">50,000</div><div class="lbl">Synthetic 24m Visits</div></div>
+      <div class="kpi purple"><div class="val">98.21%</div><div class="lbl">KS Marginal Similarity</div></div>
+      <div class="kpi teal"><div class="val">200</div><div class="lbl">Automated Test Files</div></div>
+    </div>
+
+    <div class="grid-5 mt-16">
+      <div class="branch-card" style="border-top-color:#1e3a8a;">
+        <div>
+          <h4>1. Data Engineering</h4>
+          <div class="b-meta"><code>8384a37</code> &bull; Prasad264-hit</div>
+          <p class="mt-12">NHANES (8 XPT) + UCI CKD (400), CKD-EPI 2021 eGFR, Gaussian Copula (10k), Monte Carlo 24m (50k), Phase 11 landmarks, 300/300 replay &amp; 5/5 red-team checks.</p>
+        </div>
+        <a href="https://github.com/nagakarthikravula/CKD-AGENT-LOOP/tree/feature/0-data-engineering" target="_blank" rel="noopener">feature/0-data-engineering ↗</a>
+      </div>
+
+      <div class="branch-card" style="border-top-color:#059669;">
+        <div>
+          <h4>2. ML Pipeline (M1)</h4>
+          <div class="b-meta"><code>e2987ee</code> &bull; nagakarthikravula</div>
+          <p class="mt-12">Strict YAML config, SHA-256 dataset loader, 5-fold grouped CV, LR/RF/XGBoost (0.8216 AUROC), 106/106 closed fit ledger, 18 .joblib artifacts, MLflow &amp; unified dashboard.</p>
+        </div>
+        <a href="https://github.com/nagakarthikravula/CKD-AGENT-LOOP/tree/feature/1-ml-pipeline" target="_blank" rel="noopener">feature/1-ml-pipeline ↗</a>
+      </div>
+
+      <div class="branch-card" style="border-top-color:#6d28d9;">
+        <div>
+          <h4>3. Agent Loop (M2)</h4>
+          <div class="b-meta"><code>ec18868</code> &bull; venkat-070</div>
+          <p class="mt-12">Shared v1.0.0 contracts, SQLite CampaignRegistry, Optuna TPE optimization, 10-level conservative feedback policy, champion freeze, tracking sidecar (82 test files).</p>
+        </div>
+        <a href="https://github.com/nagakarthikravula/CKD-AGENT-LOOP/tree/feature/2-agent-loop" target="_blank" rel="noopener">feature/2-agent-loop ↗</a>
+      </div>
+
+      <div class="branch-card" style="border-top-color:#c2410c;">
+        <div>
+          <h4>4. Indep. Judge (M3)</h4>
+          <div class="b-meta"><code>caa246b</code> &bull; ppraveenkumar1921</div>
+          <p class="mt-12">11 provisional V2 contract modules (2,134 tests) + hardened pure-stdlib M3-A17.1 foundation (125 tests), 14-field privacy allowlist, path safety &amp; crash-fence ledger.</p>
+        </div>
+        <a href="https://github.com/nagakarthikravula/CKD-AGENT-LOOP/tree/feature/3-judge" target="_blank" rel="noopener">feature/3-judge ↗</a>
+      </div>
+
+      <div class="branch-card" style="border-top-color:#0e7490;">
+        <div>
+          <h4>5. Clinical Web App</h4>
+          <div class="b-meta"><code>943ab9c</code> &bull; dhamodhar-agni</div>
+          <p class="mt-12">Jatayuu – CKD: FastAPI backend (7 Alembic migrations, 15 entities, 18 services, 11 routers, Argon2+JWT, ReportLab PDF) + React 19 SPA (26 RBAC routes, 7 E2E specs).</p>
+        </div>
+        <a href="https://github.com/nagakarthikravula/CKD-AGENT-LOOP/tree/feature/post-judge-app" target="_blank" rel="noopener">feature/post-judge-app ↗</a>
+      </div>
+    </div>
+
+    <div class="card mt-16">
+      <div class="card-title"><span>Live Model Bundle Provenance</span><span class="badge b-blue">Zero-Backend Browser Runtime</span></div>
+      <div id="bundle-meta" class="sub">Loading model_bundle.json…</div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <span><strong>CKD-AGENT-LOOP</strong> &bull; Team Vector &bull; Raghu Engineering College &bull; Virtusa Jatayu Season 6 — Stage 2 Final Evaluation</span>
+  <span>Synthetic-data research POC — NOT clinically validated for diagnosis or treatment.</span>
+</footer>
+
+<script src="app.js"></script>
+</body>
+</html>
