@@ -1,6 +1,6 @@
 import pytest
 
-from app.core.config import load_settings
+from app.core.config import load_settings, resolve_database_url
 from app.research_model.evaluator import (
     EXPECTED_PUBLISHED_BUNDLE_SHA256,
     get_bundle_health,
@@ -44,3 +44,14 @@ def test_embedded_model_bundle_checksum_matches_expected() -> None:
     assert health["published_bundle_available"] is True
     assert health["published_bundle_sha256"] == EXPECTED_PUBLISHED_BUNDLE_SHA256
     assert health["feature_count"] == 23
+
+
+def test_resolve_database_url_normalizes_postgres_schemes() -> None:
+    assert (
+        resolve_database_url("postgres://user:pass@host:5432/db?sslmode=require")
+        == "postgresql+psycopg://user:pass@host:5432/db?sslmode=require"
+    )
+    assert (
+        resolve_database_url("postgresql://user:pass@host:5432/db")
+        == "postgresql+psycopg://user:pass@host:5432/db"
+    )

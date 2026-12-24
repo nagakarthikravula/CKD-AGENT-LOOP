@@ -200,6 +200,11 @@ def generate_assessment_report(
                     assessment_snapshot_sha256=snapshot_sha256,
                     content_size_bytes=len(pdf_bytes),
                     storage_key=storage_key,
+                    pdf_content=(
+                        pdf_bytes
+                        if session.get_bind().dialect.name != "sqlite"
+                        else None
+                    ),
                     is_synthetic=True,
                     created_at=generated_at,
                 )
@@ -314,7 +319,15 @@ def retrieve_report_pdf_bytes(
     base_dir = _resolve_storage_dir(storage_dir)
     file_path = _resolve_safe_report_path(base_dir, report.storage_key)
 
-    if not file_path.is_file():
+    if file_path.is_file():
+        pdf_bytes = file_path.read_bytes()
+    elif report.pdf_content is not None:
+        pdf_bytes = bytes(report.pdf_content)
+        try:
+            file_path.write_bytes(pdf_bytes)
+        except OSError:
+            pass
+    else:
         AuditEventRepository(session).create(
             AuditEventCreate(
                 actor_user_id=staff_user.id,
@@ -333,7 +346,6 @@ def retrieve_report_pdf_bytes(
             message="Stored report content is unavailable.",
         )
 
-    pdf_bytes = file_path.read_bytes()
     actual_sha256 = hashlib.sha256(pdf_bytes).hexdigest()
     if actual_sha256 != report.content_sha256:
         AuditEventRepository(session).create(

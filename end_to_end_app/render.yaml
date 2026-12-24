@@ -1,6 +1,7 @@
 services:
   - type: web
     name: jatayuu-ckd-api
+    plan: free
     runtime: python
     rootDir: end_to_end_app/backend
     buildCommand: pip install -r requirements.txt
@@ -14,9 +15,9 @@ services:
       - key: PREDICTION_ENABLED
         value: "false"
       - key: DATABASE_URL
-        value: sqlite:////var/data/jatayuu_ckd.db
+        sync: false
       - key: REPORT_STORAGE_DIR
-        value: /var/data/reports
+        value: /tmp/jatayuu_reports
       - key: COOKIE_SECURE
         value: "true"
       - key: COOKIE_SAMESITE
@@ -25,7 +26,3 @@ services:
         generateValue: true
       - key: ALLOWED_ORIGINS
         value: https://jatayuu-ckd.vercel.app
-    disk:
-      name: jatayuu-data
-      mountPath: /var/data
-      sizeGB: 1

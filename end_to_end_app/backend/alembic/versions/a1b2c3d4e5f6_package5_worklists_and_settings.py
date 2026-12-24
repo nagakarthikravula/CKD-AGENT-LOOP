@@ -71,6 +71,7 @@ def upgrade() -> None:
             ["assigned_to_user_id", "patient_id"],
             unique=True,
             sqlite_where=sa.text("is_active = 1"),
+            postgresql_where=sa.text("is_active = true"),
         )
 
 
@@ -80,6 +81,7 @@ def downgrade() -> None:
         batch_op.drop_index(
             "uq_worklist_active_owner_patient",
             sqlite_where=sa.text("is_active = 1"),
+            postgresql_where=sa.text("is_active = true"),
         )
         batch_op.drop_column("is_active")
         batch_op.drop_column("notes")

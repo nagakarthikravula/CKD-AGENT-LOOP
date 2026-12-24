@@ -77,7 +77,7 @@ def migrated_db(tmp_path: Path):
 
 def test_sqlite_configuration_and_foreign_keys(tmp_path: Path, monkeypatch):
     with pytest.raises(ValidationError):
-        Settings(database_url="postgresql://user:pass@localhost:5432/ckd")
+        Settings(database_url="mysql://user:pass@localhost:3306/ckd")
 
     relative_settings = Settings(database_url="sqlite:///./data/custom_test.db")
     expected_path = (APP_ROOT / "data" / "custom_test.db").resolve().as_posix()

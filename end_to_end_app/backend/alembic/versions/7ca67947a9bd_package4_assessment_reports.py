@@ -37,7 +37,7 @@ def upgrade() -> None:
     sa.Column('created_at', sa.DateTime(timezone=True), nullable=False),
     sa.CheckConstraint("lifecycle_status IN ('GENERATED', 'FAILED', 'UNAVAILABLE')", name=op.f('ck_assessment_reports_valid_report_lifecycle_status')),
     sa.CheckConstraint('content_size_bytes > 0', name=op.f('ck_assessment_reports_positive_report_size')),
-    sa.CheckConstraint('is_synthetic = 1', name=op.f('ck_assessment_reports_synthetic_only_report')),
+    sa.CheckConstraint('is_synthetic = true', name=op.f('ck_assessment_reports_synthetic_only_report')),
     sa.ForeignKeyConstraint(['assessment_id'], ['assessments.id'], name=op.f('fk_assessment_reports_assessment_id_assessments'), ondelete='RESTRICT'),
     sa.ForeignKeyConstraint(['generated_by_user_id'], ['users.id'], name=op.f('fk_assessment_reports_generated_by_user_id_users'), ondelete='SET NULL'),
     sa.PrimaryKeyConstraint('id', name=op.f('pk_assessment_reports')),

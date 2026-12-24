@@ -71,7 +71,7 @@ def upgrade() -> None:
         """
         UPDATE research_predictions
         SET primary_model_probability = gradient_boosting_probability,
-            prediction_score_percent = ROUND(gradient_boosting_probability * 100.0, 6),
+            prediction_score_percent = ROUND(CAST(gradient_boosting_probability * 100.0 AS NUMERIC), 6),
             risk_category = CASE
                 WHEN gradient_boosting_probability < 0.30 THEN 'Low Risk'
                 WHEN gradient_boosting_probability < 0.70 THEN 'Moderate Risk'

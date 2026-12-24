@@ -14,11 +14,21 @@ DEFAULT_REPORT_STORAGE_DIR = APP_ROOT / "data" / "reports"
 _EPHEMERAL_DEV_SECRET = secrets.token_urlsafe(32)
 
 
-def resolve_sqlite_url(raw_url: str) -> str:
-    """Validate that the URL uses SQLite and resolve relative paths against APP_ROOT."""
+def resolve_database_url(raw_url: str) -> str:
+    """Validate SQLite or PostgreSQL database URLs and normalize paths/drivers."""
     value = raw_url.strip()
+    if not value:
+        raise ValueError("Database URL must not be empty.")
+
+    if value.startswith("postgres://"):
+        return "postgresql+psycopg://" + value[len("postgres://"):]
+    if value.startswith("postgresql://"):
+        return "postgresql+psycopg://" + value[len("postgresql://"):]
+    if value.startswith("postgresql+psycopg://"):
+        return value
+
     if not value.startswith("sqlite:///"):
-        raise ValueError("Only SQLite database URLs are supported.")
+        raise ValueError("Only SQLite and PostgreSQL database URLs are supported.")
 
     sqlite_target = value[len("sqlite:///"):]
     if not sqlite_target:
@@ -37,6 +47,9 @@ def resolve_sqlite_url(raw_url: str) -> str:
     if sep:
         resolved = f"{resolved}?{query_part}"
     return resolved
+
+
+resolve_sqlite_url = resolve_database_url
 
 
 def resolve_storage_dir(raw_path: str) -> str:
@@ -93,7 +106,7 @@ class Settings(BaseModel):
     @field_validator("database_url")
     @classmethod
     def validate_database_url(cls, value: str) -> str:
-        return resolve_sqlite_url(value)
+        return resolve_database_url(value)
 
     @field_validator("report_storage_dir")
     @classmethod

@@ -20,10 +20,12 @@ depends_on: Union[str, Sequence[str], None] = None
 
 def upgrade() -> None:
     """Upgrade schema."""
-    op.execute("PRAGMA foreign_keys=OFF")
-    op.execute("DROP TABLE IF EXISTS _alembic_tmp_assessments")
-    op.execute("DROP TABLE IF EXISTS _alembic_tmp_clinical_observations")
-    op.execute("DROP TABLE IF EXISTS _alembic_tmp_patients")
+    is_sqlite = op.get_bind().dialect.name == "sqlite"
+    if is_sqlite:
+        op.execute("PRAGMA foreign_keys=OFF")
+        op.execute("DROP TABLE IF EXISTS _alembic_tmp_assessments")
+        op.execute("DROP TABLE IF EXISTS _alembic_tmp_clinical_observations")
+        op.execute("DROP TABLE IF EXISTS _alembic_tmp_patients")
     try:
         with op.batch_alter_table('assessments', schema=None) as batch_op:
             batch_op.drop_constraint('valid_assessment_status', type_='check')
@@ -53,15 +55,18 @@ def upgrade() -> None:
             batch_op.add_column(sa.Column('archived_by_user_id', sa.String(length=36), nullable=True))
             batch_op.create_foreign_key(batch_op.f('fk_patients_archived_by_user_id_users'), 'users', ['archived_by_user_id'], ['id'], ondelete='SET NULL')
     finally:
-        op.execute("PRAGMA foreign_keys=ON")
+        if is_sqlite:
+            op.execute("PRAGMA foreign_keys=ON")
 
 
 def downgrade() -> None:
     """Downgrade schema."""
-    op.execute("PRAGMA foreign_keys=OFF")
-    op.execute("DROP TABLE IF EXISTS _alembic_tmp_assessments")
-    op.execute("DROP TABLE IF EXISTS _alembic_tmp_clinical_observations")
-    op.execute("DROP TABLE IF EXISTS _alembic_tmp_patients")
+    is_sqlite = op.get_bind().dialect.name == "sqlite"
+    if is_sqlite:
+        op.execute("PRAGMA foreign_keys=OFF")
+        op.execute("DROP TABLE IF EXISTS _alembic_tmp_assessments")
+        op.execute("DROP TABLE IF EXISTS _alembic_tmp_clinical_observations")
+        op.execute("DROP TABLE IF EXISTS _alembic_tmp_patients")
     try:
         with op.batch_alter_table('patients', schema=None) as batch_op:
             batch_op.drop_constraint(batch_op.f('fk_patients_archived_by_user_id_users'), type_='foreignkey')
@@ -88,4 +93,5 @@ def downgrade() -> None:
                 "assessment_status IN ('DRAFT', 'UNAVAILABLE', 'READY_FOR_MODEL', 'COMPLETED')",
             )
     finally:
-        op.execute("PRAGMA foreign_keys=ON")
+        if is_sqlite:
+            op.execute("PRAGMA foreign_keys=ON")

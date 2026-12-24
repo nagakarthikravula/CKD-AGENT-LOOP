@@ -172,7 +172,7 @@ def upgrade() -> None:
 
         conn.execute(
             sa.text(
-                "UPDATE patients SET operational_status = 'ARCHIVED' WHERE is_active = 0"
+                "UPDATE patients SET operational_status = 'ARCHIVED' WHERE is_active = false"
             )
         )
         conn.execute(

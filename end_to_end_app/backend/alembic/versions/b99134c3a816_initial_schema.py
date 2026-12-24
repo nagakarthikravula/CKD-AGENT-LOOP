@@ -105,7 +105,7 @@ def upgrade() -> None:
     sa.Column('created_at', sa.DateTime(timezone=True), nullable=False),
     sa.Column('updated_at', sa.DateTime(timezone=True), nullable=False),
     sa.CheckConstraint("synthetic_sex IS NULL OR synthetic_sex IN ('FEMALE', 'MALE', 'OTHER', 'UNKNOWN')", name=op.f('ck_patients_valid_synthetic_sex')),
-    sa.CheckConstraint('is_synthetic = 1', name=op.f('ck_patients_synthetic_only_patient')),
+    sa.CheckConstraint('is_synthetic = true', name=op.f('ck_patients_synthetic_only_patient')),
     sa.CheckConstraint('synthetic_age_years IS NULL OR (synthetic_age_years >= 0 AND synthetic_age_years <= 120)', name=op.f('ck_patients_valid_synthetic_age')),
     sa.ForeignKeyConstraint(['created_by_user_id'], ['users.id'], name=op.f('fk_patients_created_by_user_id_users'), ondelete='SET NULL'),
     sa.PrimaryKeyConstraint('id', name=op.f('pk_patients'))
@@ -165,8 +165,8 @@ def upgrade() -> None:
     sa.Column('source', sa.String(length=64), nullable=False),
     sa.Column('is_synthetic', sa.Boolean(), nullable=False),
     sa.Column('created_at', sa.DateTime(timezone=True), nullable=False),
-    sa.CheckConstraint('(is_missing = 1 AND numeric_value IS NULL) OR (is_missing = 0)', name=op.f('ck_clinical_observations_missing_observation_has_no_value')),
-    sa.CheckConstraint('is_synthetic = 1', name=op.f('ck_clinical_observations_synthetic_only_observation')),
+    sa.CheckConstraint('(is_missing = true AND numeric_value IS NULL) OR (is_missing = false)', name=op.f('ck_clinical_observations_missing_observation_has_no_value')),
+    sa.CheckConstraint('is_synthetic = true', name=op.f('ck_clinical_observations_synthetic_only_observation')),
     sa.ForeignKeyConstraint(['patient_id'], ['patients.id'], name=op.f('fk_clinical_observations_patient_id_patients'), ondelete='RESTRICT'),
     sa.PrimaryKeyConstraint('id', name=op.f('pk_clinical_observations'))
     )

@@ -10,6 +10,7 @@ from sqlalchemy import (
     ForeignKey,
     Index,
     Integer,
+    LargeBinary,
     String,
     Text,
     UniqueConstraint,
@@ -119,7 +120,7 @@ class Patient(Base):
             "synthetic_sex IS NULL OR synthetic_sex IN ('FEMALE', 'MALE', 'OTHER', 'UNKNOWN')",
             name="valid_synthetic_sex",
         ),
-        CheckConstraint("is_synthetic = 1", name="synthetic_only_patient"),
+        CheckConstraint("is_synthetic = true", name="synthetic_only_patient"),
         CheckConstraint(
             "registration_status IN ('COMPLETE', 'INCOMPLETE')",
             name="valid_registration_status",
@@ -221,10 +222,10 @@ class ClinicalObservation(Base):
     __tablename__ = "clinical_observations"
     __table_args__ = (
         CheckConstraint(
-            "(is_missing = 1 AND numeric_value IS NULL) OR (is_missing = 0)",
+            "(is_missing = true AND numeric_value IS NULL) OR (is_missing = false)",
             name="missing_observation_has_no_value",
         ),
-        CheckConstraint("is_synthetic = 1", name="synthetic_only_observation"),
+        CheckConstraint("is_synthetic = true", name="synthetic_only_observation"),
         Index(
             "ix_clinical_observations_patient_type_time",
             "patient_id",
@@ -476,6 +477,7 @@ class WorklistItem(Base):
             "patient_id",
             unique=True,
             sqlite_where=text("is_active = 1"),
+            postgresql_where=text("is_active = true"),
         ),
     )
 
@@ -611,7 +613,7 @@ class AssessmentReport(Base):
             "content_size_bytes > 0",
             name="positive_report_size",
         ),
-        CheckConstraint("is_synthetic = 1", name="synthetic_only_report"),
+        CheckConstraint("is_synthetic = true", name="synthetic_only_report"),
     )
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_uuid)
@@ -643,6 +645,7 @@ class AssessmentReport(Base):
     storage_key: Mapped[str] = mapped_column(
         String(255), nullable=False, unique=True
     )
+    pdf_content: Mapped[Optional[bytes]] = mapped_column(LargeBinary, nullable=True)
     is_synthetic: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, default=utc_now, index=True

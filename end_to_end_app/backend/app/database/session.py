@@ -7,7 +7,7 @@ from sqlalchemy import Engine, create_engine, event
 from sqlalchemy.engine import make_url
 from sqlalchemy.orm import Session, sessionmaker
 
-from app.core.config import resolve_sqlite_url, settings
+from app.core.config import resolve_database_url, settings
 
 
 def _enable_sqlite_foreign_keys(dbapi_connection, _connection_record) -> None:
@@ -32,19 +32,29 @@ def create_db_engine(
     echo: Optional[bool] = None,
     create_parent_dir: bool = True,
 ) -> Engine:
-    """Create a SQLite SQLAlchemy engine with per-connection foreign-key enforcement."""
-    target_url = resolve_sqlite_url(database_url or settings.database_url)
-    if create_parent_dir:
-        ensure_sqlite_parent_dir(target_url)
+    """Create a SQLAlchemy engine for SQLite (with FK enforcement) or PostgreSQL."""
+    target_url = resolve_database_url(database_url or settings.database_url)
+    url = make_url(target_url)
+    is_sqlite = url.drivername.startswith("sqlite")
 
-    engine = create_engine(
+    if is_sqlite:
+        if create_parent_dir:
+            ensure_sqlite_parent_dir(target_url)
+        engine = create_engine(
+            target_url,
+            echo=settings.database_echo if echo is None else echo,
+            connect_args={"check_same_thread": False, "timeout": 5.0},
+            future=True,
+        )
+        event.listen(engine, "connect", _enable_sqlite_foreign_keys)
+        return engine
+
+    return create_engine(
         target_url,
         echo=settings.database_echo if echo is None else echo,
-        connect_args={"check_same_thread": False, "timeout": 5.0},
+        pool_pre_ping=True,
         future=True,
     )
-    event.listen(engine, "connect", _enable_sqlite_foreign_keys)
-    return engine
 
 
 def create_session_factory(target_engine: Engine) -> sessionmaker[Session]:
