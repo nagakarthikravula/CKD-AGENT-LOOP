@@ -1,0 +1,56 @@
+CKD AGENT LOOP — PHASE 10 V2 ACCEPTANCE VERIFICATION RESULTS (MOCK / SYNTHETIC ONLY)
+====================================================================================
+
+Environment:
+  Repository:      C:\Projects\CKD-AGENT-LOOP
+  Branch:          feature/2-agent-loop
+  HEAD:            910b0b9 (all Member 2 work uncommitted)
+  Interpreter:     C:\Projects\CKD-AGENT-LOOP\.venv\Scripts\python.exe (Python 3.11.9)
+  Dependencies:    pydantic=2.14.4, optuna=4.9.0, mlflow=2.22.5, PyYAML=6.0.5, pytest=8.4.2, sqlite3=3.45.1
+  shared/schemas:  96,888 bytes | SHA-256 6f63dd3eef4cd694f79614033c842f427f22dd2555275482ce37602468c99 (unchanged V4)
+  Registry schema: 1.4.0 (migrated transactionally from 1.0.0 / 1.1.0 / 1.2.0 / 1.3.0)
+
+1. pip check
+   Result: No broken requirements found. (exit code 0)
+
+2. Original Member 1 Baseline (isolated M1_Contract_Handover_V1/tests/test_phase2_contracts.py)
+   Result: 120 passed, 0 failed, 0 skipped in 1.49s (exit code 0)
+
+3. Shared V4 Regression Suite (tests/shared)
+   Result: 619 passed, 0 failed, 0 skipped in 3.53s (exit code 0)
+
+4. Execution-Mode & Lazy-Import Isolation
+   - tests/agent/test_mode_isolation.py: 3 passed, 0 failed, 0 skipped in 2.15s (exit code 0)
+   - Lazy check (import agent, agent.selection): optuna_not_imported (exit code 0)
+
+5. Existing Agent Phases 3-9 Suite (excluding test_phase10_*.py)
+   Result: 189 passed, 0 failed, 0 skipped in 920.32s (0:15:20) (exit code 0)
+
+6. Phase 10 Core Suites (tests/agent/test_phase10_[contracts,eligibility,ranking,selection,freeze,concurrency,recovery,integration].py)
+   Result: 44 passed, 0 failed, 0 skipped in 171.04s (0:02:51) (exit code 0)
+
+7. Phase 10 Targeted Remediation Suites (test_phase10_remediation_plan.py + test_phase10_remediation_selection_freeze.py)
+   Result: 17 passed, 0 failed, 0 skipped in 155.51s (0:02:35) (exit code 0)
+
+8. Complete Working Repository Suite (tests/)
+   Breakdown: 619 shared V4 + 189 Agent P3-9 + 44 Phase 10 Core + 17 Phase 10 Remediation = 869
+   Result: 869 passed, 0 failed, 0 skipped in 1032.87s (0:17:12) (exit code 0)
+
+9. Original Immutable Independent Audit (M2_Independent_Audit_V1/audit_tests, --noconftest)
+   Result: 71 passed, 12 failed in 1.19s (exit code 1; preserved expected V1 fixture baseline)
+
+10. Fixture-Migrated Independent Audit V4 (M2_Independent_Audit_Migrated_V4/audit_tests, --noconftest)
+    Result: 82 passed, 1 failed in 1.03s (exit code 1; expected Windows case-insensitive identifier check)
+
+11. CLI Demonstration (Mock Mode) & Production Mode Rejection
+    - scripts.run_mock_selection demo --config configs/agent_config.yaml --max-steps 5:
+      exit code 0, additional_trainer_reservations=0 (before=5, after=5),
+      plan_created=true, freeze_created=true, freeze_repeat_created=false,
+      freeze_idempotent_match=true, synthetic=true, production_approved=false,
+      clinical_approved=false, final_evaluation_performed=false, final_evaluation_authorized=false.
+    - Production execution_mode rejection verified in test_demo_g_cli_workflow_and_production_fail_closed
+      and Scenario H (ProductionModeUnsupportedError, 0 Trainer/Judge calls).
+
+12. Pre-Remediation & Fresh-Extraction Notes
+    - Original M2_Agent_Phase10_V1.zip isolated extraction reproduced 850 passed in 763.37s (exit code 0).
+    - Final M2_Agent_Phase10_V2.zip fresh-extraction complete-suite results are recorded in M2_Phase10_Acceptance_Report.md.

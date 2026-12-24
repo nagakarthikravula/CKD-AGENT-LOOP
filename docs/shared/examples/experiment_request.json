@@ -1,0 +1,26 @@
+{
+  "attempt": 1,
+  "calibration_method": "none",
+  "campaign_id": "campaign-ckd-001",
+  "cv_folds": 5,
+  "dataset_fingerprint": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "dataset_version": "V2",
+  "decision_threshold": 0.5,
+  "evaluation_protocol_version": "v2-sgkf5-dev-1.0",
+  "experiment_id": "exp-logreg-0001",
+  "feature_bundle": "full_v2",
+  "feature_schema_version": "2.0",
+  "hyperparameters": {
+    "C": 1.0,
+    "class_weight": null,
+    "penalty": "l2"
+  },
+  "model_type": "logistic_regression",
+  "optuna_trial_number": 0,
+  "parent_mlflow_run_id": "parent_mlflow_run_001",
+  "preprocessing_profile": "default_v2",
+  "random_seed": 42,
+  "run_id": "run-session-001",
+  "schema_version": "1.0.0",
+  "split_manifest_id": "89946b0ea515060848a5ffd277f874a260c1b021715562b21e0c27b45858c59c"
+}

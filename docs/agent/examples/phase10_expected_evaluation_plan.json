@@ -1,0 +1,92 @@
+{
+  "plan_schema_version": "1.0.0",
+  "plan_id": "plan-894d80a8cffb104e",
+  "campaign_id": "cmp-scen-a",
+  "execution_mode": "mock",
+  "synthetic": true,
+  "production_approved": false,
+  "handover_package_id": "handover-cls-13e9f8299ad64985",
+  "handover_digest": "221b21c3f1b714d46924a232dc2dc47ff76199321685fbbd7f4ce2b88d3284e6",
+  "closure_id": "cls-13e9f8299ad64985",
+  "policy_sha256": "0a877a66b5832a8d134b08baa3c49403ede2d41ae1b77237459f803fd0cd4ae2",
+  "dataset_fingerprint": "fb35619b9960296a83a87ed778c51a4c4d0809377303824372f394e6744ec8a9",
+  "split_manifest_id": "89946b0ea515060848a5ffd277f874a260c1b021715562b21e0c27b45858c59c",
+  "evaluation_protocol_version": "v2-sgkf5-dev-1.0",
+  "training_protocol_version": "v2-train-pipeline-1.0",
+  "selection_policy_version": "phase10-selection-policy-1.0",
+  "synthetic_validation_policy_version": "phase10-mock-validation-policy-1.0",
+  "evaluation_membership_policy_version": "phase10-mock-eval-membership-1.0",
+  "candidate_limit": null,
+  "require_baseline_validation_feedback": false,
+  "baseline_binding": {
+    "experiment_id": "exp-baseline-dummy-001",
+    "model_type": "dummy_prior",
+    "category": "BASELINE",
+    "attempt": 1,
+    "artifact_id": "mock-art-b5997cb408ae-a001",
+    "artifact_uri": "cmp-scen-a/exp-baseline-dummy-001/attempt_001/pipeline.joblib",
+    "artifact_sha256": "d30d753ede0c39de6ab5b4acf1e012887208799e072fe46f615be785e51df355",
+    "provenance_sha256": "8e193582c6f40a1d7571d95721017a5295d5414d0809f49f4c6a664f057d8450",
+    "experiment_signature": "46e7585ae0d95b4b481db0b61454a3ccc52ef40cf066358e399d02e2efbb1b5f",
+    "oof_auroc": 0.5
+  },
+  "expected_candidates": [
+    {
+      "experiment_id": "exp-opt-lr-t0000",
+      "model_type": "logistic_regression",
+      "category": "OPTIMIZED",
+      "attempt": 1,
+      "artifact_id": "mock-art-dd677d89f91c-a001",
+      "artifact_uri": "cmp-scen-a/exp-opt-lr-t0000/attempt_001/pipeline.joblib",
+      "artifact_sha256": "bbe96038fb18f0948a8cbd63e542652e548875717daa67a20a21269073e585ec",
+      "provenance_sha256": "01b030df70d666676830c6d15c0f9d904b3769228a1635f02ddbc88f7b34e885",
+      "experiment_signature": "0f447bb60753748a15c7f71128154d93c13ca6e99a35539f1e6552f7452e0fc2",
+      "oof_auroc": 0.8797866666666667
+    },
+    {
+      "experiment_id": "exp-opt-rf-t0001",
+      "model_type": "random_forest",
+      "category": "OPTIMIZED",
+      "attempt": 1,
+      "artifact_id": "mock-art-fee07efde763-a001",
+      "artifact_uri": "cmp-scen-a/exp-opt-rf-t0001/attempt_001/pipeline.joblib",
+      "artifact_sha256": "35ece635893f18dc013292b284801680ef63fd05156f8d3aba760f92f6593b57",
+      "provenance_sha256": "fd0db626a4c6cff42c799f3a476c0aa42e89ce8581b65d64d554fc48809938af",
+      "experiment_signature": "8db343a513d7f08721ac5b4e48bb286641ecdf64275675fb823844959a8b9f71",
+      "oof_auroc": 0.8905813333333333
+    },
+    {
+      "experiment_id": "exp-opt-rf-t0003",
+      "model_type": "random_forest",
+      "category": "OPTIMIZED",
+      "attempt": 1,
+      "artifact_id": "mock-art-9d4975026ee9-a001",
+      "artifact_uri": "cmp-scen-a/exp-opt-rf-t0003/attempt_001/pipeline.joblib",
+      "artifact_sha256": "b373a7eb2e1db3e92894f8cadb24163b7ccf2737c955c09b85a2d428d51c0a7b",
+      "provenance_sha256": "624b74850cb84db133b85b39835ca416b1a59744a92cb9a72cc7dd69d563045e",
+      "experiment_signature": "ee535bfc06b0d16a31359344f926244dd9d8affd0d9f777db3f2e376d72fce09",
+      "oof_auroc": 0.8277973333333334
+    },
+    {
+      "experiment_id": "exp-opt-xgb-t0002",
+      "model_type": "xgboost",
+      "category": "OPTIMIZED",
+      "attempt": 1,
+      "artifact_id": "mock-art-73fa4a21bf39-a001",
+      "artifact_uri": "cmp-scen-a/exp-opt-xgb-t0002/attempt_001/pipeline.joblib",
+      "artifact_sha256": "c92a1e6a965f4be0e185a18c8d3a971bd6c561421efbf3d649c3c617add87c2d",
+      "provenance_sha256": "2b4fa71437d517ada49a4cc946929d4fcb5453bb38196e0f67b9ad236d1432fe",
+      "experiment_signature": "3e3c5078b8dd74ee97262664230f3243951edf43963686d708de4720e56e3773",
+      "oof_auroc": 0.9018026666666666
+    }
+  ],
+  "expected_experiment_ids": [
+    "exp-opt-lr-t0000",
+    "exp-opt-rf-t0001",
+    "exp-opt-rf-t0003",
+    "exp-opt-xgb-t0002"
+  ],
+  "plan_intent_digest": "c49b7c3894b8ac6330e5e679586dd3b29465f07bd1741eb39fa0e8f2f581d143",
+  "plan_digest": "edbce23a4879e690391e10cb9999726e152833520d9f41f030d8da79dd2e2239",
+  "created_at_utc": "2026-12-17T11:05:04.908742+00:00"
+}

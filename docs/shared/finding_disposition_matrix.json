@@ -1,0 +1,228 @@
+{
+  "remediation_phase": "Phase 2.6",
+  "audit_source": "M2_Independent_Audit_V1",
+  "schema_version": "1.0.0",
+  "remediation_summary": {
+    "total_findings": 12,
+    "fixed_defects": 9,
+    "partially_fixed_or_policy_split": 1,
+    "policy_decisions_preserved_pending_approval": 2,
+    "informational_pending": 1
+  },
+  "dispositions": [
+    {
+      "finding_id": "AUDIT-001",
+      "classification": "Confirmed defect",
+      "correction_implemented": "Updated ArtifactProvenance and CandidateResult to validate resolved_hyperparameters up to ABSOLUTE_MAX_N_JOBS (32), while validate_request_result_binding and validate_complete_candidate_lineage enforce active trusted runtime max_allowed_n_jobs (default 8).",
+      "affected_files_and_functions": [
+        "shared/schemas.py:ArtifactProvenance._check_hyperparameters",
+        "shared/schemas.py:CandidateResult._validate_result_invariants",
+        "shared/schemas.py:validate_request_result_binding",
+        "shared/schemas.py:validate_complete_candidate_lineage"
+      ],
+      "regression_tests": [
+        "tests/shared/test_candidate_result.py::test_resolved_n_jobs_up_to_32_and_runtime_pinned_keys_accepted",
+        "tests/shared/test_contract_binding.py::test_runtime_n_jobs_ceilings_and_violations",
+        "audit_tests/test_audit_stage_g_h_artifacts_and_binding.py::test_stage_h_runtime_n_jobs_up_to_32_supported_on_result_and_provenance"
+      ],
+      "actual_test_result": "PASS",
+      "remaining_limitations": "Actual CPU worker execution and host resource enforcement belong to Member 1 runtime.",
+      "required_team_approval": "Member 1 confirmation of max_allowed_n_jobs runtime ceiling policy.",
+      "final_disposition": "FIXED"
+    },
+    {
+      "finding_id": "AUDIT-002",
+      "classification": "Confirmed defect",
+      "correction_implemented": "Added dedicated validate_resolved_hyperparameters supporting documented runtime-pinned estimator keys (random_state for LR/RF/XGBoost; tree_method and eval_metric for XGBoost) without exposing them to Agent optimization; bound resolved random_state to request.random_seed.",
+      "affected_files_and_functions": [
+        "shared/hyperparameters.py:_RESOLVED_RUNTIME_PINNED",
+        "shared/hyperparameters.py:validate_resolved_hyperparameters",
+        "shared/schemas.py:ArtifactProvenance._check_hyperparameters",
+        "shared/schemas.py:CandidateResult._validate_result_invariants",
+        "shared/schemas.py:validate_request_result_binding"
+      ],
+      "regression_tests": [
+        "tests/shared/test_hyperparameters.py::test_resolved_hyperparameters_validator_runtime_pinned_keys",
+        "tests/shared/test_candidate_result.py::test_resolved_n_jobs_up_to_32_and_runtime_pinned_keys_accepted",
+        "tests/shared/test_contract_binding.py::test_resolved_random_state_bound_to_request_random_seed",
+        "audit_tests/test_audit_stage_g_h_artifacts_and_binding.py::test_stage_h_resolved_estimator_defaults_random_state_supported"
+      ],
+      "actual_test_result": "PASS",
+      "remaining_limitations": "Production scikit-learn/XGBoost estimator compatibility requires Member 1 Phase 6/8 integration tests.",
+      "required_team_approval": "Member 1 approval of final resolved parameter allowlist.",
+      "final_disposition": "FIXED (Allowlist Pending M1 Approval)"
+    },
+    {
+      "finding_id": "AUDIT-003",
+      "classification": "Confirmed defect",
+      "correction_implemented": "Enforced validation_metrics.calibration_summary.method == calibration_method in CandidateResult._validate_result_invariants and validate_request_result_binding (including boundary revalidation).",
+      "affected_files_and_functions": [
+        "shared/schemas.py:CandidateResult._validate_result_invariants",
+        "shared/schemas.py:validate_request_result_binding"
+      ],
+      "regression_tests": [
+        "tests/shared/test_candidate_result.py::test_validation_metrics_calibration_mismatch_rejected",
+        "audit_tests/test_audit_stage_g_h_artifacts_and_binding.py::test_stage_h_validation_metrics_calibration_mismatch_rejected"
+      ],
+      "actual_test_result": "PASS",
+      "remaining_limitations": "None at schema level.",
+      "required_team_approval": "None (aligns with existing cv_metrics/fold_metrics invariant).",
+      "final_disposition": "FIXED"
+    },
+    {
+      "finding_id": "AUDIT-004",
+      "classification": "Confirmed defect",
+      "correction_implemented": "Enforced fold.train_sample_count + fold.eval_sample_count == cv_metrics.sample_count for every fold and uniform train_patient_count + eval_patient_count across all 5 folds in CandidateResult.",
+      "affected_files_and_functions": [
+        "shared/schemas.py:CandidateResult._validate_result_invariants",
+        "tests/shared/conftest.py:make_five_fold_and_pooled_payloads"
+      ],
+      "regression_tests": [
+        "tests/shared/test_candidate_result.py::test_fold_partition_sample_and_patient_consistency_enforced",
+        "audit_tests/test_audit_stage_e_f_metrics_and_folds.py::test_stage_f_contradictory_fold_partition_counts_rejected"
+      ],
+      "actual_test_result": "PASS",
+      "remaining_limitations": "Structural checks do not prove true row-level patient-disjoint splitting (Member 1 runtime responsibility).",
+      "required_team_approval": "Member 1 confirmation for 5-fold full-dataset partition invariant.",
+      "final_disposition": "FIXED"
+    },
+    {
+      "finding_id": "AUDIT-005",
+      "classification": "Confirmed defect",
+      "correction_implemented": "Added CalibrationSummary._check_ece_le_mce enforcing expected_calibration_error <= maximum_calibration_error + METRIC_ABS_TOLERANCE while preserving nullable slope/intercept.",
+      "affected_files_and_functions": [
+        "shared/schemas.py:CalibrationSummary._check_ece_le_mce"
+      ],
+      "regression_tests": [
+        "tests/shared/test_metrics.py::test_calibration_summary_ece_le_mce_boundaries",
+        "audit_tests/test_audit_stage_e_f_metrics_and_folds.py::test_stage_e_calibration_ece_cannot_exceed_mce"
+      ],
+      "actual_test_result": "PASS",
+      "remaining_limitations": "Raw prediction probabilities are not present in contract; exact bin calculations remain Member 1/3 runtime responsibility.",
+      "required_team_approval": "None (mathematical invariant).",
+      "final_disposition": "FIXED"
+    },
+    {
+      "finding_id": "AUDIT-006",
+      "classification": "Policy-dependent issue",
+      "correction_implemented": "Preserved portable mixed-case identifier contract per Section 5; documented Windows NTFS collision risk and specified mandatory runtime casefold uniqueness and atomic no-overwrite allocation strategy for Member 1.",
+      "affected_files_and_functions": [
+        "docs/shared/architectural_decisions_pending.md",
+        "docs/shared/runtime_enforcement.md"
+      ],
+      "regression_tests": [
+        "audit_tests/test_audit_stage_c_request.py::test_stage_c_case_insensitive_identifier_collision_risk_windows"
+      ],
+      "actual_test_result": "FAIL (Original policy-dependent adversarial test intentionally preserved as failing)",
+      "remaining_limitations": "Mixed-case IDs still collide if runtime artifact storage does not enforce case-insensitive uniqueness.",
+      "required_team_approval": "Member 1, 2, and 3 decision on whether to restrict identifiers to lowercase or enforce casefold uniqueness in runtime.",
+      "final_disposition": "DEFERRED_POLICY_DECISION"
+    },
+    {
+      "finding_id": "AUDIT-007",
+      "classification": "Confirmed defect",
+      "correction_implemented": "Enforced per-key strict scalar types across all SAFE_ERROR_CONTEXT_KEYS; rejected Windows UNC paths (\\\\\\\\server\\share and //server/share), additional POSIX root prefixes (/root/, /mnt/, /opt/, /tmp/, /private/), colon secret markers, and embedded patient_id/landmark_id markers.",
+      "affected_files_and_functions": [
+        "shared/schemas.py:_SENSITIVE_TEXT_MARKERS",
+        "shared/schemas.py:_HOST_PATH_MARKERS",
+        "shared/schemas.py:_UNC_OR_SHARE_PATH_PATTERN",
+        "shared/schemas.py:_SAFE_CONTEXT_*_KEYS",
+        "shared/schemas.py:_validate_safe_text",
+        "shared/schemas.py:StructuredError._validate_safe_context"
+      ],
+      "regression_tests": [
+        "tests/shared/test_candidate_result.py::test_structured_error_rejects_unc_colon_secrets_and_embedded_ids",
+        "tests/shared/test_candidate_result.py::test_structured_error_per_key_scalar_types_enforced",
+        "audit_tests/test_audit_stage_i_j_immutability_and_privacy.py::test_stage_j_structured_error_blocks_unc_paths_and_colon_secrets",
+        "audit_tests/test_audit_stage_i_j_immutability_and_privacy.py::test_stage_j_structured_error_nested_objects_and_key_types"
+      ],
+      "actual_test_result": "PASS",
+      "remaining_limitations": "Regex/marker filtering never guarantees privacy on arbitrary free text; trusted producer-side sanitization remains mandatory.",
+      "required_team_approval": "Member 1 review of new context key type constraints and markers.",
+      "final_disposition": "FIXED"
+    },
+    {
+      "finding_id": "AUDIT-008",
+      "classification": "Confirmed interoperability defect + Policy-dependent upper bounds",
+      "correction_implemented": "Fixed MappingProxyType interoperability in _copy_scalar_parameters and validate_requested_hyperparameters with defensive copying. Preserved general estimator domains and unbounded attempt/min_samples_split pending explicit policy approval; documented proposed upper bounds table.",
+      "affected_files_and_functions": [
+        "shared/hyperparameters.py:_copy_scalar_parameters",
+        "shared/validators.py:validate_requested_hyperparameters",
+        "docs/shared/architectural_decisions_pending.md"
+      ],
+      "regression_tests": [
+        "tests/shared/test_hyperparameters.py::test_mapping_proxy_interoperability",
+        "audit_tests/test_audit_stage_d_hyperparameters.py::test_stage_d_mappingproxy_accepted_in_general_validator",
+        "audit_tests/test_audit_stage_c_request.py::test_stage_c_extreme_integer_overflow_rejected",
+        "audit_tests/test_audit_stage_d_hyperparameters.py::test_stage_d_unbounded_hyperparameter_ints_rejected"
+      ],
+      "actual_test_result": "MappingProxyType PASS; extreme int bounds FAIL (policy-dependent)",
+      "remaining_limitations": "attempt and unbounded estimator ints/floats can still carry extreme values until team approves numeric caps.",
+      "required_team_approval": "Member 1 and Member 2 approval of numeric upper-bound policy table.",
+      "final_disposition": "INTEROPERABILITY_FIXED / BOUNDS_PENDING_POLICY"
+    },
+    {
+      "finding_id": "AUDIT-009",
+      "classification": "Confirmed defect",
+      "correction_implemented": "Separated partial validate_request_result_binding from explicit complete-verification boundary validate_complete_candidate_lineage (and require_provenance=True option), requiring valid ArtifactProvenance for SUCCESS while allowing provenance=None for FAILED.",
+      "affected_files_and_functions": [
+        "shared/schemas.py:validate_request_result_binding",
+        "shared/schemas.py:validate_complete_candidate_lineage",
+        "shared/__init__.py"
+      ],
+      "regression_tests": [
+        "tests/shared/test_contract_binding.py::test_complete_lineage_requires_provenance_for_success_and_allows_none_for_failed"
+      ],
+      "actual_test_result": "PASS",
+      "remaining_limitations": "Legacy callers calling validate_request_result_binding without provenance= still perform partial identity binding only.",
+      "required_team_approval": "Member 1 and Member 3 adoption of validate_complete_candidate_lineage at integration boundaries.",
+      "final_disposition": "FIXED"
+    },
+    {
+      "finding_id": "AUDIT-010",
+      "classification": "Policy-dependent issue",
+      "correction_implemented": "Inspected M1 metric_definitions.md, contracts_proposal.py, and dataset_and_evaluation_protocol.md; confirmed neither non-null brier_score on N>0 nor dropped/missing-indicator disjointness is established by M1-M2-007. Preserved provisional behavior and recorded both for Member 1 approval.",
+      "affected_files_and_functions": [
+        "docs/shared/architectural_decisions_pending.md"
+      ],
+      "regression_tests": [
+        "audit_tests/test_audit_stage_e_f_metrics_and_folds.py::test_stage_e_brier_score_required_when_nonempty"
+      ],
+      "actual_test_result": "FAIL (Original policy-dependent adversarial test intentionally preserved as failing)",
+      "remaining_limitations": "MetricsReport allows brier_score=None on non-empty slices if a reason is provided.",
+      "required_team_approval": "Member 1 and Member 3 confirmation on brier_score non-null requirement and Phase 5 feature transformation disjointness.",
+      "final_disposition": "DEFERRED_POLICY_DECISION"
+    },
+    {
+      "finding_id": "AUDIT-011",
+      "classification": "Confirmed defect",
+      "correction_implemented": "Replaced literal tabs on lines 50 and 53 of shared/validators.py with 8 spaces.",
+      "affected_files_and_functions": [
+        "shared/validators.py:validate_identifier"
+      ],
+      "regression_tests": [
+        "tests/shared/test_validators.py"
+      ],
+      "actual_test_result": "PASS",
+      "remaining_limitations": "None.",
+      "required_team_approval": "None.",
+      "final_disposition": "FIXED"
+    },
+    {
+      "finding_id": "AUDIT-012",
+      "classification": "Pending architectural approvals / deferred scope",
+      "correction_implemented": "Preserved pending status of gamma, resolved allowlist, artifact/provenance split, 1e-6 tolerance, safe_context policy, runtime containment/storage, and Member 3 Judge contracts in architectural_decisions_pending.md.",
+      "affected_files_and_functions": [
+        "docs/shared/architectural_decisions_pending.md",
+        "docs/shared/runtime_enforcement.md"
+      ],
+      "regression_tests": [
+        "N/A"
+      ],
+      "actual_test_result": "Documented",
+      "remaining_limitations": "Awaiting Member 1 and Member 3 sign-off.",
+      "required_team_approval": "Member 1 and Member 3",
+      "final_disposition": "PENDING_TEAM_APPROVAL"
+    }
+  ]
+}

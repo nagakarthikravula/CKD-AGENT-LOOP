@@ -1,0 +1,58 @@
+{
+  "git_branch": "feature/2-agent-loop",
+  "git_head": "910b0b9",
+  "git_status": [
+    "?? agent/",
+    "?? configs/",
+    "?? docs/",
+    "?? scripts/",
+    "?? shared/",
+    "?? tests/"
+  ],
+  "milestone": "M2_Agent_Foundation_V1",
+  "reference_integrity": {
+    "M1_Contract_Handover_V1": {
+      "checked": 28,
+      "mismatches": 0,
+      "ok": true
+    },
+    "M1_Contract_Handover_V1.zip": {
+      "ok": true,
+      "sha256": "c71d9378b516a581234ce06ca34866711691998c169a7bd61ba2e2578a7a32c8"
+    },
+    "M2_Independent_Audit_V1": {
+      "checked": 14,
+      "mismatches": 0,
+      "ok": true
+    },
+    "M2_Independent_Audit_V1.zip": {
+      "ok": true,
+      "sha256": "b3533906be4817aa170da5fd3ac08a06e6d9230ece233fe36b78a470484c5427"
+    },
+    "M2_Independent_Review_V1": {
+      "checked": 28,
+      "mismatches": 0,
+      "ok": true
+    },
+    "M2_Pre_V4_Backup_V1.zip": {
+      "ok": true,
+      "sha256": "e5149f8561e554293983ed46cacafb2390c0715ab42c16cce2be705461993fc4"
+    },
+    "M2_Shared_Contract_Review_V1.zip": {
+      "ok": true,
+      "sha256": "b1726d9d3f2764183663cc41d48a4d6ab3293fad479bd2a95b9127bf937d9d2a"
+    },
+    "M2_Shared_Contract_Review_V2.zip": {
+      "ok": true,
+      "sha256": "44409517184a970117aa586544b5470085067674f3b9ef9a6cd9f6a2a93662af"
+    },
+    "M2_Shared_Contract_Review_V3.zip": {
+      "ok": true,
+      "sha256": "a150bb8ccecc19133c01a3b53aa5295125ca18946e897483496e0ba59dd66ea7"
+    },
+    "M2_Shared_Contract_Review_V4.zip": {
+      "ok": true,
+      "sha256": "d50b28f6959755a89e7c922c55905434855c7b855090ef06b840025cb79d9706"
+    }
+  }
+}

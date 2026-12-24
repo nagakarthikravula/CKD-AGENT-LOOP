@@ -1,0 +1,11 @@
+{
+  "allowance_key": "allow-e9c96fe8d9fa5e66a4e94e50",
+  "attempted_evaluation_op_id": "finalop-bypass-attempt-999",
+  "blocked_integrity": true,
+  "campaign_id": "cmp-phase11-example-001",
+  "event_type": "CONFLICTING_FINAL_RESERVATION_ATTEMPTED",
+  "execution_mode": "mock",
+  "preserved_evaluation_op_id": "finalop-d2701ae0ca053566",
+  "reason": "Conflicting evaluation request/operation identity rejected fail-closed; original operation preserved",
+  "synthetic": true
+}

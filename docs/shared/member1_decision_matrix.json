@@ -1,0 +1,214 @@
+{
+  "milestone": "M1-M2-021",
+  "schema_version": "1.0.0",
+  "authoritative_basis": ["M1-M2-015", "M1-M2-016", "M1-M2-019", "M1-M2-020"],
+  "note": "Traceability corrected in V4 to match authoritative M1-M2-015 numbering for D01-D11 and M1-V2-001 through M1-V2-005, plus M1-V3-001 through M1-V3-004.",
+  "decisions": [
+    {
+      "id": "D01",
+      "topic": "Resolved hyperparameters",
+      "accepted_requirement": "Separate general estimator domains, Agent search policy (including active search validator), general resolved domains, and complete initial-production resolved configuration (including fixed strategy/solver/max_iter/random_state/bootstrap/tree_method/eval_metric/objective/device/gamma=0/reg_alpha=0).",
+      "implemented_source_changes": "Added Stage D keys (bootstrap, objective, device), PRODUCTION_RESOLVED_KEYS, validate_production_resolved_hyperparameters, and validate_initial_agent_search_parameters enforced at validate_production_candidate_acceptance.",
+      "affected_functions": [
+        "shared.hyperparameters.validate_model_hyperparameters",
+        "shared.hyperparameters.validate_agent_hyperparameters",
+        "shared.hyperparameters.validate_initial_agent_search_parameters",
+        "shared.hyperparameters.validate_resolved_hyperparameters",
+        "shared.hyperparameters.validate_production_resolved_hyperparameters"
+      ],
+      "regression_evidence": [
+        "tests/shared/test_v3_production_binding.py",
+        "tests/shared/test_v3_adversarial.py",
+        "tests/shared/test_v4_corrections.py::test_v4_m1_v3_003_member1_rf_n_estimators_1000_reproduction",
+        "tests/shared/test_v4_corrections.py::test_v4_m1_v3_003_active_search_validator_complete_partial_and_log_metadata"
+      ],
+      "runtime_only_responsibilities": "Member 1 ModelFactory instantiation & convergence; Phase 3 Agent Optuna sampler consumption.",
+      "remaining_dependencies": ["Member 1 real estimator compatibility test suite"],
+      "disposition": "IMPLEMENTED"
+    },
+    {
+      "id": "D02",
+      "topic": "Parallelism",
+      "accepted_requirement": "Initial trusted allocation = 2; schema ceiling = 32; general default 8 must never act as implicit production allocation; n_jobs rejected in Agent requests; runtime_context authoritative when provided.",
+      "implemented_source_changes": "Added INITIAL_TRUSTED_RUNTIME_N_JOBS=2; validate_production_candidate_acceptance enforces single authoritative runtime policy (rejecting conflicting explicit trusted_n_jobs) and requires resolved n_jobs == trusted_n_jobs.",
+      "affected_functions": [
+        "shared.hyperparameters.validate_runtime_n_jobs",
+        "shared.hyperparameters.validate_production_resolved_hyperparameters",
+        "shared.schemas.validate_production_candidate_acceptance"
+      ],
+      "regression_evidence": [
+        "tests/shared/test_v3_adversarial.py::test_adv_v3_missing_or_mismatched_trusted_n_jobs_never_defaults_to_8",
+        "tests/shared/test_v4_corrections.py::test_v4_m1_v3_001_conflicting_explicit_runtime_args_rejected"
+      ],
+      "runtime_only_responsibilities": "Member 1 TrainingRuntimeContext host CPU allocation and OS worker enforcement.",
+      "remaining_dependencies": ["Member 1 TrainingRuntimeContext integration"],
+      "disposition": "IMPLEMENTED"
+    },
+    {
+      "id": "D03",
+      "topic": "XGBoost gamma",
+      "accepted_requirement": "Preserve gamma in Domain 1 (0..1_000_000), exclude gamma and reg_alpha from initial Agent campaign optimization requests, and fix gamma=0 and reg_alpha=0 in initial production resolved configuration.",
+      "implemented_source_changes": "Excluded gamma/reg_alpha in validate_agent_hyperparameters and validate_initial_agent_search_parameters; required fixed zero in validate_production_resolved_hyperparameters while keeping [0, 1e6] in validate_model_hyperparameters.",
+      "affected_functions": [
+        "shared.hyperparameters.validate_model_hyperparameters",
+        "shared.hyperparameters.validate_agent_hyperparameters",
+        "shared.hyperparameters.validate_initial_agent_search_parameters",
+        "shared.hyperparameters.validate_production_resolved_hyperparameters"
+      ],
+      "regression_evidence": [
+        "tests/shared/test_v3_production_binding.py::test_v3_three_hyperparameter_domains_remain_distinct",
+        "tests/shared/test_v4_corrections.py::test_v4_m1_v3_003_active_search_validator_complete_partial_and_log_metadata"
+      ],
+      "runtime_only_responsibilities": "Member 1 XGBClassifier default pinning.",
+      "remaining_dependencies": ["Member 1 real XGBoost integration test"],
+      "disposition": "IMPLEMENTED"
+    },
+    {
+      "id": "D04",
+      "topic": "Artifact and provenance",
+      "accepted_requirement": "Preserve <campaign_id>/<experiment_id>/attempt_NNN/... layout, finalize pipeline then provenance then hashes then manifest, enforce SHA-256 split_manifest_id across contracts, and correct docs implying os.replace guarantees no-overwrite.",
+      "implemented_source_changes": "Enforced validate_sha256 on split_manifest_id across Request, Result, Provenance, Manifest, and StructuredError; updated artifact_provenance_spec.md and runtime_enforcement.md.",
+      "affected_functions": [
+        "shared.validators.build_artifact_uri",
+        "shared.validators.validate_artifact_uri",
+        "shared.validators.validate_sha256",
+        "shared.schemas.ArtifactProvenance",
+        "shared.schemas.ArtifactManifest",
+        "shared.schemas.validate_manifest_provenance_binding"
+      ],
+      "regression_evidence": [
+        "tests/shared/test_artifacts.py",
+        "tests/shared/test_contract_binding.py::test_docs_synthetic_examples_validate_and_bind",
+        "tests/shared/test_v4_corrections.py::test_v4_m1_v3_004_split_manifest_id_sha256_enforced_across_all_contracts"
+      ],
+      "runtime_only_responsibilities": "Containment checks, symlink/reparse checks, exclusive creation, atomic no-overwrite publication, byte hash verification, trusted deserialization, canonical split manifest serialization.",
+      "remaining_dependencies": ["Member 1 ml/artifact_manager.py and split generator"],
+      "disposition": "IMPLEMENTED_AND_DOCUMENTED"
+    },
+    {
+      "id": "D05",
+      "topic": "Fold partition consistency",
+      "accepted_requirement": "Require 5 unique folds 0..4, zero reported patient overlap, train+eval sample totals equal OOF sample_count, consistent fold patient totals, and bind every fold's reported patient total to trusted_development_patient_count (plus optional sample count on runtime_context).",
+      "implemented_source_changes": "validate_production_candidate_acceptance binds trusted_development_patient_count (authoritative on runtime_context when supplied) across all 5 folds and optional trusted_development_sample_count.",
+      "affected_functions": [
+        "shared.schemas.CandidateResult._validate_result_invariants",
+        "shared.schemas.validate_production_candidate_acceptance"
+      ],
+      "regression_evidence": [
+        "tests/shared/test_v3_adversarial.py::test_adv_v3_missing_provenance_rejected_for_success_and_wrong_patient_total",
+        "tests/shared/test_v4_corrections.py::test_v4_m1_v3_001_conflicting_explicit_runtime_args_rejected"
+      ],
+      "runtime_only_responsibilities": "Row-level StratifiedGroupKFold(n_splits=5, shuffle=True, random_state=42) patient disjointness.",
+      "remaining_dependencies": ["Member 1 split verification"],
+      "disposition": "IMPLEMENTED"
+    },
+    {
+      "id": "D06",
+      "topic": "Windows identifier collision policy",
+      "accepted_requirement": "Preserve schema compatibility for mixed-case identifiers while requiring Agent to generate lowercase ASCII IDs and Agent registry / storage to enforce casefold() uniqueness.",
+      "implemented_source_changes": "Preserved validate_identifier mixed-case acceptance; documented lowercase generation and casefold() registry/runtime checks.",
+      "affected_functions": ["shared.validators.validate_identifier"],
+      "regression_evidence": [
+        "tests/shared/test_validators.py",
+        "M2_Independent_Audit_V1/audit_tests/test_audit_stage_c_request.py::test_stage_c_case_insensitive_identifier_collision_risk_windows"
+      ],
+      "runtime_only_responsibilities": "Phase 5 Agent registry casefold() uniqueness + Member 1 artifact storage NTFS collision scan.",
+      "remaining_dependencies": ["Phase 5 Agent registry", "Member 1 artifact storage"],
+      "disposition": "SCHEMA_PRESERVED_RUNTIME_ALLOCATED"
+    },
+    {
+      "id": "D07",
+      "topic": "Numerical bounds",
+      "accepted_requirement": "General attempt 1..10000; active campaign attempt <= 2 (cannot be relaxed via max_active_attempt); LR C <= 1e6; max_iter 50..100000; RF min_samples_split 2..21000, min_samples_leaf 1..10500, int max_features 1..1024; XGB child/gamma/reg_alpha/reg_lambda/scale_pos_weight <= 1e6.",
+      "implemented_source_changes": "Updated validate_attempt, validate_model_hyperparameters limits, and non-relaxable MAX_ACTIVE_CAMPAIGN_ATTEMPT=2 enforcement in validate_production_candidate_acceptance.",
+      "affected_functions": [
+        "shared.validators.validate_attempt",
+        "shared.hyperparameters.validate_model_hyperparameters",
+        "shared.schemas.validate_production_candidate_acceptance"
+      ],
+      "regression_evidence": [
+        "tests/shared/test_v3_production_binding.py::test_v3_exact_project_numerical_bounds",
+        "tests/shared/test_v4_corrections.py::test_v4_m1_v3_002_active_attempt_policy_cannot_be_relaxed"
+      ],
+      "runtime_only_responsibilities": "Durable retry reservation and campaign budget tracking in Phase 5.",
+      "remaining_dependencies": ["Phase 5 Agent retry reservation"],
+      "disposition": "IMPLEMENTED"
+    },
+    {
+      "id": "D08",
+      "topic": "Brier score",
+      "accepted_requirement": "Require defined finite brier_score in [0.0, 1.0] across pooled CV, folds, and validation holdout for non-empty slices, including single-class folds.",
+      "implemented_source_changes": "Changed MetricsReport.brier_score to required StrictFloat in [0.0, 1.0] and verified across all reports in validate_production_candidate_acceptance.",
+      "affected_functions": [
+        "shared.schemas.MetricsReport._check_metric_range",
+        "shared.schemas.validate_production_candidate_acceptance"
+      ],
+      "regression_evidence": [
+        "tests/shared/test_v3_production_binding.py::test_v3_brier_score_required_non_empty_including_single_class",
+        "tests/shared/test_v3_adversarial.py::test_adv_v3_brier_null_tamper_bypass_caught"
+      ],
+      "runtime_only_responsibilities": "Probability calibration evaluation; Member 3 Judge acceptance thresholds.",
+      "remaining_dependencies": ["Member 3 Judge calibration gates"],
+      "disposition": "IMPLEMENTED_ML_FACING"
+    },
+    {
+      "id": "D09",
+      "topic": "Transformed feature metadata",
+      "accepted_requirement": "Permit legitimate overlap between dropped_constant_features and missing_indicator_features within authorized 37 V2 predictors.",
+      "implemented_source_changes": "Preserved authorized subset + per-collection uniqueness without blanket disjointness.",
+      "affected_functions": ["shared.schemas.TransformedFeatureMetadata._check_predictor_subset"],
+      "regression_evidence": [
+        "tests/shared/test_v3_production_binding.py::test_v3_transformed_feature_metadata_legitimate_overlap_preserved"
+      ],
+      "runtime_only_responsibilities": "Fold-isolated ColumnTransformer preprocessing in Member 1 pipeline.",
+      "remaining_dependencies": ["Member 1 preprocessing verification"],
+      "disposition": "IMPLEMENTED"
+    },
+    {
+      "id": "D10",
+      "topic": "StructuredError privacy",
+      "accepted_requirement": "Enforce 33-key SAFE_ERROR_CONTEXT_KEYS allowlist, per-key scalar types, semantic formats (including SHA-256 for split_manifest_id), and host-path/secret markers.",
+      "implemented_source_changes": "Strengthened StructuredError._validate_safe_context with per-key semantic rules including split_manifest_id SHA-256.",
+      "affected_functions": ["shared.schemas.StructuredError._validate_safe_context"],
+      "regression_evidence": [
+        "tests/shared/test_v3_production_binding.py::test_v3_structured_error_semantic_context_accepts_all_valid_keys",
+        "tests/shared/test_v3_adversarial.py::test_adv_v3_structured_error_semantic_context_violations",
+        "tests/shared/test_v4_corrections.py::test_v4_m1_v3_004_split_manifest_id_sha256_enforced_across_all_contracts"
+      ],
+      "runtime_only_responsibilities": "Mandatory producer-side sanitization of free-text exception messages.",
+      "remaining_dependencies": ["Member 1 & Member 2 exception templates"],
+      "disposition": "IMPLEMENTED"
+    },
+    {
+      "id": "D11",
+      "topic": "Metric tolerance",
+      "accepted_requirement": "Preserve METRIC_ABS_TOLERANCE = 1e-6 exclusively for mathematical consistency checks, never as champion ranking tolerance.",
+      "implemented_source_changes": "Preserved METRIC_ABS_TOLERANCE = 1e-6 across MetricsReport and CandidateResult without truncation.",
+      "affected_functions": [
+        "shared.constants.METRIC_ABS_TOLERANCE",
+        "shared.schemas.MetricsReport._validate_consistency",
+        "shared.schemas.CandidateResult._validate_result_invariants"
+      ],
+      "regression_evidence": [
+        "tests/shared/test_metrics.py::test_1e6_consistency_tolerance_enforced",
+        "tests/shared/test_constants.py::test_optimization_objective"
+      ],
+      "runtime_only_responsibilities": "Future champion selection ranking policy.",
+      "remaining_dependencies": ["Phase 10 champion orchestration"],
+      "disposition": "IMPLEMENTED"
+    }
+  ],
+  "m1_v2_findings": {
+    "M1-V2-001": {"topic": "Production-resolved configuration enforcement", "disposition": "RESOLVED_IN_V3_AND_STRENGTHENED_IN_V4", "covered_by": ["D01", "D03"]},
+    "M1-V2-002": {"topic": "Runtime allocation ambiguity", "disposition": "RESOLVED_IN_V3_AND_V4", "covered_by": ["D02", "D05"]},
+    "M1-V2-003": {"topic": "Atomic publication documentation", "disposition": "RESOLVED_IN_V3_DOCS", "covered_by": ["D04", "D06"]},
+    "M1-V2-004": {"topic": "Numerical policy", "disposition": "RESOLVED_IN_V3_AND_V4", "covered_by": ["D07"]},
+    "M1-V2-005": {"topic": "Brier nullability", "disposition": "RESOLVED_ML_FACING_JUDGE_PENDING_M3", "covered_by": ["D08"]}
+  },
+  "m1_v3_findings": {
+    "M1-V3-001": {"topic": "Trusted runtime consistency", "disposition": "RESOLVED_IN_V4", "covered_by": ["D02", "D05"]},
+    "M1-V3-002": {"topic": "Initial campaign attempt policy", "disposition": "RESOLVED_IN_V4", "covered_by": ["D07"]},
+    "M1-V3-003": {"topic": "Initial active search-domain enforcement", "disposition": "RESOLVED_IN_V4", "covered_by": ["D01", "D03"]},
+    "M1-V3-004": {"topic": "Canonical split_manifest_id SHA-256", "disposition": "RESOLVED_IN_V4", "covered_by": ["D04", "D10"]}
+  }
+}

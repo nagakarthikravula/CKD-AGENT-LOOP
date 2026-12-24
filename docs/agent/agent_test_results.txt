@@ -1,0 +1,65 @@
+Command: C:\Projects\CKD-AGENT-LOOP\.venv\Scripts\python.exe -B -m pytest -p no:cacheprovider tests/agent -v
+Working Directory: C:\Projects\CKD-AGENT-LOOP
+Interpreter: C:\Projects\CKD-AGENT-LOOP\.venv\Scripts\python.exe
+Exit Code: 0
+------------------------------------------------------------------------
+============================= test session starts =============================
+platform win32 -- Python 3.11.9, pytest-8.4.2, pluggy-1.7.0 -- C:\Projects\CKD-AGENT-LOOP\.venv\Scripts\python.exe
+rootdir: C:\Projects\CKD-AGENT-LOOP
+plugins: anyio-4.16.0
+collecting ... collected 52 items
+
+tests/agent/test_config.py::test_valid_agent_config_loads_and_no_import_time_load PASSED [  1%]
+tests/agent/test_config.py::test_missing_and_invalid_yaml_rejected PASSED [  3%]
+tests/agent/test_config.py::test_duplicate_yaml_keys_rejected PASSED     [  5%]
+tests/agent/test_config.py::test_unknown_fields_and_invalid_section_values_rejected PASSED [  7%]
+tests/agent/test_config.py::test_production_mode_fails_closed PASSED     [  9%]
+tests/agent/test_controller.py::test_controller_happy_path_invocation_counts_and_event_ordering PASSED [ 11%]
+tests/agent/test_controller.py::test_controller_rejects_out_of_policy_request_before_trainer PASSED [ 13%]
+tests/agent/test_controller.py::test_controller_stops_on_trainer_failure_without_calling_judge PASSED [ 15%]
+tests/agent/test_controller.py::test_controller_catches_invalid_trainer_identity_and_skips_judge PASSED [ 17%]
+tests/agent/test_controller.py::test_controller_catches_invalid_judge_identity PASSED [ 19%]
+tests/agent/test_controller.py::test_controller_catches_unexpected_exceptions_without_leaking_paths PASSED [ 21%]
+tests/agent/test_controller.py::test_controller_handles_undefined_primary_objective_safely PASSED [ 23%]
+tests/agent/test_controller.py::test_controller_rejects_trainer_missing_provenance PASSED [ 25%]
+tests/agent/test_interfaces.py::test_port_protocol_conformance_and_final_eval_rejection PASSED [ 26%]
+tests/agent/test_interfaces.py::test_mock_judge_feedback_requires_mock_prefix_and_isolation_flags PASSED [ 28%]
+tests/agent/test_interfaces.py::test_mock_judge_request_forbids_production_override PASSED [ 30%]
+tests/agent/test_mock_judge.py::test_mock_judge_scenarios_and_safeguards[pass-PASS-MOCK_SCENARIO_PASS] PASSED [ 32%]
+tests/agent/test_mock_judge.py::test_mock_judge_scenarios_and_safeguards[fail-FAIL-MOCK_SCENARIO_FAIL] PASSED [ 34%]
+tests/agent/test_mock_judge.py::test_mock_judge_scenarios_and_safeguards[inconclusive-INCONCLUSIVE-MOCK_SCENARIO_INCONCLUSIVE] PASSED [ 36%]
+tests/agent/test_mock_judge.py::test_mock_judge_undefined_objective_returns_inconclusive_even_on_pass PASSED [ 38%]
+tests/agent/test_mock_judge.py::test_mock_judge_rejects_failed_or_missing_evidence_payloads PASSED [ 40%]
+tests/agent/test_mock_trainer.py::test_mock_trainer_all_four_models_valid_and_deterministic[dummy_prior] PASSED [ 42%]
+tests/agent/test_mock_trainer.py::test_mock_trainer_all_four_models_valid_and_deterministic[logistic_regression] PASSED [ 44%]
+tests/agent/test_mock_trainer.py::test_mock_trainer_all_four_models_valid_and_deterministic[random_forest] PASSED [ 46%]
+tests/agent/test_mock_trainer.py::test_mock_trainer_all_four_models_valid_and_deterministic[xgboost] PASSED [ 48%]
+tests/agent/test_mock_trainer.py::test_mock_trainer_structured_failure_and_undefined_auroc PASSED [ 50%]
+tests/agent/test_mock_trainer.py::test_mock_trainer_does_not_import_ml_libraries PASSED [ 51%]
+tests/agent/test_mode_isolation.py::test_production_mode_cannot_fallback_to_mocks_and_fails_before_calls PASSED [ 53%]
+tests/agent/test_mode_isolation.py::test_restricted_final_evaluation_cannot_be_enabled_in_config PASSED [ 55%]
+tests/agent/test_mode_isolation.py::test_no_production_ml_modules_imported_during_mock_execution PASSED [ 57%]
+tests/agent/test_vertical_slice.py::test_vertical_slice_matrix[pass-SYNTHETIC_EVALUATION_COMPLETED-PASS-dummy_prior] PASSED [ 59%]
+tests/agent/test_vertical_slice.py::test_vertical_slice_matrix[pass-SYNTHETIC_EVALUATION_COMPLETED-PASS-logistic_regression] PASSED [ 61%]
+tests/agent/test_vertical_slice.py::test_vertical_slice_matrix[pass-SYNTHETIC_EVALUATION_COMPLETED-PASS-random_forest] PASSED [ 63%]
+tests/agent/test_vertical_slice.py::test_vertical_slice_matrix[pass-SYNTHETIC_EVALUATION_COMPLETED-PASS-xgboost] PASSED [ 65%]
+tests/agent/test_vertical_slice.py::test_vertical_slice_matrix[fail-SYNTHETIC_EVALUATION_COMPLETED-FAIL-dummy_prior] PASSED [ 67%]
+tests/agent/test_vertical_slice.py::test_vertical_slice_matrix[fail-SYNTHETIC_EVALUATION_COMPLETED-FAIL-logistic_regression] PASSED [ 69%]
+tests/agent/test_vertical_slice.py::test_vertical_slice_matrix[fail-SYNTHETIC_EVALUATION_COMPLETED-FAIL-random_forest] PASSED [ 71%]
+tests/agent/test_vertical_slice.py::test_vertical_slice_matrix[fail-SYNTHETIC_EVALUATION_COMPLETED-FAIL-xgboost] PASSED [ 73%]
+tests/agent/test_vertical_slice.py::test_vertical_slice_matrix[inconclusive-SYNTHETIC_EVALUATION_COMPLETED-INCONCLUSIVE-dummy_prior] PASSED [ 75%]
+tests/agent/test_vertical_slice.py::test_vertical_slice_matrix[inconclusive-SYNTHETIC_EVALUATION_COMPLETED-INCONCLUSIVE-logistic_regression] PASSED [ 76%]
+tests/agent/test_vertical_slice.py::test_vertical_slice_matrix[inconclusive-SYNTHETIC_EVALUATION_COMPLETED-INCONCLUSIVE-random_forest] PASSED [ 78%]
+tests/agent/test_vertical_slice.py::test_vertical_slice_matrix[inconclusive-SYNTHETIC_EVALUATION_COMPLETED-INCONCLUSIVE-xgboost] PASSED [ 80%]
+tests/agent/test_vertical_slice.py::test_vertical_slice_matrix[trainer_failure-TRAINER_FAILED-None-dummy_prior] PASSED [ 82%]
+tests/agent/test_vertical_slice.py::test_vertical_slice_matrix[trainer_failure-TRAINER_FAILED-None-logistic_regression] PASSED [ 84%]
+tests/agent/test_vertical_slice.py::test_vertical_slice_matrix[trainer_failure-TRAINER_FAILED-None-random_forest] PASSED [ 86%]
+tests/agent/test_vertical_slice.py::test_vertical_slice_matrix[trainer_failure-TRAINER_FAILED-None-xgboost] PASSED [ 88%]
+tests/agent/test_vertical_slice.py::test_cli_demonstrations_and_determinism[logistic_regression-pass-PASS] PASSED [ 90%]
+tests/agent/test_vertical_slice.py::test_cli_demonstrations_and_determinism[random_forest-fail-FAIL] PASSED [ 92%]
+tests/agent/test_vertical_slice.py::test_cli_demonstrations_and_determinism[xgboost-inconclusive-INCONCLUSIVE] PASSED [ 94%]
+tests/agent/test_vertical_slice.py::test_cli_demonstrations_and_determinism[dummy_prior-pass-PASS] PASSED [ 96%]
+tests/agent/test_vertical_slice.py::test_cli_demonstrations_and_determinism[logistic_regression-trainer_failure-None] PASSED [ 98%]
+tests/agent/test_vertical_slice.py::test_cli_production_mode_exits_nonzero PASSED [100%]
+
+============================= 52 passed in 21.45s =============================

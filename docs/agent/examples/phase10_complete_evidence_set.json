@@ -1,0 +1,20 @@
+{
+  "evidence_set_id": "evset-cls-13e9f8299ad64985",
+  "campaign_id": "cmp-scen-a",
+  "evaluation_plan_id": "plan-894d80a8cffb104e",
+  "plan_digest": "edbce23a4879e690391e10cb9999726e152833520d9f41f030d8da79dd2e2239",
+  "handover_package_id": "handover-cls-13e9f8299ad64985",
+  "handover_digest": "221b21c3f1b714d46924a232dc2dc47ff76199321685fbbd7f4ce2b88d3284e6",
+  "closure_id": "cls-13e9f8299ad64985",
+  "expected_experiment_ids": [
+    "exp-opt-lr-t0000",
+    "exp-opt-rf-t0001",
+    "exp-opt-rf-t0003",
+    "exp-opt-xgb-t0002"
+  ],
+  "is_closed": true,
+  "closed_at_utc": "2026-12-17T11:05:06.337137+00:00",
+  "evidence_set_digest": "f50f5acc4b983031913dfd0283e7cad210a81a8c155cee892902273914946ff8",
+  "synthetic": true,
+  "created_at_utc": "2026-12-17T11:05:06.337137+00:00"
+}

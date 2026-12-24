@@ -1,0 +1,9 @@
+{
+  "execution_mode": "mock",
+  "freeze_digest": "1e46fc01a3d8d323c91a7590cd5ed549d6e628bd124b894623f74d1c2485c2e8",
+  "freeze_id": "freeze-4f50abdbf9e16c7e",
+  "freeze_intent_digest": "4f50abdbf9e16c7ecf8a88cf1daa299d6fd8d3d950f94b17e1ab83baf074ef65",
+  "records_identical": true,
+  "replay_created_new_row": false,
+  "synthetic": true
+}

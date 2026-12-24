@@ -1,0 +1,45 @@
+{
+  "artifact_manifest": null,
+  "attempt": 1,
+  "calibration_method": "none",
+  "campaign_id": "campaign-ckd-001",
+  "cv_metrics": null,
+  "cv_summary": null,
+  "dataset_fingerprint": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "dataset_version": "V2",
+  "decision_threshold": 0.5,
+  "duration_seconds": 0.25,
+  "error_details": {
+    "error_code": "DATASET_MISMATCH",
+    "message": "Dataset fingerprint mismatch against expected V2 manifest.",
+    "retryable": false,
+    "safe_context": {
+      "expected_dataset_version": "V2",
+      "fingerprint_matched": false,
+      "observed_dataset_version": "V2"
+    },
+    "stage": "data_validation"
+  },
+  "evaluation_protocol_version": "v2-sgkf5-dev-1.0",
+  "experiment_id": "exp-xgb-0002",
+  "feature_bundle": "full_v2",
+  "feature_schema_version": "2.0",
+  "fold_metrics": null,
+  "hyperparameters": {
+    "learning_rate": 0.05,
+    "max_depth": 4,
+    "n_estimators": 300
+  },
+  "mlflow_run_id": "mlflow_child_run_0002",
+  "model_type": "xgboost",
+  "optuna_trial_number": 0,
+  "parent_mlflow_run_id": "parent_mlflow_run_001",
+  "preprocessing_profile": "default_v2",
+  "resolved_hyperparameters": null,
+  "run_id": "run-session-001",
+  "schema_version": "1.0.0",
+  "split_manifest_id": "89946b0ea515060848a5ffd277f874a260c1b021715562b21e0c27b45858c59c",
+  "status": "FAILED",
+  "validation_metrics": null,
+  "warnings": []
+}

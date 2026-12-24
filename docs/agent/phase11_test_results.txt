@@ -1,0 +1,52 @@
+CKD Agent Loop — Phase 11 Verification Test Results (Mock-Only)
+================================================================
+
+1. Environment
+- Python: C:\Projects\CKD-AGENT-LOOP\.venv\Scripts\python.exe (3.11.9)
+- Git branch / HEAD: feature/2-agent-loop / 910b0b9
+- Registry schema version: 1.5.0
+- Shared contract version: 1.0.0 (V4, shared/schemas.py SHA-256 6f63dd3eef4cd694f79614033c842f427f22dd2555275482ce37602468c99)
+
+2. Isolated Phase 10 V2 Baseline Preflight
+- Archive M2_Agent_Phase10_V2.zip extracted cleanly; 240/240 payload checksums verified.
+- Complete Phase 10 V2 suite: 869 passed, 0 failed, 0 skipped in 960.62s (0:16:00), wrapper 964.03s, exit code 0.
+
+3. Historical Reference Suites
+- Original Member 1 baseline (M1_Contract_Handover_V1): 120 passed, 0 failed, 0 skipped in 1.12s (wrapper 3.05s), exit code 0.
+- Shared V4 suite (tests/shared): 619 passed, 0 failed, 0 skipped in 3.25s (wrapper 6.15s), exit code 0.
+- Original immutable audit (M2_Independent_Audit_V1 vs V4): 71 passed, 12 failed, 0 skipped in 1.54s, exit code 1.
+- Migrated V4 independent audit (M2_Independent_Audit_Migrated_V4 vs V4): 82 passed, 1 failed (AUDIT-006 case-insensitive NTFS collision test), 0 skipped in 1.30s, exit code 1.
+
+4. Phase 11 New Test Suite (39 items across 8 files)
+- Command: python -B -m pytest -p no:cacheprovider -v tests/agent/test_phase11_*.py
+- Result: 39 passed, 0 failed, 0 skipped in 413.96s (0:06:53), wrapper 418s, exit code 0.
+  - test_phase11_authorization.py: 8 passed
+  - test_phase11_reservation.py: 2 passed
+  - test_phase11_evaluation.py: 7 passed
+  - test_phase11_projection.py: 2 passed
+  - test_phase11_lifecycle.py: 6 passed
+  - test_phase11_recovery.py: 7 passed
+  - test_phase11_concurrency.py: 2 passed
+  - test_phase11_integration.py: 5 passed
+
+5. Complete Repository Suite (908 items)
+- Command: python -B -m pytest -p no:cacheprovider
+- Breakdown: 619 Shared V4 + 250 Agent Phases 3-10 + 39 Phase 11 = 908 tests.
+- Result: 908 passed, 0 failed, 0 skipped in 1533.21s (0:25:33), wrapper 1536.93s, exit code 0.
+
+6. Standalone CLI & Scenario A-J Verification
+- CLI Demo (scripts.run_mock_final_approval demo --config configs/agent_config.yaml --max-steps 5):
+  exit code 0, MOCK_FINAL_APPROVED, evaluator_invocation_count=1, replay_matches=true,
+  training_reservations_before_phase11=5, training_reservations_after_phase11=5, additional_trainer_invocations=0.
+- CLI Production Rejection (execution_mode: "production"):
+  exit code 1, ProductionModeUnsupportedError (fail-closed without mock fallback).
+- Scenarios A-J (via scenarios_a_to_j.py):
+  - A & G: MOCK_FINAL_APPROVED, approved_reference_created=true, evaluator_invocation_count=1, replay_executed=false, additional_trainer_invocations=0
+  - B: MOCK_FINAL_REJECTED, approved_reference_created=false, evaluator_invocation_count=1, additional_trainer_invocations=0
+  - C: MOCK_FINAL_INCONCLUSIVE, approved_reference_created=false, evaluator_invocation_count=1, additional_trainer_invocations=0
+  - D: FinalAuthorizationError, evaluator_invocation_count=0, additional_trainer_invocations=0
+  - E: Concurrent reservation created_flags=[false, true], evaluator_invocation_count=1, additional_trainer_invocations=0
+  - F: Crash after RUNNING -> reconcile -> MOCK_FINAL_UNKNOWN, allowance_consumed_or_locked=true, evaluator_invocation_count=0, additional_trainer_invocations=0
+  - H: Cross-campaign same-holdout rejected (FinalAuthorizationError), evaluator_invocation_count=1, additional_trainer_invocations=0
+  - I: ProductionModeUnsupportedError
+  - J: No freeze -> FinalAuthorizationError, freeze_exists=false, additional_trainer_invocations=0

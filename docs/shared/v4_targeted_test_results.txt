@@ -1,0 +1,22 @@
+============================= test session starts =============================
+platform win32 -- Python 3.11.9, pytest-8.4.2, pluggy-1.7.0 -- C:\Projects\CKD-AGENT-LOOP\.venv\Scripts\python.exe
+rootdir: C:\Projects\CKD-AGENT-LOOP
+plugins: anyio-4.16.0
+collecting ... collected 14 items
+
+tests/shared/test_v4_corrections.py::test_v4_m1_v3_001_conflicting_explicit_runtime_args_rejected PASSED [  7%]
+tests/shared/test_v4_corrections.py::test_v4_m1_v3_001_malformed_runtime_context_and_no_bool_coercion PASSED [ 14%]
+tests/shared/test_v4_corrections.py::test_v4_m1_v3_001_optional_runtime_identity_protocol_and_sample_bindings PASSED [ 21%]
+tests/shared/test_v4_corrections.py::test_v4_m1_v3_002_active_attempt_policy_cannot_be_relaxed PASSED [ 28%]
+tests/shared/test_v4_corrections.py::test_v4_m1_v3_003_member1_rf_n_estimators_1000_reproduction PASSED [ 35%]
+tests/shared/test_v4_corrections.py::test_v4_m1_v3_003_active_search_validator_complete_partial_and_log_metadata PASSED [ 42%]
+tests/shared/test_v4_corrections.py::test_v4_m1_v3_004_split_manifest_id_sha256_enforced_across_all_contracts[split-sgkf5-v2-seed42] PASSED [ 50%]
+tests/shared/test_v4_corrections.py::test_v4_m1_v3_004_split_manifest_id_sha256_enforced_across_all_contracts[aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa] PASSED [ 57%]
+tests/shared/test_v4_corrections.py::test_v4_m1_v3_004_split_manifest_id_sha256_enforced_across_all_contracts[aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa] PASSED [ 64%]
+tests/shared/test_v4_corrections.py::test_v4_m1_v3_004_split_manifest_id_sha256_enforced_across_all_contracts[AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA] PASSED [ 71%]
+tests/shared/test_v4_corrections.py::test_v4_m1_v3_004_split_manifest_id_sha256_enforced_across_all_contracts[gggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggg] PASSED [ 78%]
+tests/shared/test_v4_corrections.py::test_v4_m1_v3_004_split_manifest_id_sha256_enforced_across_all_contracts[aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n] PASSED [ 85%]
+tests/shared/test_v4_corrections.py::test_v4_m1_v3_004_split_manifest_id_sha256_enforced_across_all_contracts[None] PASSED [ 92%]
+tests/shared/test_v4_corrections.py::test_v4_m1_v3_004_split_manifest_mismatch_and_tamper_revalidation PASSED [100%]
+
+============================= 14 passed in 0.15s ==============================

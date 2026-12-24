@@ -1,0 +1,98 @@
+{
+  "artifact_id": "art-logreg-0001-a001",
+  "attempt": 1,
+  "authorized_feature_names": [
+    "age_years",
+    "bmi_kg_m2",
+    "bun_mg_dl",
+    "diabetes_history",
+    "diastolic_bp_mmhg",
+    "egfr_change_12m",
+    "egfr_change_6m",
+    "egfr_max",
+    "egfr_mean",
+    "egfr_min",
+    "egfr_slope_per_year",
+    "egfr_std",
+    "glucose_mg_dl",
+    "hba1c_pct",
+    "history_duration_months",
+    "hypertension_history",
+    "kidney_marker_abnormal",
+    "latest_egfr",
+    "latest_uacr",
+    "mean_diastolic_bp",
+    "mean_glucose",
+    "mean_hba1c",
+    "mean_systolic_bp",
+    "months_since_last_visit",
+    "potassium_mmol_l",
+    "serum_albumin_g_dl",
+    "serum_creatinine_mg_dl",
+    "sex",
+    "sodium_mmol_l",
+    "systolic_bp_mmhg",
+    "uacr_max",
+    "uacr_mean",
+    "uacr_slope_per_year",
+    "uric_acid_mg_dl",
+    "urine_albumin_ug_ml",
+    "urine_creatinine_mg_dl",
+    "visit_count"
+  ],
+  "calibration_method": "none",
+  "campaign_id": "campaign-ckd-001",
+  "created_at_utc": "2026-12-16T06:00:00Z",
+  "cv_folds": 5,
+  "dataset_fingerprint": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "dataset_version": "V2",
+  "decision_threshold": 0.5,
+  "dependency_versions": {
+    "pydantic": "2.14.4",
+    "python": "3.11.9",
+    "scikit_learn": "1.6.1"
+  },
+  "evaluation_protocol_version": "v2-sgkf5-dev-1.0",
+  "experiment_id": "exp-logreg-0001",
+  "feature_bundle": "full_v2",
+  "feature_schema_version": "2.0",
+  "fold_fingerprint": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+  "git_commit": "910b0b9",
+  "model_type": "logistic_regression",
+  "preprocessing_profile": "default_v2",
+  "random_seed": 42,
+  "requested_hyperparameters": {
+    "C": 1.0,
+    "class_weight": null,
+    "penalty": "l2"
+  },
+  "resolved_hyperparameters": {
+    "C": 1.0,
+    "class_weight": null,
+    "max_iter": 2000,
+    "penalty": "l2",
+    "random_state": 42,
+    "solver": "liblinear"
+  },
+  "run_id": "run-session-001",
+  "schema_version": "1.0.0",
+  "split_manifest_id": "89946b0ea515060848a5ffd277f874a260c1b021715562b21e0c27b45858c59c",
+  "training_protocol_version": "v2-train-pipeline-1.0",
+  "transformed_feature_metadata": {
+    "categorical_encoding": "OneHotEncoder(handle_unknown='ignore')",
+    "dropped_constant_features": [
+      "months_since_last_visit"
+    ],
+    "input_feature_count": 37,
+    "missing_indicator_features": [
+      "egfr_change_12m"
+    ],
+    "output_feature_count": 42,
+    "pipeline_steps": [
+      "selector",
+      "preprocessor",
+      "estimator"
+    ],
+    "scaler_policy": "StandardScaler()"
+  }
+}

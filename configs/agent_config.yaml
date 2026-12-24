@@ -1,0 +1,52 @@
+project:
+  project_id: "ckd-agent-loop"
+  config_version: "1.0.0"
+  execution_mode: "mock"
+
+dataset_and_evaluation:
+  dataset_version: "V2"
+  feature_schema_version: "2.0"
+  feature_bundle: "full_v2"
+  preprocessing_profile: "default_v2"
+  evaluation_protocol_version: "v2-sgkf5-dev-1.0"
+  training_protocol_version: "v2-train-pipeline-1.0"
+  random_seed: 42
+  cv_folds: 5
+  calibration_method: "none"
+  decision_threshold: 0.5
+
+optimization:
+  objective: "cv_metrics.auroc"
+  direction: "maximize"
+  sampler: "tpe"
+  sampler_seed: 42
+  startup_trials: 5
+  sequential_only: true
+  supported_optimization_models:
+    - "logistic_regression"
+    - "random_forest"
+    - "xgboost"
+
+execution_budget:
+  dummy_baseline_runs: 1
+  max_optimized_logical_experiments: 12
+  max_additional_retries: 2
+  max_total_trainer_invocations: 15
+  max_attempts_per_logical_experiment: 2
+  max_consecutive_failed_logical_experiments: 3
+  max_duplicate_proposals: 20
+
+resource_policy:
+  provisional_campaign_duration_minutes: 90
+  provisional_per_training_duration_minutes: 10
+  runtime_n_jobs: 2
+
+tracking:
+  mlflow_experiment_name: "CKD_AGENT_LOOP_V2"
+  enabled: false
+
+judge:
+  mode: "mock_only"
+  production_judge_available: false
+  final_evaluation_enabled: false
+  production_acceptance_thresholds_defined: false

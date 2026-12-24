@@ -1,0 +1,12 @@
+{
+  "additional_trainer_reservations": 0,
+  "campaign_blocked_integrity": true,
+  "error_type": "IntegrityIncidentError",
+  "event_types": [
+    "SELECTION_DECISION_PERSISTED",
+    "SELECTION_CONFLICT_INTEGRITY_BLOCK"
+  ],
+  "message": "Conflicting SelectionDecisionRecord rejected for campaign 'cmp-scen-g': existing decision=sel-1b375f1710c57c09 cannot be overwritten",
+  "original_decision_preserved": true,
+  "synthetic": true
+}
