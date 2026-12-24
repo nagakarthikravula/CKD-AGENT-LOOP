@@ -1,0 +1,52 @@
+{
+  "policy_id": "synthetic_demo_policy_v1",
+  "policy_version": "1.0.0-synthetic",
+  "synthetic_only": true,
+  "notice": "TEST_ONLY_SYNTHETIC_POLICY_NOT_APPROVED_PRODUCTION_THRESHOLDS",
+  "default_threshold": 0.5,
+  "require_integrity_pass": true,
+  "require_consistency_pass": true,
+  "rules": [
+    {
+      "rule_id": "syn_min_auroc",
+      "metric": "auroc",
+      "operator": "ge",
+      "threshold": 0.70,
+      "required": true,
+      "note": "Test-only synthetic threshold"
+    },
+    {
+      "rule_id": "syn_min_ap",
+      "metric": "average_precision",
+      "operator": "ge",
+      "threshold": 0.65,
+      "required": true,
+      "note": "Test-only synthetic threshold"
+    },
+    {
+      "rule_id": "syn_max_brier",
+      "metric": "brier_score",
+      "operator": "le",
+      "threshold": 0.30,
+      "required": true,
+      "note": "Test-only synthetic threshold"
+    },
+    {
+      "rule_id": "syn_min_specificity",
+      "metric": "specificity",
+      "operator": "ge",
+      "threshold": 0.50,
+      "required": false,
+      "note": "Test-only synthetic threshold"
+    }
+  ],
+  "baseline_comparisons": [
+    {
+      "rule_id": "syn_beat_dummy_auroc",
+      "metric": "auroc",
+      "operator": "gt",
+      "min_margin": 0.05,
+      "required": true
+    }
+  ]
+}

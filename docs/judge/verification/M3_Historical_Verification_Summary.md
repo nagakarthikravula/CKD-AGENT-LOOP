@@ -1,0 +1,8 @@
+# Historical Judge Verification Summary (Sanitized Publication Record)
+
+- **Notice:** This sanitized summary replaces raw historical regression log files (`step_2_5_*.txt`, `wp7_*.log`) so no personal workstation paths are published. **Zero new runtime test suites were executed during M3-A27.**
+- **Supported Historical Results (Verified in Prior Assignments Within Recorded Scopes):**
+  - **Provisional Contract Proposal (`judge/contracts_proposal_v2/`):** `2,134` historical pytest items passed across `13` test suites (`302` AST test definitions, `Pydantic 2.14.4`, `Python 3.11.9`, `step_2_5_8`). Provisional `v1.0.0` contracts — **not** collectively approved Shared V5 (`2.0.0`).
+  - **Hardened Synthetic Foundation (`judge/synthetic_foundation/`):** `125` synthetic tests passed, `1` OS-symlink test skipped on unprivileged Windows (`QUAL-02`), `0` failed across `126` consolidated tests (`M3-A17.1`, pure stdlib without `numpy`/`scipy`/`sklearn`, `QUAL-01`).
+  - **Gate A Specification Proofs (`M3-A10-R02` / `M3-A12`):** `48 / 48` specification checks passed across `8,192` combinatorial retrieval state combinations; `13 / 13` Gate A specification alignment items collectively closed (`GATE_A_FORMALLY_CLOSED`).
+- **Integration Test Status (`ITEST-01`–`ITEST-18`):** `ITEST-07` (clean-host Package B crash recovery) holds its separately accepted historical disposition with recorded qualifications (`M3-A13.1`); remaining deferred integration tests (`ITEST-01`–`ITEST-06`, `ITEST-08`–`ITEST-18`, including `SB-01` Stage-1 contradiction guard enforcement) are **not executed** and await Gate B / Step 2.6 authorization.

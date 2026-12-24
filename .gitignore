@@ -2,6 +2,7 @@
 .venv/
 .venv_repro/
 venv/
+venvs/
 env/
 
 # Python cache & generated files
@@ -28,7 +29,10 @@ datasets/
 *.zip
 dist/
 restricted/
+restricted_data/
 final_test/
+holdout/
+private_evaluation/
 
 # Trained model artifacts & MLflow local tracking
 artifacts/
@@ -37,16 +41,22 @@ models/
 *.pkl
 *.pickle
 *.ubj
+*.onnx
 mlruns/
 mlartifacts/
-mlflow.db
+*.db
 *.sqlite
 *.sqlite3
 
 # Generated data, logs, and outputs
 outputs/
 logs/
+raw_logs/
 *.log
+synthetic_runtime/
+inputs/
+deliverables/
+_zip_staging/
 
 # Data-derived metadata
 docs/DATA_DICTIONARY.csv
@@ -79,3 +89,7 @@ evaluation/unified_demo/incoming/
 evaluation/unified_demo/components/
 evaluation/unified_demo/results/
 evaluation/unified_demo/logs/
+
+# End-to-end app runtime PID & timestamped backups
+end_to_end_app/.jatayuu_pids.json
+end_to_end_app/data_backup_*/
