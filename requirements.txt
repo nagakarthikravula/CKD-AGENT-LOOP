@@ -1,24 +1,28 @@
-﻿cloudpickle==3.1.3
-colorama==0.4.6
-contourpy==1.4.0
-cycler==0.12.1
-fonttools==4.69.1
-iniconfig==2.3.1
-joblib==1.6.0
-kiwisolver==1.5.1
-matplotlib==3.11.2
-narwhals==2.31.0
-numpy==2.5.5
-packaging==26.4
-pandas==3.1.2
-pillow==13.0.0
-pluggy==1.7.0
-Pygments==2.21.0
-pyparsing==3.3.3
-pytest==9.2.0
-python-dateutil==4.0.0
-scikit-learn==1.10.0
-scipy==1.18.1
-seaborn==0.13.2
-threadpoolctl==3.8.0
-tzdata==2026.6
+﻿# Consolidated Python Dependencies for CKD-AGENT-LOOP
+# Covers: Data Engineering (timeline/), ML Pipeline (ml/), Agent Loop (agent/), and Judge (judge/)
+# Note: For isolated component environments, see:
+#   - ML Pipeline locks: requirements.in, requirements-lock.txt, requirements-dev-lock.txt
+#   - Agent Loop locks:  requirements-agent.txt, requirements-agent-lock.txt
+#   - Web Backend:       end_to_end_app/backend/requirements.txt
+
+# Data Engineering & Scientific Computing
+numpy>=2.4.0,<3.0
+pandas>=2.3.0,<3.2
+scipy>=1.17.0,<2.0
+scikit-learn>=1.8.0,<2.0
+xgboost>=3.2.0,<4.0
+joblib>=1.5.0,<2.0
+
+# Visualization
+matplotlib>=3.10.0,<4.0
+seaborn>=0.13.0,<1.0
+pillow>=12.0.0,<14.0
+
+# Configuration, Validation & Experiment Tracking
+pydantic>=2.9.0,<3.0
+PyYAML>=6.0.0,<7.0
+mlflow>=2.17.0,<4.0
+optuna>=4.0.0,<6.0
+
+# Testing
+pytest>=8.0.0,<10.0
