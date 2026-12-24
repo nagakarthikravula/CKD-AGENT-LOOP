@@ -32,7 +32,12 @@ test.describe("Jatayuu CKD REF2 Usability, Activity & Retention Workflows", () =
     if (shotDir) {
       await page.screenshot({ path: `${shotDir}/ref2_desktop_reg.png`, fullPage: false });
     }
+    await page.locator("#wiz-obs-serum_creatinine").fill("999");
+    await page.getByRole("button", { name: "Continue to Review" }).click();
+    await expect(page.getByText(/Cannot continue: Serum Creatinine must be between 0\.05–30 mg\/dL/)).toBeVisible();
+    await expect(page.locator("#wiz-err-serum_creatinine")).toBeVisible();
     await page.locator("#wiz-obs-serum_creatinine").fill("1.4");
+    await expect(page.locator("#wiz-err-serum_creatinine")).toHaveCount(0);
     await page.getByRole("button", { name: "Continue to Review" }).click();
     await page.getByRole("button", { name: "Save Incomplete Registration" }).click();
     await expect(page).toHaveURL(/\/staff\/patients\/.+/);

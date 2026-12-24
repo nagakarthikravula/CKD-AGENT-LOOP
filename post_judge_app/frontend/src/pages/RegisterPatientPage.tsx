@@ -17,6 +17,7 @@ import type {
   SyntheticSex,
 } from "../types/clinical";
 import { localInputToUtcIso, toLocalDateTimeInputValue } from "../utils/datetime";
+import { convertMeasurementValue, validateObservationInput } from "../utils/observationValidation";
 
 const REQUIRED_BASELINE_TYPES = ["serum_creatinine", "systolic_bp", "diastolic_bp"];
 const CATEGORY_ORDER = [
@@ -27,32 +28,6 @@ const CATEGORY_ORDER = [
   "Blood Pressure",
   "Other Clinical Parameters",
 ];
-
-function convertDisplayValue(
-  obsType: string,
-  val: number,
-  fromUnit: string,
-  toUnit: string
-): number {
-  if (fromUnit === toUnit) return val;
-  let canonical = val;
-  if (obsType === "serum_creatinine" && fromUnit === "µmol/L") canonical = val / 88.4;
-  else if (obsType === "uacr" && fromUnit === "mg/mmol") canonical = val * 8.84;
-  else if (obsType === "blood_urea_nitrogen" && fromUnit === "mmol/L") canonical = val / 0.357;
-  else if (obsType === "serum_albumin" && fromUnit === "g/L") canonical = val / 10.0;
-  else if (obsType === "hba1c" && fromUnit === "mmol/mol") canonical = 0.09148 * val + 2.152;
-  else if (obsType === "blood_glucose" && fromUnit === "mmol/L") canonical = val * 18.018;
-  else if (obsType === "uric_acid" && fromUnit === "µmol/L") canonical = val / 59.48;
-
-  if (obsType === "serum_creatinine" && toUnit === "µmol/L") return canonical * 88.4;
-  if (obsType === "uacr" && toUnit === "mg/mmol") return canonical / 8.84;
-  if (obsType === "blood_urea_nitrogen" && toUnit === "mmol/L") return canonical * 0.357;
-  if (obsType === "serum_albumin" && toUnit === "g/L") return canonical * 10.0;
-  if (obsType === "hba1c" && toUnit === "mmol/mol") return (canonical - 2.152) / 0.09148;
-  if (obsType === "blood_glucose" && toUnit === "mmol/L") return canonical / 18.018;
-  if (obsType === "uric_acid" && toUnit === "µmol/L") return canonical * 59.48;
-  return canonical;
-}
 
 export function RegisterPatientPage() {
   const navigate = useNavigate();
@@ -184,28 +159,46 @@ export function RegisterPatientPage() {
 
   function validateStep2(): boolean {
     const errs: Record<string, string> = {};
+    let firstInvalidId: string | null = null;
     for (const item of catalog) {
-      const raw = (values[item.observation_type] ?? "").trim();
-      if (!raw) continue;
-      const num = Number(raw);
-      if (!Number.isFinite(num) || num < 0) {
-        errs[item.observation_type] = "Enter a valid non-negative number.";
-        continue;
-      }
+      const raw = values[item.observation_type] ?? "";
       const chosenUnit = units[item.observation_type] || item.canonical_unit || item.unit;
-      const canonUnit = item.canonical_unit ?? item.unit;
-      const canonicalVal = convertDisplayValue(item.observation_type, num, chosenUnit, canonUnit);
-      if (item.min_value !== undefined && canonicalVal < item.min_value) {
-        errs[item.observation_type] = `Below minimum (${item.min_value} ${canonUnit}).`;
-      } else if (item.max_value !== undefined && canonicalVal > item.max_value) {
-        errs[item.observation_type] = `Exceeds maximum (${item.max_value} ${canonUnit}).`;
+      const msg = validateObservationInput(item, raw, chosenUnit);
+      if (msg) {
+        errs[item.observation_type] = msg;
+        if (!firstInvalidId) firstInvalidId = `wiz-obs-${item.observation_type}`;
       }
     }
     if (enteredObservations.length > 0 && !observedAt) {
       errs.observedAt = "Select the date and time when measurements were taken.";
+      if (!firstInvalidId) firstInvalidId = "wiz-observed-at";
     }
     setFieldErrors(errs);
-    return Object.keys(errs).length === 0;
+    if (Object.keys(errs).length > 0) {
+      const firstMsg = Object.values(errs)[0];
+      setError(`Cannot continue: ${firstMsg} Review the highlighted fields below.`);
+      if (firstInvalidId) {
+        const el = document.getElementById(firstInvalidId);
+        el?.focus();
+        el?.scrollIntoView({ behavior: "smooth", block: "center" });
+      }
+      return false;
+    }
+    setError("");
+    return true;
+  }
+
+  function handleValueChange(item: ObservationCatalogItem, nextVal: string) {
+    setValues((prev) => ({ ...prev, [item.observation_type]: nextVal }));
+    const chosenUnit = units[item.observation_type] || item.canonical_unit || item.unit;
+    const msg = validateObservationInput(item, nextVal, chosenUnit);
+    setFieldErrors((prev) => {
+      const next = { ...prev };
+      if (msg) next[item.observation_type] = msg;
+      else delete next[item.observation_type];
+      return next;
+    });
+    if (!msg) setError("");
   }
 
   function handleUnitChange(item: ObservationCatalogItem, nextUnit: string) {
@@ -215,12 +208,20 @@ export function RegisterPatientPage() {
     if (!raw) return;
     const num = Number(raw);
     if (!Number.isFinite(num)) return;
-    const converted = convertDisplayValue(item.observation_type, num, prevUnit, nextUnit);
+    const converted = convertMeasurementValue(item.observation_type, num, prevUnit, nextUnit);
     const precision = item.display_precision ?? 2;
+    const convertedStr = Number(converted.toFixed(Math.max(precision, 2))).toString();
     setValues((prev) => ({
       ...prev,
-      [item.observation_type]: Number(converted.toFixed(Math.max(precision, 2))).toString(),
+      [item.observation_type]: convertedStr,
     }));
+    const msg = validateObservationInput(item, convertedStr, nextUnit);
+    setFieldErrors((prev) => {
+      const next = { ...prev };
+      if (msg) next[item.observation_type] = msg;
+      else delete next[item.observation_type];
+      return next;
+    });
   }
 
   async function handleSubmit(mode: "COMPLETE" | "INCOMPLETE") {
@@ -496,13 +497,14 @@ export function RegisterPatientPage() {
                                 step="any"
                                 className="form-input"
                                 placeholder="Blank if unavailable"
-                                value={values[item.observation_type] ?? ""}
-                                onChange={(e) =>
-                                  setValues((prev) => ({
-                                    ...prev,
-                                    [item.observation_type]: e.target.value,
-                                  }))
+                                aria-invalid={Boolean(fieldErrors[item.observation_type])}
+                                aria-describedby={
+                                  fieldErrors[item.observation_type]
+                                    ? `wiz-err-${item.observation_type}`
+                                    : undefined
                                 }
+                                value={values[item.observation_type] ?? ""}
+                                onChange={(e) => handleValueChange(item, e.target.value)}
                               />
                               {unitList.length > 1 ? (
                                 <select
@@ -536,7 +538,13 @@ export function RegisterPatientPage() {
                               )}
                             </div>
                             {fieldErrors[item.observation_type] && (
-                              <div className="form-error">{fieldErrors[item.observation_type]}</div>
+                              <div
+                                id={`wiz-err-${item.observation_type}`}
+                                className="form-error"
+                                role="alert"
+                              >
+                                {fieldErrors[item.observation_type]}
+                              </div>
                             )}
                           </div>
                         );

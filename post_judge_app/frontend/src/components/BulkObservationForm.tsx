@@ -8,6 +8,7 @@ import {
 } from "../services/api";
 import type { ObservationCatalogItem, ObservationRecord } from "../types/clinical";
 import { localInputToUtcIso, toLocalDateTimeInputValue } from "../utils/datetime";
+import { convertMeasurementValue, validateObservationInput } from "../utils/observationValidation";
 
 const CATEGORY_ORDER = [
   "Kidney Function",
@@ -17,34 +18,6 @@ const CATEGORY_ORDER = [
   "Blood Pressure",
   "Other Clinical Parameters",
 ];
-
-function convertDisplayValue(
-  obsType: string,
-  val: number,
-  fromUnit: string,
-  toUnit: string
-): number {
-  if (fromUnit === toUnit) return val;
-  let canonical = val;
-  // Step 1: fromUnit -> canonical
-  if (obsType === "serum_creatinine" && fromUnit === "µmol/L") canonical = val / 88.4;
-  else if (obsType === "uacr" && fromUnit === "mg/mmol") canonical = val * 8.84;
-  else if (obsType === "blood_urea_nitrogen" && fromUnit === "mmol/L") canonical = val / 0.357;
-  else if (obsType === "serum_albumin" && fromUnit === "g/L") canonical = val / 10.0;
-  else if (obsType === "hba1c" && fromUnit === "mmol/mol") canonical = 0.09148 * val + 2.152;
-  else if (obsType === "blood_glucose" && fromUnit === "mmol/L") canonical = val * 18.018;
-  else if (obsType === "uric_acid" && fromUnit === "µmol/L") canonical = val / 59.48;
-
-  // Step 2: canonical -> toUnit
-  if (obsType === "serum_creatinine" && toUnit === "µmol/L") return canonical * 88.4;
-  if (obsType === "uacr" && toUnit === "mg/mmol") return canonical / 8.84;
-  if (obsType === "blood_urea_nitrogen" && toUnit === "mmol/L") return canonical * 0.357;
-  if (obsType === "serum_albumin" && toUnit === "g/L") return canonical * 10.0;
-  if (obsType === "hba1c" && toUnit === "mmol/mol") return (canonical - 2.152) / 0.09148;
-  if (obsType === "blood_glucose" && toUnit === "mmol/L") return canonical / 18.018;
-  if (obsType === "uric_acid" && toUnit === "µmol/L") return canonical * 59.48;
-  return canonical;
-}
 
 export function BulkObservationForm({
   patientId,
@@ -96,17 +69,25 @@ export function BulkObservationForm({
     if (raw !== "") {
       const parsed = Number(raw);
       if (Number.isFinite(parsed)) {
-        const converted = convertDisplayValue(
+        const converted = convertMeasurementValue(
           item.observation_type,
           parsed,
           prevUnit,
           nextUnit
         );
         const prec = item.display_precision ?? 2;
+        const convertedStr = converted.toFixed(prec);
         setValues((prev) => ({
           ...prev,
-          [item.observation_type]: converted.toFixed(prec),
+          [item.observation_type]: convertedStr,
         }));
+        const msg = validateObservationInput(item, convertedStr, nextUnit);
+        setFieldErrors((prev) => {
+          const next = { ...prev };
+          if (msg) next[item.observation_type] = msg;
+          else delete next[item.observation_type];
+          return next;
+        });
       }
     }
   }
@@ -144,31 +125,15 @@ export function BulkObservationForm({
 
     for (const item of enteredEntries) {
       const rawStr = values[item.observation_type].trim();
-      const num = Number(rawStr);
-      if (!Number.isFinite(num) || num < 0) {
-        nextFieldErrors[item.observation_type] = "Enter a valid non-negative number.";
-        continue;
-      }
       const chosenUnit = getUnit(item);
-      const canonUnit = item.canonical_unit ?? item.unit;
-      const canonVal = convertDisplayValue(
-        item.observation_type,
-        num,
-        chosenUnit,
-        canonUnit
-      );
-      if (
-        item.min_value !== undefined &&
-        item.max_value !== undefined &&
-        (canonVal < item.min_value || canonVal > item.max_value)
-      ) {
-        nextFieldErrors[item.observation_type] =
-          `Must be between ${item.min_value} and ${item.max_value} ${canonUnit}.`;
+      const errMsg = validateObservationInput(item, rawStr, chosenUnit);
+      if (errMsg) {
+        nextFieldErrors[item.observation_type] = errMsg;
         continue;
       }
       payloadEntries.push({
         observation_type: item.observation_type,
-        numeric_value: num,
+        numeric_value: Number(rawStr),
         is_missing: false,
         unit: chosenUnit,
       });
@@ -176,7 +141,9 @@ export function BulkObservationForm({
 
     if (Object.keys(nextFieldErrors).length > 0) {
       setFieldErrors(nextFieldErrors);
-      setError("Correct the highlighted measurement values before saving.");
+      const firstKey = Object.keys(nextFieldErrors)[0];
+      setError(`Cannot save observations: ${nextFieldErrors[firstKey]}`);
+      document.getElementById(`bulk-obs-${firstKey}`)?.focus();
       return;
     }
 
@@ -278,13 +245,26 @@ export function BulkObservationForm({
                       step="any"
                       className="form-input"
                       placeholder="Blank if unavailable"
+                      aria-invalid={Boolean(fieldErr)}
+                      aria-describedby={
+                        fieldErr ? `bulk-err-${item.observation_type}` : undefined
+                      }
                       value={values[item.observation_type] ?? ""}
-                      onChange={(e) =>
+                      onChange={(e) => {
+                        const nextVal = e.target.value;
                         setValues((prev) => ({
                           ...prev,
-                          [item.observation_type]: e.target.value,
-                        }))
-                      }
+                          [item.observation_type]: nextVal,
+                        }));
+                        const msg = validateObservationInput(item, nextVal, currentUnit);
+                        setFieldErrors((prev) => {
+                          const next = { ...prev };
+                          if (msg) next[item.observation_type] = msg;
+                          else delete next[item.observation_type];
+                          return next;
+                        });
+                        if (!msg) setError("");
+                      }}
                     />
                     {unitList.length > 1 ? (
                       <select
@@ -317,7 +297,11 @@ export function BulkObservationForm({
                     )}
                   </div>
                   {fieldErr && (
-                    <div style={{ color: "#b91c1c", fontSize: "0.78rem", marginTop: "3px" }}>
+                    <div
+                      id={`bulk-err-${item.observation_type}`}
+                      role="alert"
+                      style={{ color: "#b91c1c", fontSize: "0.78rem", marginTop: "3px" }}
+                    >
                       {fieldErr}
                     </div>
                   )}

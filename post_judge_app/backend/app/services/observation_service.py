@@ -1,5 +1,5 @@
 from collections import defaultdict
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Optional
 
 from sqlalchemy import func, select
@@ -319,3 +319,50 @@ def get_patient_trends(
         )
 
     return PatientTrendsResponse(patient_id=patient.id, series=series)
+
+
+def list_patient_observations_as_of(
+    session: Session,
+    *,
+    patient_id: str,
+    cutoff_at: datetime,
+    include_archived_patient: bool = False,
+    limit: int = 500,
+) -> ObservationListResponse:
+    """Read-only historical observation retrieval up to a defined UTC cutoff.
+
+    Excludes future observations (`observed_at > cutoff_at`), preserves original
+    measurements, units, backdated timestamps, and missingness without inventing
+    derived longitudinal values.
+    """
+    patient = get_patient_or_404(session, patient_id)
+    if not include_archived_patient and (
+        patient.operational_status == "ARCHIVED" or not patient.is_active
+    ):
+        raise ApiError(
+            status_code=409,
+            code="PATIENT_ARCHIVED",
+            message="Patient is archived; set include_archived_patient=True for authorized historical review.",
+        )
+
+    cutoff_utc = (
+        cutoff_at.replace(tzinfo=timezone.utc)
+        if cutoff_at.tzinfo is None
+        else cutoff_at.astimezone(timezone.utc)
+    )
+    stmt = (
+        select(ClinicalObservation)
+        .where(
+            ClinicalObservation.patient_id == patient.id,
+            ClinicalObservation.observed_at <= cutoff_utc,
+        )
+        .order_by(ClinicalObservation.observed_at.asc(), ClinicalObservation.created_at.asc())
+        .limit(limit)
+    )
+    rows = list(session.scalars(stmt).all())
+    return ObservationListResponse(
+        items=[ObservationRecordResponse.model_validate(r) for r in rows],
+        total=len(rows),
+        limit=limit,
+        offset=0,
+    )
