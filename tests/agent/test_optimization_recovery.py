@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import json
 import os
+from pathlib import Path
 import subprocess
 import sys
 
@@ -200,10 +202,24 @@ def test_real_subprocess_crash_mid_execution_blocks_until_reconciled(tmp_path, v
     study, _ = sm.ensure_study_initialized("camp-rec-01")
     study_name = make_study_name("camp-rec-01")
 
+    repo_root = Path(__file__).resolve().parents[2]
+    config_path = repo_root / "configs" / "agent_config.yaml"
+    assert repo_root.is_dir(), f"Resolved repository root does not exist: {repo_root}"
+    assert config_path.is_file(), f"Agent config does not exist under resolved root: {config_path}"
+
     script = f"""
-import sys, time
-sys.path.insert(0, r'C:\\Projects\\CKD-AGENT-LOOP')
+import json, os, sys, time
 from pathlib import Path
+repo_root = Path({str(repo_root)!r}).resolve()
+sys.path.insert(0, str(repo_root))
+import agent.config as _agent_config
+import agent.mock_contracts as _agent_mock_contracts
+import agent.optimization.study_manager as _agent_study_manager
+import agent.optimization.trial_models as _agent_trial_models
+import agent.optimization.trial_registry as _agent_trial_registry
+import agent.planner as _agent_planner
+import agent.registry as _agent_registry
+import agent.storage.sqlite_registry as _agent_sqlite_registry
 from agent.config import load_agent_config
 from agent.mock_contracts import SYNTHETIC_DATASET_SHA256, SYNTHETIC_SPLIT_MANIFEST_SHA256
 from agent.optimization.study_manager import OptunaStudyManager
@@ -213,34 +229,114 @@ from agent.planner import ExperimentPlanner
 from agent.registry import CampaignRegistry
 from agent.storage.sqlite_registry import SqliteCampaignRegistry
 
-cfg = load_agent_config(r'C:\\Projects\\CKD-AGENT-LOOP\\configs\\agent_config.yaml')
-reg = CampaignRegistry(SqliteCampaignRegistry(Path(r'{reg_db}')))
+cfg = load_agent_config(Path({str(config_path)!r}))
+reg = CampaignRegistry(SqliteCampaignRegistry(Path({str(reg_db)!r})))
 treg = OptunaTrialRegistry(reg)
-sm = OptunaStudyManager(cfg, Path(r'{study_db}'), treg)
+sm = OptunaStudyManager(cfg, Path({str(study_db)!r}), treg)
 planner = ExperimentPlanner(cfg, reg)
 study, _ = sm.ensure_study_initialized('camp-rec-01')
 trial = sm.ask_trial(study)
-treg.record_asked_trial(campaign_id='camp-rec-01', study_name='{study_name}', optuna_trial_number=trial.number, proposed_experiment_id='exp-opt-lr-t0000')
+treg.record_asked_trial(campaign_id='camp-rec-01', study_name={study_name!r}, optuna_trial_number=trial.number, proposed_experiment_id='exp-opt-lr-t0000')
 _, req = planner.plan_optimized_proposal(campaign_id='camp-rec-01', run_id='run-01', model_type='logistic_regression', hyperparameters={{'C': 1.0, 'penalty': 'l2', 'class_weight': None}}, optuna_trial_number=trial.number)
 res = reg.reserve_execution(req, run_id='run-01')
 reg.claim_and_mark_running(res.reservation_id, run_id='run-01')
-treg.update_binding(campaign_id='camp-rec-01', study_name='{study_name}', optuna_trial_number=trial.number, bound_experiment_id=req.experiment_id, last_reservation_id=res.reservation_id, lifecycle_state=TrialLifecycleState.EXECUTION_RESERVED)
+treg.update_binding(campaign_id='camp-rec-01', study_name={study_name!r}, optuna_trial_number=trial.number, bound_experiment_id=req.experiment_id, last_reservation_id=res.reservation_id, lifecycle_state=TrialLifecycleState.EXECUTION_RESERVED)
+child_modules = {{
+    'agent.config': str(Path(_agent_config.__file__).resolve()),
+    'agent.mock_contracts': str(Path(_agent_mock_contracts.__file__).resolve()),
+    'agent.optimization.study_manager': str(Path(_agent_study_manager.__file__).resolve()),
+    'agent.optimization.trial_models': str(Path(_agent_trial_models.__file__).resolve()),
+    'agent.optimization.trial_registry': str(Path(_agent_trial_registry.__file__).resolve()),
+    'agent.planner': str(Path(_agent_planner.__file__).resolve()),
+    'agent.registry': str(Path(_agent_registry.__file__).resolve()),
+    'agent.storage.sqlite_registry': str(Path(_agent_sqlite_registry.__file__).resolve()),
+}}
+evidence = {{
+    'pid': os.getpid(),
+    'executable': sys.executable,
+    'version': sys.version,
+    'cwd': str(Path.cwd().resolve()),
+    'sys_path_0': str(Path(sys.path[0]).resolve()),
+    'module_origins': child_modules,
+}}
+print('CHILD_EVIDENCE:' + json.dumps(evidence, sort_keys=True), flush=True)
 print('READY_TO_CRASH', flush=True)
 time.sleep(10)
 """
     env = os.environ.copy()
+    env.pop("PYTHONPATH", None)
     env["PYTHONDONTWRITEBYTECODE"] = "1"
     proc = subprocess.Popen(
         [sys.executable, "-B", "-c", script],
+        cwd=str(repo_root),
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
         text=True,
         env=env,
     )
-    line = proc.stdout.readline().strip() if proc.stdout else ""
-    assert line == "READY_TO_CRASH"
-    proc.terminate()
-    proc.wait(timeout=5)
+    child_evidence = None
+    line = ""
+    child_rc = None
+    child_stderr = ""
+    try:
+        while proc.stdout is not None:
+            raw_line = proc.stdout.readline()
+            if not raw_line:
+                break
+            stripped = raw_line.strip()
+            if stripped.startswith("CHILD_EVIDENCE:"):
+                child_evidence = json.loads(stripped[len("CHILD_EVIDENCE:") :])
+                continue
+            line = stripped
+            break
+        if line != "READY_TO_CRASH":
+            if proc.poll() is None:
+                proc.terminate()
+            _, child_stderr = proc.communicate(timeout=5)
+            raise AssertionError(
+                f"Expected READY_TO_CRASH, got {line!r}; rc={proc.returncode}; stderr={child_stderr!r}"
+            )
+        assert child_evidence is not None, "Missing CHILD_EVIDENCE from subprocess before READY_TO_CRASH"
+        assert Path(child_evidence["cwd"]).resolve() == repo_root, (
+            f"Child cwd {child_evidence['cwd']!r} != {str(repo_root)!r}"
+        )
+        for mod_name, mod_path in child_evidence["module_origins"].items():
+            assert Path(mod_path).resolve().is_relative_to(repo_root), (
+                f"Child module {mod_name} originated outside {repo_root}: {mod_path}"
+            )
+        assert line == "READY_TO_CRASH"
+        proc.terminate()
+        child_rc = proc.wait(timeout=5)
+        if proc.stderr is not None:
+            child_stderr = proc.stderr.read()
+        print(
+            "M2_RECOVERY_EVIDENCE="
+            + json.dumps(
+                {
+                    "parent_executable": sys.executable,
+                    "parent_version": sys.version,
+                    "parent_cwd": str(Path.cwd().resolve()),
+                    "intended_repo_root": str(repo_root),
+                    "child_evidence": child_evidence,
+                    "readiness_signal": line,
+                    "child_terminated_rc": child_rc,
+                },
+                sort_keys=True,
+            ),
+            flush=True,
+        )
+    finally:
+        if proc.poll() is None:
+            proc.terminate()
+            try:
+                proc.wait(timeout=5)
+            except subprocess.TimeoutExpired:
+                proc.kill()
+                proc.wait(timeout=5)
+        if proc.stdout is not None:
+            proc.stdout.close()
+        if proc.stderr is not None:
+            proc.stderr.close()
 
     # New restarted session must NOT auto-retrain and MUST block optimization until explicitly reconciled
     reg2 = CampaignRegistry(SqliteCampaignRegistry(reg_db))
