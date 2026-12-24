@@ -703,3 +703,72 @@ class UpstreamIntegrationRecord(Base):
     ingested_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, default=utc_now
     )
+
+
+class ResearchPrediction(Base):
+    """Segregated persistence for synthetic published-model research predictions."""
+
+    __tablename__ = "research_predictions"
+    __table_args__ = (
+        UniqueConstraint(
+            "assessment_id",
+            "source_digest",
+            "model_bundle_sha256",
+            name="uq_research_pred_assessment_digest_bundle",
+        ),
+        CheckConstraint(
+            "classification = 'SYNTHETIC_RESEARCH_INFERENCE_ONLY'",
+            name="valid_research_classification",
+        ),
+        CheckConstraint(
+            "gradient_boosting_probability >= 0.0 AND gradient_boosting_probability <= 1.0",
+            name="valid_gb_prob",
+        ),
+        CheckConstraint(
+            "logistic_regression_probability >= 0.0 AND logistic_regression_probability <= 1.0",
+            name="valid_lr_prob",
+        ),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_uuid)
+    assessment_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("assessments.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    patient_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("patients.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    executed_by_user_id: Mapped[Optional[str]] = mapped_column(
+        String(36),
+        ForeignKey("users.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    model_bundle_identity: Mapped[str] = mapped_column(String(160), nullable=False)
+    model_bundle_sha256: Mapped[str] = mapped_column(String(64), nullable=False)
+    model_family: Mapped[str] = mapped_column(String(160), nullable=False)
+    feature_contract_version: Mapped[str] = mapped_column(String(64), nullable=False)
+    feature_snapshot_json: Mapped[str] = mapped_column(Text, nullable=False)
+    derived_features_json: Mapped[str] = mapped_column(Text, nullable=False)
+    source_observation_ids_json: Mapped[str] = mapped_column(Text, nullable=False)
+    source_digest: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    gradient_boosting_probability: Mapped[float] = mapped_column(Float, nullable=False)
+    gradient_boosting_class: Mapped[int] = mapped_column(Integer, nullable=False)
+    logistic_regression_probability: Mapped[float] = mapped_column(Float, nullable=False)
+    logistic_regression_class: Mapped[int] = mapped_column(Integer, nullable=False)
+    prediction_target: Mapped[str] = mapped_column(String(100), nullable=False)
+    prediction_horizon_months: Mapped[int] = mapped_column(Integer, nullable=False)
+    classification: Mapped[str] = mapped_column(
+        String(64), nullable=False, default="SYNTHETIC_RESEARCH_INFERENCE_ONLY"
+    )
+    limitations: Mapped[str] = mapped_column(Text, nullable=False)
+    assessment_cutoff_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
+    executed_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=utc_now
+    )

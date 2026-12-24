@@ -15,6 +15,7 @@ export function convertMeasurementValue(
   else if (obsType === "hba1c" && fromUnit === "mmol/mol") canonical = 0.09148 * val + 2.152;
   else if (obsType === "blood_glucose" && fromUnit === "mmol/L") canonical = val * 18.018;
   else if (obsType === "uric_acid" && fromUnit === "µmol/L") canonical = val / 59.48;
+  else if (obsType === "urine_creatinine" && fromUnit === "mmol/L") canonical = val * 11.312;
 
   if (obsType === "serum_creatinine" && toUnit === "µmol/L") return canonical * 88.4;
   if (obsType === "uacr" && toUnit === "mg/mmol") return canonical / 8.84;
@@ -23,6 +24,7 @@ export function convertMeasurementValue(
   if (obsType === "hba1c" && toUnit === "mmol/mol") return (canonical - 2.152) / 0.09148;
   if (obsType === "blood_glucose" && toUnit === "mmol/L") return canonical / 18.018;
   if (obsType === "uric_acid" && toUnit === "µmol/L") return canonical * 59.48;
+  if (obsType === "urine_creatinine" && toUnit === "mmol/L") return canonical / 11.312;
   return canonical;
 }
 

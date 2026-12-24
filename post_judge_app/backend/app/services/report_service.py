@@ -7,12 +7,13 @@ import tempfile
 from typing import Optional
 from uuid import uuid4
 
+from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
 from app.core.exceptions import ApiError
-from app.models.entities import AssessmentReport, Patient, User
+from app.models.entities import AssessmentReport, Patient, ResearchPrediction, User
 from app.repositories.audit_repository import AuditEventRepository
 from app.repositories.report_repository import ReportRepository
 from app.schemas.persistence import AuditEventCreate
@@ -109,6 +110,30 @@ def generate_assessment_report(
     report_id = str(uuid4())
     generated_at = datetime.now(timezone.utc)
     snapshot_sha256 = _canonical_snapshot_sha256(snapshot)
+    latest_rp = session.scalar(
+        select(ResearchPrediction)
+        .where(ResearchPrediction.assessment_id == assessment.id)
+        .order_by(ResearchPrediction.executed_at.desc())
+        .limit(1)
+    )
+    rp_dict = (
+        {
+            "model_family": latest_rp.model_family,
+            "classification": latest_rp.classification,
+            "prediction_target": latest_rp.prediction_target,
+            "prediction_horizon_months": latest_rp.prediction_horizon_months,
+            "executed_at": latest_rp.executed_at.isoformat(),
+            "gradient_boosting_probability": latest_rp.gradient_boosting_probability,
+            "gradient_boosting_class": latest_rp.gradient_boosting_class,
+            "logistic_regression_probability": latest_rp.logistic_regression_probability,
+            "logistic_regression_class": latest_rp.logistic_regression_class,
+            "model_bundle_identity": latest_rp.model_bundle_identity,
+            "model_bundle_sha256": latest_rp.model_bundle_sha256,
+            "limitations": latest_rp.limitations,
+        }
+        if latest_rp is not None
+        else None
+    )
 
     pdf_bytes = build_assessment_pdf(
         report_id=report_id,
@@ -125,6 +150,7 @@ def generate_assessment_report(
         ),
         snapshot=snapshot,
         snapshot_sha256=snapshot_sha256,
+        research_prediction=rp_dict,
     )
 
     if len(pdf_bytes) == 0 or len(pdf_bytes) > settings.max_report_bytes:

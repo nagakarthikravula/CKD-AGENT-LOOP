@@ -11,6 +11,7 @@ import {
   fetchReportPdfBlob,
   generateAssessmentReport,
   getAssessmentExplanations,
+  getAssessmentResearchPrediction,
   getAssessmentResearchReadiness,
   getAssessmentResults,
   runAssessmentResearchPrediction,
@@ -49,12 +50,14 @@ export function AssessmentDetailPage() {
       getAssessmentResults(assessmentId),
       getAssessmentExplanations(assessmentId),
       getAssessmentResearchReadiness(assessmentId).catch(() => null),
+      getAssessmentResearchPrediction(assessmentId).catch(() => null),
     ])
-      .then(([resData, expData, rrData]) => {
+      .then(([resData, expData, rrData, rpData]) => {
         if (active) {
           setResults(resData);
           setExplanations(expData);
           setResearchReadiness(rrData);
+          setResearchPred(rpData);
           setError("");
         }
       })

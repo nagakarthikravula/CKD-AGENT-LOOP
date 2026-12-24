@@ -44,7 +44,7 @@ class Settings(BaseModel):
     app_env: str = "development"
     prediction_enabled: bool = False
     research_inference_enabled: bool = True
-    research_inference_url: str = "http://127.0.0.1:8780"
+    research_inference_url: str = "embedded://published-bundle"
     database_url: str = DEFAULT_DATABASE_URL
     database_echo: bool = False
     secret_key: str = _EPHEMERAL_DEV_SECRET

@@ -98,8 +98,9 @@ def test_observation_catalog_and_unit_conversions(ref_env):
     _login(client)
 
     cat = client.get("/api/v1/clinical/observation-catalog").json()
-    assert len(cat) == 13
+    assert len(cat) == 15
     by_type = {c["observation_type"]: c for c in cat}
+    assert "urine_albumin" in by_type and "urine_creatinine" in by_type
     assert by_type["serum_creatinine"]["supported_units"] == ["mg/dL", "µmol/L"]
     assert by_type["serum_creatinine"]["prediction_requirement_status"] == "UNCONFIRMED_AWAITING_MODEL_CONTRACT"
 

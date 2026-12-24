@@ -111,8 +111,26 @@ test.describe("APP-PRE6-005 Published Research Model Integration", () => {
     await expect(page.getByText("Gradient Boosting")).toBeVisible();
     await expect(page.getByText("Logistic Regression")).toBeVisible();
 
+    // Persistence across browser reload
+    await page.reload();
+    await expect(page.getByText("Gradient Boosting")).toBeVisible();
+    await expect(page.getByText("Logistic Regression")).toBeVisible();
+
+    // Generate PDF report containing research model output
+    await page.getByRole("button", { name: "Generate PDF Report" }).click();
+    await expect(page.getByText(/PDF report generated/)).toBeVisible();
+
     await page.screenshot({
       path: `${ARTIFACT_DIR}/pre6_005_assessment_research_predict.png`,
+      fullPage: true,
+    });
+
+    // FINAL-27 Profile & Settings layout check (equal cards, password visibility toggle)
+    await page.goto("/staff/profile");
+    await expect(page.getByRole("heading", { name: "Account Information" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Show Passwords" })).toBeVisible();
+    await page.screenshot({
+      path: `${ARTIFACT_DIR}/final_master_profile_settings.png`,
       fullPage: true,
     });
   });

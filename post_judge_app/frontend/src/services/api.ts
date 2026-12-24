@@ -856,3 +856,11 @@ export function updateMySettings(payload: {
     body: JSON.stringify(payload),
   });
 }
+
+export function getAssessmentResearchPrediction(
+  assessmentId: string
+): Promise<ResearchPredictionResultResponse | null> {
+  return request<ResearchPredictionResultResponse | null>(
+    `/api/v1/assessments/${encodeURIComponent(assessmentId)}/research-prediction`
+  );
+}

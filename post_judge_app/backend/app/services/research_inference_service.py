@@ -1,10 +1,12 @@
 from __future__ import annotations
 
 from datetime import datetime, timezone
+import hashlib
 import json
 import math
 from typing import Any, Literal, Optional
 import urllib.error
+from urllib.parse import urlparse
 import urllib.request
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -13,8 +15,13 @@ from sqlalchemy.orm import Session
 
 from app.core.config import settings
 from app.core.exceptions import ApiError
-from app.models.entities import ClinicalObservation, Patient, User
+from app.models.entities import ClinicalObservation, Patient, ResearchPrediction, User
 from app.repositories.audit_repository import AuditEventRepository
+from app.research_model.evaluator import (
+    BundleIntegrityError,
+    evaluate_published_bundle,
+    get_bundle_health,
+)
 from app.schemas.persistence import AuditEventCreate
 from app.services.assessment_service import get_assessment_or_404
 
@@ -82,6 +89,8 @@ class ResearchReadinessResponse(BaseModel):
     is_synthetic_patient: bool
     eligible_for_research_inference: bool
     research_model_available: bool
+    stale_source: bool = False
+    source_digest: Optional[str] = None
     missing_inputs: list[str]
     mapped_inputs: dict[str, Any]
     source_observation_ids: list[str]
@@ -91,7 +100,9 @@ class ResearchReadinessResponse(BaseModel):
 
 
 class ResearchPredictionResultResponse(BaseModel):
+    research_prediction_id: Optional[str] = None
     prediction_executed: bool
+    reused_persisted: bool = False
     execution_mode: str = "SYNTHETIC_RESEARCH_INFERENCE_ONLY"
     judge_approved: bool = False
     clinically_validated: bool = False
@@ -103,6 +114,8 @@ class ResearchPredictionResultResponse(BaseModel):
     model_family: str
     model_bundle_identity: str
     model_bundle_sha256: str
+    feature_contract_version: str = "published_gh_pages_v1"
+    source_digest: Optional[str] = None
     gradient_boosting_probability: float
     gradient_boosting_class: int
     logistic_regression_probability: float
@@ -132,6 +145,20 @@ def _http_post_json(url: str, payload: dict[str, Any], timeout: float = 4.0) -> 
         return json.loads(resp.read().decode("utf-8"))
 
 
+def _is_embedded_mode(url: str) -> bool:
+    return url.strip().startswith("embedded://")
+
+
+def _validate_localhost_url(url: str) -> None:
+    parsed = urlparse(url)
+    if parsed.scheme not in ("http", "https") or parsed.hostname not in ("127.0.0.1", "localhost"):
+        raise ApiError(
+            status_code=400,
+            code="UNSAFE_RESEARCH_INFERENCE_URL",
+            message="External research inference URLs are restricted to localhost.",
+        )
+
+
 def get_research_model_status() -> ResearchModelStatusResponse:
     now_iso = datetime.now(timezone.utc).isoformat()
     base_url = settings.research_inference_url.rstrip("/")
@@ -144,7 +171,34 @@ def get_research_model_status() -> ResearchModelStatusResponse:
             notice="Synthetic research inference is disabled by configuration.",
         )
 
+    if _is_embedded_mode(base_url):
+        try:
+            health = get_bundle_health()
+            return ResearchModelStatusResponse(
+                available=True,
+                connectivity="CONNECTED",
+                bundle_identity=str(health["bundle_title"]),
+                bundle_sha256=str(health["published_bundle_sha256"]),
+                target=str(health["target"]),
+                feature_count=int(health["feature_count"]),
+                inference_url=base_url,
+                last_verified_at_utc=now_iso,
+                notice=(
+                    "SYNTHETIC RESEARCH INFERENCE ONLY · NOT JUDGE-APPROVED · "
+                    "NOT CLINICALLY VALIDATED · NOT INTENDED FOR DIAGNOSIS OR TREATMENT."
+                ),
+            )
+        except BundleIntegrityError as exc:
+            return ResearchModelStatusResponse(
+                available=False,
+                connectivity="HASH_MISMATCH",
+                inference_url=base_url,
+                last_verified_at_utc=now_iso,
+                notice=f"Published research bundle failed integrity verification: {exc}",
+            )
+
     try:
+        _validate_localhost_url(base_url)
         health = _http_get_json(f"{base_url}/api/health", timeout=2.0)
         contract = _http_get_json(f"{base_url}/api/published-contract", timeout=2.0)
         sha = str(health.get("published_bundle_sha256") or "")
@@ -178,7 +232,7 @@ def get_research_model_status() -> ResearchModelStatusResponse:
             connectivity="UNREACHABLE",
             inference_url=base_url,
             last_verified_at_utc=now_iso,
-            notice="Published synthetic research inference service (port 8780) is currently unreachable.",
+            notice="Published synthetic research inference service is currently unreachable.",
         )
 
 
@@ -295,13 +349,16 @@ def prepare_published_model_inputs(
             mapped[model_key] = float(obs.numeric_value)
             source_ids.append(obs.id)
 
-    # Urine Albumin & Urine Creatinine: check overrides (or derive if UACR exists ONLY when explicitly paired)
+    # Urine Albumin & Urine Creatinine: prefer explicit overrides, then direct measurements, then UACR fallback
     if overrides and overrides.urine_albumin_ug_ml is not None:
         mapped["urine_albumin_ug_ml"] = float(overrides.urine_albumin_ug_ml)
+    elif latest_by_type.get("urine_albumin") is not None and latest_by_type["urine_albumin"].numeric_value is not None:
+        ua_obs = latest_by_type["urine_albumin"]
+        mapped["urine_albumin_ug_ml"] = float(ua_obs.numeric_value)
+        source_ids.append(ua_obs.id)
     else:
         uacr_obs = latest_by_type.get("uacr")
         if uacr_obs is not None and uacr_obs.numeric_value is not None:
-            # Preserve exact UACR ratio using reference urine_creatinine = 100 mg/dL when UACR is recorded
             mapped["urine_albumin_ug_ml"] = float(uacr_obs.numeric_value)
             mapped["urine_creatinine_mg_dl"] = 100.0
             source_ids.append(uacr_obs.id)
@@ -311,6 +368,10 @@ def prepare_published_model_inputs(
     if "urine_creatinine_mg_dl" not in mapped:
         if overrides and overrides.urine_creatinine_mg_dl is not None:
             mapped["urine_creatinine_mg_dl"] = float(overrides.urine_creatinine_mg_dl)
+        elif latest_by_type.get("urine_creatinine") is not None and latest_by_type["urine_creatinine"].numeric_value is not None:
+            ucr_obs = latest_by_type["urine_creatinine"]
+            mapped["urine_creatinine_mg_dl"] = float(ucr_obs.numeric_value)
+            source_ids.append(ucr_obs.id)
         else:
             missing.append("urine_creatinine_mg_dl")
 
@@ -362,13 +423,36 @@ def prepare_published_model_inputs(
         else:
             mapped["egfr_change_from_baseline"] = 0.0
 
+    unique_source_ids = sorted(set(source_ids))
+    stale_source = False
+    raw_sel = getattr(assessment, "selected_observation_ids_json", None)
+    if raw_sel:
+        try:
+            frozen_ids = set(json.loads(raw_sel))
+            if frozen_ids and not set(unique_source_ids).issubset(frozen_ids):
+                stale_source = True
+        except Exception:
+            pass
+
+    digest_payload = json.dumps(
+        {
+            "assessment_id": assessment.id,
+            "cutoff": cutoff_utc.isoformat(),
+            "mapped_inputs": mapped,
+            "source_observation_ids": unique_source_ids,
+        },
+        sort_keys=True,
+    ).encode("utf-8")
+    source_digest = hashlib.sha256(digest_payload).hexdigest()
+
     status_resp = get_research_model_status()
-    eligible = len(missing) == 0 and status_resp.available
-    notice = (
-        "All 23 published-model features are mapped and ready for synthetic research inference."
-        if len(missing) == 0
-        else f"Missing required inputs for published model: {', '.join(missing)}."
-    )
+    eligible = len(missing) == 0 and status_resp.available and not stale_source
+    if stale_source:
+        notice = "Patient observations changed after assessment snapshot preparation; create a new assessment to refresh source records."
+    elif len(missing) == 0:
+        notice = "All 23 published-model features are mapped and ready for synthetic research inference."
+    else:
+        notice = f"Missing required inputs for published model: {', '.join(missing)}."
 
     return ResearchReadinessResponse(
         assessment_id=assessment.id,
@@ -377,11 +461,65 @@ def prepare_published_model_inputs(
         is_synthetic_patient=patient.is_synthetic,
         eligible_for_research_inference=eligible,
         research_model_available=status_resp.available,
+        stale_source=stale_source,
+        source_digest=source_digest,
         missing_inputs=missing,
         mapped_inputs=mapped,
-        source_observation_ids=sorted(set(source_ids)),
+        source_observation_ids=unique_source_ids,
         notice=notice,
     )
+
+
+def _to_result_response(
+    record: ResearchPrediction,
+    *,
+    patient_code: str,
+    reused_persisted: bool = False,
+) -> ResearchPredictionResultResponse:
+    return ResearchPredictionResultResponse(
+        research_prediction_id=record.id,
+        prediction_executed=True,
+        reused_persisted=reused_persisted,
+        assessment_id=record.assessment_id,
+        patient_id=record.patient_id,
+        patient_code=patient_code,
+        target=record.prediction_target,
+        horizon_months=record.prediction_horizon_months,
+        model_family=record.model_family,
+        model_bundle_identity=record.model_bundle_identity,
+        model_bundle_sha256=record.model_bundle_sha256,
+        feature_contract_version=record.feature_contract_version,
+        source_digest=record.source_digest,
+        gradient_boosting_probability=record.gradient_boosting_probability,
+        gradient_boosting_class=record.gradient_boosting_class,
+        logistic_regression_probability=record.logistic_regression_probability,
+        logistic_regression_class=record.logistic_regression_class,
+        derived_features=json.loads(record.derived_features_json),
+        source_observation_ids=json.loads(record.source_observation_ids_json),
+        assessment_cutoff_at=record.assessment_cutoff_at,
+        predicted_at_utc=_to_utc(record.executed_at).isoformat(),
+        limitations=record.limitations,
+    )
+
+
+def get_persisted_research_prediction(
+    session: Session,
+    *,
+    assessment_id: str,
+) -> Optional[ResearchPredictionResultResponse]:
+    assessment = get_assessment_or_404(session, assessment_id)
+    patient = session.get(Patient, assessment.patient_id)
+    if patient is None:
+        return None
+    record = session.scalar(
+        select(ResearchPrediction)
+        .where(ResearchPrediction.assessment_id == assessment.id)
+        .order_by(ResearchPrediction.executed_at.desc())
+        .limit(1)
+    )
+    if record is None:
+        return None
+    return _to_result_response(record, patient_code=patient.patient_code, reused_persisted=True)
 
 
 def execute_research_prediction(
@@ -399,7 +537,13 @@ def execute_research_prediction(
         raise ApiError(
             status_code=503,
             code="RESEARCH_MODEL_UNAVAILABLE",
-            message="Published synthetic research inference service (port 8780) is unavailable.",
+            message="Published synthetic research inference service is unavailable.",
+        )
+    if readiness.stale_source:
+        raise ApiError(
+            status_code=409,
+            code="STALE_ASSESSMENT_SOURCE",
+            message="Patient observations changed after assessment snapshot preparation; create a new assessment.",
         )
     if readiness.missing_inputs:
         raise ApiError(
@@ -409,21 +553,49 @@ def execute_research_prediction(
         )
 
     assessment = get_assessment_or_404(session, assessment_id)
+
+    # Idempotently reuse persisted research prediction if source_digest and bundle match
+    if readiness.source_digest:
+        existing = session.scalar(
+            select(ResearchPrediction).where(
+                ResearchPrediction.assessment_id == assessment.id,
+                ResearchPrediction.source_digest == readiness.source_digest,
+                ResearchPrediction.model_bundle_sha256 == EXPECTED_PUBLISHED_BUNDLE_SHA256,
+            )
+        )
+        if existing is not None:
+            return _to_result_response(
+                existing,
+                patient_code=readiness.patient_code,
+                reused_persisted=True,
+            )
+
     base_url = settings.research_inference_url.rstrip("/")
-    try:
-        pred_raw = _http_post_json(f"{base_url}/api/predict-published", readiness.mapped_inputs)
-    except urllib.error.HTTPError as exc:
-        raise ApiError(
-            status_code=502,
-            code="RESEARCH_INFERENCE_REJECTED",
-            message=f"Published inference service rejected input ({exc.code}).",
-        ) from exc
-    except Exception as exc:
-        raise ApiError(
-            status_code=503,
-            code="RESEARCH_INFERENCE_FAILED",
-            message="Failed to reach published synthetic research inference service.",
-        ) from exc
+    if _is_embedded_mode(base_url):
+        try:
+            pred_raw = evaluate_published_bundle(readiness.mapped_inputs)
+        except BundleIntegrityError as exc:
+            raise ApiError(
+                status_code=503,
+                code="RESEARCH_MODEL_UNAVAILABLE",
+                message=f"Published research bundle integrity error: {exc}",
+            ) from exc
+    else:
+        _validate_localhost_url(base_url)
+        try:
+            pred_raw = _http_post_json(f"{base_url}/api/predict-published", readiness.mapped_inputs)
+        except urllib.error.HTTPError as exc:
+            raise ApiError(
+                status_code=502,
+                code="RESEARCH_INFERENCE_REJECTED",
+                message=f"Published inference service rejected input ({exc.code}).",
+            ) from exc
+        except Exception as exc:
+            raise ApiError(
+                status_code=503,
+                code="RESEARCH_INFERENCE_FAILED",
+                message="Failed to reach published synthetic research inference service.",
+            ) from exc
 
     gb_prob = float(pred_raw["gradient_boosting_probability"])
     lr_prob = float(pred_raw["logistic_regression_probability"])
@@ -434,6 +606,48 @@ def execute_research_prediction(
             message="Published inference returned invalid probability values.",
         )
 
+    bundle_sha = str(pred_raw["model_bundle_sha256"])
+    if bundle_sha != EXPECTED_PUBLISHED_BUNDLE_SHA256:
+        raise ApiError(
+            status_code=503,
+            code="RESEARCH_BUNDLE_HASH_MISMATCH",
+            message="Published model bundle SHA-256 verification failed.",
+        )
+
+    limitations_text = (
+        "SYNTHETIC RESEARCH INFERENCE ONLY · NOT JUDGE-APPROVED · "
+        "NOT CLINICALLY VALIDATED · NOT INTENDED FOR DIAGNOSIS OR TREATMENT. "
+        + str(pred_raw.get("limitations") or "")
+    )
+    executed_at_dt = datetime.now(timezone.utc)
+    record = ResearchPrediction(
+        assessment_id=assessment.id,
+        patient_id=readiness.patient_id,
+        executed_by_user_id=staff_user.id,
+        model_bundle_identity=str(pred_raw["model_bundle_identity"]),
+        model_bundle_sha256=bundle_sha,
+        model_family=str(pred_raw["model_family"]),
+        feature_contract_version="published_gh_pages_v1",
+        feature_snapshot_json=json.dumps(
+            pred_raw.get("feature_vector") or readiness.mapped_inputs, sort_keys=True
+        ),
+        derived_features_json=json.dumps(pred_raw["derived_features"], sort_keys=True),
+        source_observation_ids_json=json.dumps(readiness.source_observation_ids),
+        source_digest=readiness.source_digest or "",
+        gradient_boosting_probability=gb_prob,
+        gradient_boosting_class=int(pred_raw["gradient_boosting_class"]),
+        logistic_regression_probability=lr_prob,
+        logistic_regression_class=int(pred_raw["logistic_regression_class"]),
+        prediction_target=str(pred_raw["target"]),
+        prediction_horizon_months=int(pred_raw["horizon_months"]),
+        classification="SYNTHETIC_RESEARCH_INFERENCE_ONLY",
+        limitations=limitations_text,
+        assessment_cutoff_at=assessment.assessment_cutoff_at,
+        executed_at=executed_at_dt,
+    )
+    session.add(record)
+    session.flush()
+
     AuditEventRepository(session).create(
         AuditEventCreate(
             actor_user_id=staff_user.id,
@@ -443,34 +657,11 @@ def execute_research_prediction(
             outcome="SUCCESS",
             request_id=request_id,
             summary=(
-                f"Synthetic research inference executed for {readiness.patient_code}: "
-                f"GBDT={gb_prob:.4f}, LR={lr_prob:.4f}, bundle={str(pred_raw['model_bundle_sha256'])[:12]}."
+                f"Synthetic research inference persisted ({record.id}) for {readiness.patient_code}: "
+                f"GBDT={gb_prob:.4f}, LR={lr_prob:.4f}, bundle={bundle_sha[:12]}."
             ),
         )
     )
     session.commit()
 
-    return ResearchPredictionResultResponse(
-        prediction_executed=True,
-        assessment_id=assessment.id,
-        patient_id=readiness.patient_id,
-        patient_code=readiness.patient_code,
-        target=str(pred_raw["target"]),
-        horizon_months=int(pred_raw["horizon_months"]),
-        model_family=str(pred_raw["model_family"]),
-        model_bundle_identity=str(pred_raw["model_bundle_identity"]),
-        model_bundle_sha256=str(pred_raw["model_bundle_sha256"]),
-        gradient_boosting_probability=gb_prob,
-        gradient_boosting_class=int(pred_raw["gradient_boosting_class"]),
-        logistic_regression_probability=lr_prob,
-        logistic_regression_class=int(pred_raw["logistic_regression_class"]),
-        derived_features=dict(pred_raw["derived_features"]),
-        source_observation_ids=readiness.source_observation_ids,
-        assessment_cutoff_at=assessment.assessment_cutoff_at,
-        predicted_at_utc=str(pred_raw["predicted_at_utc"]),
-        limitations=(
-            "SYNTHETIC RESEARCH INFERENCE ONLY · NOT JUDGE-APPROVED · "
-            "NOT CLINICALLY VALIDATED · NOT INTENDED FOR DIAGNOSIS OR TREATMENT. "
-            + str(pred_raw.get("limitations") or "")
-        ),
-    )
+    return _to_result_response(record, patient_code=readiness.patient_code, reused_persisted=False)

@@ -39,6 +39,7 @@ from app.services.research_inference_service import (
     ResearchPredictRequest,
     ResearchReadinessResponse,
     execute_research_prediction,
+    get_persisted_research_prediction,
     prepare_published_model_inputs,
 )
 
@@ -267,6 +268,18 @@ def get_research_readiness_route(
     db: Session = Depends(get_db),
 ) -> ResearchReadinessResponse:
     return prepare_published_model_inputs(db, assessment_id=assessment_id)
+
+
+@router.get(
+    "/{assessment_id}/research-prediction",
+    response_model=Optional[ResearchPredictionResultResponse],
+)
+def get_research_prediction_route(
+    assessment_id: str,
+    _staff: User = Depends(require_clinical_staff),
+    db: Session = Depends(get_db),
+) -> Optional[ResearchPredictionResultResponse]:
+    return get_persisted_research_prediction(db, assessment_id=assessment_id)
 
 
 @router.post(

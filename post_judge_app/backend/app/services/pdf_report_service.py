@@ -114,6 +114,7 @@ def build_assessment_pdf(
     responsible_staff_name: Optional[str],
     snapshot: dict[str, Any],
     snapshot_sha256: str,
+    research_prediction: Optional[dict[str, Any]] = None,
 ) -> bytes:
     """Render a calm, medical-document synthetic assessment report using ReportLab."""
     buffer = BytesIO()
@@ -364,6 +365,83 @@ def build_assessment_pdf(
             body_style,
         )
     )
+
+    if research_prediction:
+        story.append(
+            Paragraph(
+                "Synthetic Research Model Output (Not Judge-Approved / Not Clinically Validated)",
+                section_style,
+            )
+        )
+        rp_table = Table(
+            [
+                [
+                    Paragraph(
+                        f"<b>Model Family:</b> {_safe(research_prediction.get('model_family'))}",
+                        body_style,
+                    ),
+                    Paragraph(
+                        f"<b>Classification:</b> {_safe(research_prediction.get('classification'))}",
+                        body_style,
+                    ),
+                ],
+                [
+                    Paragraph(
+                        f"<b>Research Target:</b> {_safe(research_prediction.get('prediction_target'))} "
+                        f"({_safe(research_prediction.get('prediction_horizon_months'))}-month horizon)",
+                        body_style,
+                    ),
+                    Paragraph(
+                        f"<b>Executed At:</b> {_safe(_fmt_iso_ist(research_prediction.get('executed_at')))}",
+                        body_style,
+                    ),
+                ],
+                [
+                    Paragraph(
+                        f"<b>Gradient Boosting Output:</b> "
+                        f"{float(research_prediction.get('gradient_boosting_probability', 0.0)) * 100:.2f}% "
+                        f"(class {int(research_prediction.get('gradient_boosting_class', 0))})",
+                        body_style,
+                    ),
+                    Paragraph(
+                        f"<b>Logistic Regression Output:</b> "
+                        f"{float(research_prediction.get('logistic_regression_probability', 0.0)) * 100:.2f}% "
+                        f"(class {int(research_prediction.get('logistic_regression_class', 0))})",
+                        body_style,
+                    ),
+                ],
+                [
+                    Paragraph(
+                        f"<b>Bundle Identity:</b> {_safe(research_prediction.get('model_bundle_identity'))}",
+                        body_style,
+                    ),
+                    Paragraph(
+                        f"<b>Bundle SHA-256:</b> {_safe(str(research_prediction.get('model_bundle_sha256', ''))[:24])}...",
+                        body_style,
+                    ),
+                ],
+            ],
+            colWidths=[87 * mm, 87 * mm],
+        )
+        rp_table.setStyle(
+            TableStyle(
+                [
+                    ("BACKGROUND", (0, 0), (-1, -1), ALT_ROW),
+                    ("BOX", (0, 0), (-1, -1), 0.5, BORDER_GRAY),
+                    ("INNERGRID", (0, 0), (-1, -1), 0.35, BORDER_GRAY),
+                    ("VALIGN", (0, 0), (-1, -1), "TOP"),
+                    ("PADDING", (0, 0), (-1, -1), 5),
+                ]
+            )
+        )
+        story.append(rp_table)
+        story.append(Spacer(1, 4))
+        story.append(
+            Paragraph(
+                f"<b>Research Limitations:</b> {_safe(research_prediction.get('limitations'))}",
+                disclaimer_style,
+            )
+        )
 
     # 9. Report Information
     story.append(Paragraph("Report Information", section_style))
