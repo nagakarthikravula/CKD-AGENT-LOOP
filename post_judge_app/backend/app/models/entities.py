@@ -760,6 +760,17 @@ class ResearchPrediction(Base):
     gradient_boosting_class: Mapped[int] = mapped_column(Integer, nullable=False)
     logistic_regression_probability: Mapped[float] = mapped_column(Float, nullable=False)
     logistic_regression_class: Mapped[int] = mapped_column(Integer, nullable=False)
+    primary_model_identity: Mapped[str] = mapped_column(
+        String(160),
+        nullable=False,
+        default="GradientBoostingClassifier (55 trees, published POC)",
+    )
+    primary_model_probability: Mapped[float] = mapped_column(Float, nullable=False)
+    prediction_score_percent: Mapped[float] = mapped_column(Float, nullable=False)
+    risk_category: Mapped[str] = mapped_column(String(32), nullable=False)
+    risk_band_version: Mapped[str] = mapped_column(
+        String(64), nullable=False, default="demo-bands-v1"
+    )
     prediction_target: Mapped[str] = mapped_column(String(100), nullable=False)
     prediction_horizon_months: Mapped[int] = mapped_column(Integer, nullable=False)
     classification: Mapped[str] = mapped_column(

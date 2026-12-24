@@ -122,6 +122,12 @@ export function SystemStatusPage() {
               <StatusBadge tone={researchModel?.available ? "success" : "warning"}>
                 {researchModel?.available ? "Available (Research Only)" : "Unavailable"}
               </StatusBadge>
+              {researchModel && (
+                <div className="muted-text" style={{ fontSize: "0.78rem", marginTop: "6px" }}>
+                  Primary: {researchModel.primary_model_identity ?? "GradientBoostingClassifier"} · Risk Bands:{" "}
+                  <code>{researchModel.risk_band_version ?? "demo-bands-v1"}</code>
+                </div>
+              )}
             </div>
           </div>
 

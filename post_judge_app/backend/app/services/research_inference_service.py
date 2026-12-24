@@ -22,6 +22,12 @@ from app.research_model.evaluator import (
     evaluate_published_bundle,
     get_bundle_health,
 )
+from app.research_model.risk_classification import (
+    PRIMARY_RESEARCH_MODEL_IDENTITY,
+    RISK_BAND_CONFIG_VERSION,
+    classify_research_risk,
+    validate_probability,
+)
 from app.schemas.persistence import AuditEventCreate
 from app.services.assessment_service import get_assessment_or_404
 
@@ -64,6 +70,8 @@ class ResearchModelStatusResponse(BaseModel):
     clinically_validated: bool = False
     approved_clinical_model_available: bool = False
     model_family: str = "GradientBoostingClassifier (55 trees) + LogisticRegression"
+    primary_model_identity: str = PRIMARY_RESEARCH_MODEL_IDENTITY
+    risk_band_version: str = RISK_BAND_CONFIG_VERSION
     bundle_identity: Optional[str] = None
     bundle_sha256: Optional[str] = None
     target: str = "simulated_decline_5pct_12m"
@@ -120,6 +128,12 @@ class ResearchPredictionResultResponse(BaseModel):
     gradient_boosting_class: int
     logistic_regression_probability: float
     logistic_regression_class: int
+    primary_model_identity: str = PRIMARY_RESEARCH_MODEL_IDENTITY
+    primary_model_probability: float
+    prediction_score_percent: float
+    risk_category: Literal["Low Risk", "Moderate Risk", "High Risk"]
+    risk_band_code: Literal["LOW", "MODERATE", "HIGH"]
+    risk_band_version: str = RISK_BAND_CONFIG_VERSION
     derived_features: dict[str, Any]
     source_observation_ids: list[str]
     assessment_cutoff_at: datetime
@@ -500,6 +514,11 @@ def _to_result_response(
     patient_code: str,
     reused_persisted: bool = False,
 ) -> ResearchPredictionResultResponse:
+    band_code: Literal["LOW", "MODERATE", "HIGH"] = (
+        "LOW"
+        if record.risk_category == "Low Risk"
+        else ("MODERATE" if record.risk_category == "Moderate Risk" else "HIGH")
+    )
     return ResearchPredictionResultResponse(
         research_prediction_id=record.id,
         prediction_executed=True,
@@ -518,6 +537,12 @@ def _to_result_response(
         gradient_boosting_class=record.gradient_boosting_class,
         logistic_regression_probability=record.logistic_regression_probability,
         logistic_regression_class=record.logistic_regression_class,
+        primary_model_identity=record.primary_model_identity,
+        primary_model_probability=record.primary_model_probability,
+        prediction_score_percent=record.prediction_score_percent,
+        risk_category=record.risk_category,  # type: ignore[arg-type]
+        risk_band_code=band_code,
+        risk_band_version=record.risk_band_version,
         derived_features=json.loads(record.derived_features_json),
         source_observation_ids=json.loads(record.source_observation_ids_json),
         assessment_cutoff_at=record.assessment_cutoff_at,
@@ -621,14 +646,16 @@ def execute_research_prediction(
                 message="Failed to reach published synthetic research inference service.",
             ) from exc
 
-    gb_prob = float(pred_raw["gradient_boosting_probability"])
-    lr_prob = float(pred_raw["logistic_regression_probability"])
-    if not (math.isfinite(gb_prob) and 0.0 <= gb_prob <= 1.0 and math.isfinite(lr_prob) and 0.0 <= lr_prob <= 1.0):
+    try:
+        gb_prob = validate_probability(pred_raw.get("gradient_boosting_probability"))
+        lr_prob = validate_probability(pred_raw.get("logistic_regression_probability"))
+        _band_code, risk_label, score_pct = classify_research_risk(gb_prob)
+    except ValueError as exc:
         raise ApiError(
             status_code=502,
             code="INVALID_RESEARCH_OUTPUT",
-            message="Published inference returned invalid probability values.",
-        )
+            message=f"Published inference returned invalid probability values: {exc}",
+        ) from exc
 
     bundle_sha = str(pred_raw["model_bundle_sha256"])
     if bundle_sha != EXPECTED_PUBLISHED_BUNDLE_SHA256:
@@ -662,6 +689,11 @@ def execute_research_prediction(
         gradient_boosting_class=int(pred_raw["gradient_boosting_class"]),
         logistic_regression_probability=lr_prob,
         logistic_regression_class=int(pred_raw["logistic_regression_class"]),
+        primary_model_identity=PRIMARY_RESEARCH_MODEL_IDENTITY,
+        primary_model_probability=gb_prob,
+        prediction_score_percent=score_pct,
+        risk_category=risk_label,
+        risk_band_version=RISK_BAND_CONFIG_VERSION,
         prediction_target=str(pred_raw["target"]),
         prediction_horizon_months=int(pred_raw["horizon_months"]),
         classification="SYNTHETIC_RESEARCH_INFERENCE_ONLY",

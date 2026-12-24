@@ -23,7 +23,7 @@ test.describe("Jatayuu CKD Package 5 Operational Workflows", () => {
     await expect(page).toHaveURL(/\/staff\/dashboard$/);
 
     // P5-W01 & P5-W02: Worklist lifecycle & Capacity persistence
-    await page.getByRole("link", { name: "Worklist" }).click();
+    await page.getByRole("link", { name: "Worklist", exact: true }).click();
     await expect(page).toHaveURL(/\/staff\/worklist$/);
     await expect(page.getByText("Operational Queue Only:")).toBeVisible();
 

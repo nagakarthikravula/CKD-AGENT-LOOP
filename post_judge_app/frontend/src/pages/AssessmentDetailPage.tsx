@@ -3,6 +3,7 @@ import { Link, useParams } from "react-router-dom";
 import { Download, Eye, FileText } from "lucide-react";
 
 import { ExplainabilityPanel } from "../components/ExplainabilityPanel";
+import { PredictionScoreCard } from "../components/PredictionScoreCard";
 import { AlertBanner, Button, StateNotice, StatusBadge } from "../components/ui/Primitives";
 import { AppShellLayout } from "../layouts/AppShellLayout";
 import {
@@ -216,105 +217,61 @@ export function AssessmentDetailPage() {
               </StatusBadge>
             </div>
 
-            {/* Prominent Research Prediction Summary near the top */}
-            <section className="card" style={{ marginBottom: "18px", background: "var(--color-bg)" }}>
-              <div className="card-header" style={{ flexWrap: "wrap", gap: "8px" }}>
-                <h3 className="card-title">Synthetic Research Inference (Published Model)</h3>
-                <StatusBadge
-                  tone={
-                    researchPred
-                      ? "success"
-                      : researchReadiness?.eligible_for_research_inference
-                        ? "info"
-                        : "warning"
-                  }
-                >
-                  {researchPred
-                    ? "Saved Research Result"
-                    : researchReadiness?.eligible_for_research_inference
+            {/* Prominent Single-Score Prediction Summary near the top */}
+            {researchPred ? (
+              <div style={{ marginBottom: "18px" }}>
+                <PredictionScoreCard prediction={researchPred} />
+                <details style={{ marginTop: "8px", fontSize: "0.82rem", color: "var(--color-text-muted)" }}>
+                  <summary style={{ cursor: "pointer", fontWeight: 600 }}>
+                    Research Methodology &amp; Reference Details
+                  </summary>
+                  <div style={{ marginTop: "6px", display: "grid", gap: "4px" }}>
+                    <div>Assessment Reference: <code>{results.assessment_id}</code> · Primary Model: {researchPred.primary_model_identity}</div>
+                    <div>Risk Band Config: <code>{researchPred.risk_band_version}</code> · Target: <code>{researchPred.target}</code></div>
+                  </div>
+                </details>
+              </div>
+            ) : (
+              <section className="card" style={{ marginBottom: "18px", background: "var(--color-bg)" }}>
+                <div className="card-header" style={{ flexWrap: "wrap", gap: "8px" }}>
+                  <h3 className="card-title">Kidney Function Decline Prediction</h3>
+                  <StatusBadge
+                    tone={researchReadiness?.eligible_for_research_inference ? "info" : "warning"}
+                  >
+                    {researchReadiness?.eligible_for_research_inference
                       ? "Ready to Generate"
                       : "Additional Information Required"}
-                </StatusBadge>
-              </div>
-
-              <AlertBanner tone="warning">
-                <strong>
-                  SYNTHETIC RESEARCH INFERENCE ONLY · NOT JUDGE-APPROVED · NOT CLINICALLY VALIDATED · NOT INTENDED FOR DIAGNOSIS OR TREATMENT
-                </strong>
-                <br />
-                Simulated target: 12-month 5% eGFR decline (not a clinical diagnosis or CKD stage).
-              </AlertBanner>
-
-              {researchErr && <AlertBanner tone="error">{researchErr}</AlertBanner>}
-
-              {researchPred ? (
-                <>
-                  <div className="stats-grid" style={{ marginTop: "12px", marginBottom: "10px" }}>
-                    <div className="card stat-card">
-                      <div>
-                        <div className="stat-label">Gradient Boosting Estimate</div>
-                        <div className="stat-value" data-testid="research-gb-prob">
-                          {(researchPred.gradient_boosting_probability * 100).toFixed(2)}%
-                        </div>
-                        <div className="muted-text" style={{ fontSize: "0.82rem" }}>
-                          Research Class: {researchPred.gradient_boosting_class} · 12-month horizon
-                        </div>
-                      </div>
-                    </div>
-                    <div className="card stat-card">
-                      <div>
-                        <div className="stat-label">Logistic Regression Estimate</div>
-                        <div className="stat-value" data-testid="research-lr-prob">
-                          {(researchPred.logistic_regression_probability * 100).toFixed(2)}%
-                        </div>
-                        <div className="muted-text" style={{ fontSize: "0.82rem" }}>
-                          Research Class: {researchPred.logistic_regression_class} · 12-month horizon
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                  <div style={{ fontSize: "0.84rem", color: "var(--color-text-muted)" }}>
-                    Saved result · Executed at {new Date(researchPred.predicted_at_utc).toLocaleString()}
-                  </div>
-                </>
-              ) : (
-                <>
-                  {researchReadiness && researchReadiness.missing_inputs.length > 0 && (
-                    <p style={{ fontSize: "0.88rem", color: "var(--color-text-muted)", margin: "10px 0" }}>
-                      <strong>Additional measurements required:</strong>{" "}
-                      {researchReadiness.missing_inputs.join(", ")}.{" "}
-                      <Link to={`/staff/patients/${results.patient_id}`}>
-                        Record Clinical Observations
-                      </Link>
-                    </p>
-                  )}
-                  <div style={{ marginTop: "10px" }}>
-                    <Button
-                      size="sm"
-                      onClick={() => void handleRunResearchPrediction()}
-                      disabled={researchBusy || !researchReadiness?.eligible_for_research_inference}
-                    >
-                      {researchBusy ? "Generating Prediction..." : "Generate Research Prediction"}
-                    </Button>
-                  </div>
-                </>
-              )}
-
-              <details style={{ marginTop: "12px", fontSize: "0.82rem", color: "var(--color-text-muted)" }}>
-                <summary style={{ cursor: "pointer", fontWeight: 600 }}>
-                  Research Methodology &amp; Reference Details
-                </summary>
-                <div style={{ marginTop: "6px", display: "grid", gap: "4px" }}>
-                  <div>Assessment Reference: <code>{results.assessment_id}</code> · Schema: {results.input_schema_version}</div>
-                  {researchPred && (
-                    <div>
-                      Model: {researchPred.model_family} · Target: <code>{researchPred.target}</code> · Bundle SHA-256:{" "}
-                      <code>{researchPred.model_bundle_sha256.slice(0, 16)}...</code>
-                    </div>
-                  )}
+                  </StatusBadge>
                 </div>
-              </details>
-            </section>
+
+                <AlertBanner tone="warning">
+                  <strong>
+                    SYNTHETIC RESEARCH INFERENCE ONLY · NOT JUDGE-APPROVED · NOT CLINICALLY VALIDATED · NOT INTENDED FOR DIAGNOSIS OR TREATMENT
+                  </strong>
+                </AlertBanner>
+
+                {researchErr && <AlertBanner tone="error">{researchErr}</AlertBanner>}
+
+                {researchReadiness && researchReadiness.missing_inputs.length > 0 && (
+                  <p style={{ fontSize: "0.88rem", color: "var(--color-text-muted)", margin: "10px 0" }}>
+                    <strong>Additional measurements required:</strong>{" "}
+                    {researchReadiness.missing_inputs.join(", ")}.{" "}
+                    <Link to={`/staff/patients/${results.patient_id}`}>
+                      Record Clinical Observations
+                    </Link>
+                  </p>
+                )}
+                <div style={{ marginTop: "10px" }}>
+                  <Button
+                    size="sm"
+                    onClick={() => void handleRunResearchPrediction()}
+                    disabled={researchBusy || !researchReadiness?.eligible_for_research_inference}
+                  >
+                    {researchBusy ? "Generating Prediction..." : "Generate Research Prediction"}
+                  </Button>
+                </div>
+              </section>
+            )}
 
             {/* Compact Single Patient Summary Card */}
             <div className="card" style={{ background: "var(--color-bg)", marginBottom: "18px" }}>

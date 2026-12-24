@@ -104,11 +104,11 @@ test.describe("APP-PRE6-005 Published Research Model Integration", () => {
       fullPage: true,
     });
     await page.getByRole("button", { name: "Generate Assessment Result" }).click();
-    await expect(
-      page.getByText("Assessment Completed — Research Prediction Generated")
-    ).toBeVisible();
-    await expect(page.getByText("Gradient Boosting Probability")).toBeVisible();
-    await expect(page.getByText("Logistic Regression Probability")).toBeVisible();
+    await expect(page.getByText("Assessment Completed")).toBeVisible();
+    await expect(page.getByText("Kidney Function Decline Prediction")).toBeVisible();
+    await expect(page.getByTestId("prediction-score-percent")).toContainText("%");
+    await expect(page.getByText(/Low Risk|Moderate Risk|High Risk/).first()).toBeVisible();
+    await expect(page.getByText("Logistic Regression Estimate")).toHaveCount(0);
 
     await page.screenshot({
       path: `${ARTIFACT_DIR}/final_auto_prediction_result.png`,
@@ -118,31 +118,30 @@ test.describe("APP-PRE6-005 Published Research Model Integration", () => {
     await page.getByRole("link", { name: "View Full Results" }).click();
     await expect(page).toHaveURL(/\/staff\/assessments\/.+/);
 
-    // Verify Research Inference card & mandatory warning (persisted automatically)
-    await expect(page.getByText("Synthetic Research Inference (Published Model)")).toBeVisible();
-    await expect(
-      page.getByText(/SYNTHETIC RESEARCH INFERENCE ONLY · NOT JUDGE-APPROVED/i)
-    ).toBeVisible();
-    await expect(page.getByText("Gradient Boosting")).toBeVisible();
-    await expect(page.getByText("Logistic Regression")).toBeVisible();
+    // Single primary prediction card + accessible progressbar
+    await expect(page.getByText("Kidney Function Decline Prediction")).toBeVisible();
+    await expect(page.getByRole("progressbar")).toBeVisible();
+    await expect(page.getByTestId("prediction-score-percent")).toContainText("%");
+    await expect(page.getByText("Logistic Regression Estimate")).toHaveCount(0);
 
     // Persistence across browser reload
     await page.reload();
-    await expect(page.getByText("Gradient Boosting")).toBeVisible();
-    await expect(page.getByText("Logistic Regression")).toBeVisible();
+    await expect(page.getByText("Kidney Function Decline Prediction")).toBeVisible();
+    await expect(page.getByTestId("prediction-score-percent")).toContainText("%");
     await page.screenshot({
       path: `${ARTIFACT_DIR}/final32_assessment_results.png`,
       fullPage: true,
     });
 
-    // Generate PDF report containing research model output
+    // Generate PDF report containing single primary score & risk category
     await page.getByRole("button", { name: "Generate PDF Report" }).click();
     await expect(page.getByText(/PDF report generated/)).toBeVisible();
 
-    // Assessment History displays "Completed" and GBDT/LR estimates
+    // Assessment History displays "Completed" and single score + risk category
     await page.getByRole("link", { name: "Assessment History" }).last().click();
     await expect(page).toHaveURL(/\/staff\/assessments$/);
     await expect(page.getByText("Completed", { exact: true }).first()).toBeVisible();
+    await expect(page.getByText(/% · (Low|Moderate|High) Risk/).first()).toBeVisible();
     await page.screenshot({
       path: `${ARTIFACT_DIR}/final33_assessment_history.png`,
       fullPage: true,

@@ -570,6 +570,9 @@ class AssessmentRecordResponse(BaseModel):
     has_research_prediction: bool = False
     research_gradient_boosting_probability: Optional[float] = None
     research_logistic_regression_probability: Optional[float] = None
+    research_prediction_score_percent: Optional[float] = None
+    research_risk_category: Optional[str] = None
+    research_risk_band_version: Optional[str] = None
     research_executed_at: Optional[datetime] = None
 
 

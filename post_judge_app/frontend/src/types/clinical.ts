@@ -204,6 +204,9 @@ export interface AssessmentRecord {
   has_research_prediction?: boolean;
   research_gradient_boosting_probability?: number | null;
   research_logistic_regression_probability?: number | null;
+  research_prediction_score_percent?: number | null;
+  research_risk_category?: string | null;
+  research_risk_band_version?: string | null;
   research_executed_at?: string | null;
 }
 
@@ -493,6 +496,8 @@ export interface ResearchModelStatusResponse {
   clinically_validated: boolean;
   approved_clinical_model_available: boolean;
   model_family: string;
+  primary_model_identity?: string;
+  risk_band_version?: string;
   bundle_identity: string | null;
   bundle_sha256: string | null;
   target: string;
@@ -534,6 +539,12 @@ export interface ResearchPredictionResultResponse {
   gradient_boosting_class: number;
   logistic_regression_probability: number;
   logistic_regression_class: number;
+  primary_model_identity: string;
+  primary_model_probability: number;
+  prediction_score_percent: number;
+  risk_category: "Low Risk" | "Moderate Risk" | "High Risk";
+  risk_band_code: "LOW" | "MODERATE" | "HIGH";
+  risk_band_version: string;
   derived_features: Record<string, unknown>;
   source_observation_ids: string[];
   assessment_cutoff_at: string;

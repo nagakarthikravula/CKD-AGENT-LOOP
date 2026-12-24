@@ -31,6 +31,12 @@ from app.research_model.evaluator import (
     evaluate_published_bundle,
     load_verified_published_bundle,
 )
+from app.research_model.risk_classification import (
+    PRIMARY_RESEARCH_MODEL_IDENTITY,
+    RISK_BAND_CONFIG_VERSION,
+    classify_research_risk,
+    validate_probability,
+)
 
 
 GOLDEN_EXPECTED: dict[str, tuple[float, float]] = {
@@ -241,3 +247,32 @@ def test_research_persistence_stale_check_pdf_and_migration(
         assert stale_exec.status_code == 409
 
     engine.dispose()
+
+
+def test_final_42_risk_boundaries_and_invalid_probabilities() -> None:
+    expected_bands = [
+        (0.00, "LOW", "Low Risk", 0.0),
+        (0.299999, "LOW", "Low Risk", 29.9999),
+        (0.30, "MODERATE", "Moderate Risk", 30.0),
+        (0.699999, "MODERATE", "Moderate Risk", 69.9999),
+        (0.70, "HIGH", "High Risk", 70.0),
+        (1.00, "HIGH", "High Risk", 100.0),
+    ]
+    for prob, exp_code, exp_label, exp_pct in expected_bands:
+        code, label, pct = classify_research_risk(prob)
+        assert code == exp_code
+        assert label == exp_label
+        assert abs(pct - exp_pct) < 1e-6
+
+    for bad in (-0.01, 1.01, float("nan"), float("inf"), float("-inf"), None, True):
+        with pytest.raises(ValueError):
+            validate_probability(bad)
+
+    # Verify all 3 risk bands across genuine golden synthetic vectors
+    bundle, _ = load_verified_published_bundle()
+    presets = {p["patient_id"]: p["values"] for p in bundle["presets"]}
+    assert classify_research_risk(evaluate_published_bundle(presets["SYN_003256"])["gradient_boosting_probability"])[1] == "Low Risk"
+    assert classify_research_risk(evaluate_published_bundle(presets["SYN_007221"])["gradient_boosting_probability"])[1] == "Moderate Risk"
+    assert classify_research_risk(evaluate_published_bundle(presets["SYN_002330"])["gradient_boosting_probability"])[1] == "High Risk"
+    assert PRIMARY_RESEARCH_MODEL_IDENTITY.startswith("GradientBoostingClassifier")
+    assert RISK_BAND_CONFIG_VERSION == "demo-bands-v1"

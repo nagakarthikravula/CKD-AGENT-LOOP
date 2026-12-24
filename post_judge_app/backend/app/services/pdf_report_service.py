@@ -398,21 +398,20 @@ def build_assessment_pdf(
                 ],
                 [
                     Paragraph(
-                        f"<b>Gradient Boosting Output:</b> "
-                        f"{float(research_prediction.get('gradient_boosting_probability', 0.0)) * 100:.2f}% "
-                        f"(class {int(research_prediction.get('gradient_boosting_class', 0))})",
+                        f"<b>Prediction Score:</b> "
+                        f"{float(research_prediction.get('prediction_score_percent', 0.0)):.2f}%",
                         body_style,
                     ),
                     Paragraph(
-                        f"<b>Logistic Regression Output:</b> "
-                        f"{float(research_prediction.get('logistic_regression_probability', 0.0)) * 100:.2f}% "
-                        f"(class {int(research_prediction.get('logistic_regression_class', 0))})",
+                        f"<b>Research Risk Category:</b> "
+                        f"{_safe(research_prediction.get('risk_category'))} "
+                        f"({_safe(research_prediction.get('risk_band_version'))})",
                         body_style,
                     ),
                 ],
                 [
                     Paragraph(
-                        f"<b>Bundle Identity:</b> {_safe(research_prediction.get('model_bundle_identity'))}",
+                        f"<b>Primary Model:</b> {_safe(research_prediction.get('primary_model_identity'))}",
                         body_style,
                     ),
                     Paragraph(

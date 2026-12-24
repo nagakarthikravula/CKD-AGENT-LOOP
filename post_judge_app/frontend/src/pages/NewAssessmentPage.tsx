@@ -10,6 +10,7 @@ import {
   TextField,
 } from "../components/ui/Primitives";
 import { AppShellLayout } from "../layouts/AppShellLayout";
+import { PredictionScoreCard } from "../components/PredictionScoreCard";
 import {
   ApiClientError,
   cancelAssessment,
@@ -392,76 +393,14 @@ export function NewAssessmentPage() {
             {researchResult ? (
               <>
                 <h2 style={{ margin: "0 0 8px", color: "var(--color-primary)" }}>
-                  Assessment Completed — Research Prediction Generated
+                  Assessment Completed
                 </h2>
                 <p style={{ margin: "0 0 14px", color: "var(--color-text-muted)" }}>
-                  Assessment ID: <code>{savedAssessment.id}</code> · Patient:{" "}
-                  <strong>{researchResult.patient_code}</strong> · Classification:{" "}
-                  <StatusBadge tone="info">SYNTHETIC_RESEARCH_ONLY</StatusBadge>
+                  Patient: <strong>{preparation?.patient.display_name ?? researchResult.patient_code}</strong> (
+                  {researchResult.patient_code})
                 </p>
 
-                <AlertBanner tone="warning">
-                  <strong>
-                    SYNTHETIC RESEARCH ONLY · NOT CLINICALLY VALIDATED · NOT JUDGE-APPROVED · NOT INTENDED FOR DIAGNOSIS OR TREATMENT
-                  </strong>
-                  <br />
-                  Approved Clinical Model: Unavailable (PREDICTION_ENABLED=false).
-                </AlertBanner>
-
-                <div
-                  className="stats-grid"
-                  style={{ marginTop: "16px", marginBottom: "16px", textAlign: "left" }}
-                >
-                  <div className="card stat-card">
-                    <div>
-                      <div className="stat-label">Gradient Boosting Probability</div>
-                      <div className="stat-value">
-                        {(researchResult.gradient_boosting_probability * 100).toFixed(2)}%
-                      </div>
-                      <div className="muted-text" style={{ fontSize: "0.82rem" }}>
-                        Class: {researchResult.gradient_boosting_class}
-                      </div>
-                    </div>
-                  </div>
-                  <div className="card stat-card">
-                    <div>
-                      <div className="stat-label">Logistic Regression Probability</div>
-                      <div className="stat-value">
-                        {(researchResult.logistic_regression_probability * 100).toFixed(2)}%
-                      </div>
-                      <div className="muted-text" style={{ fontSize: "0.82rem" }}>
-                        Class: {researchResult.logistic_regression_class}
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                <div
-                  style={{
-                    textAlign: "left",
-                    fontSize: "0.86rem",
-                    color: "var(--color-text-muted)",
-                    border: "1px solid var(--color-border)",
-                    borderRadius: "8px",
-                    padding: "12px 14px",
-                    marginBottom: "16px",
-                  }}
-                >
-                  <div>
-                    <strong>Model Identity:</strong> {researchResult.model_bundle_identity} (
-                    {researchResult.model_family})
-                  </div>
-                  <div>
-                    <strong>Prediction Target &amp; Horizon:</strong>{" "}
-                    <code>{researchResult.target}</code> ({researchResult.horizon_months}-month horizon)
-                  </div>
-                  <div>
-                    <strong>Assessment Reference Date:</strong>{" "}
-                    {new Date(researchResult.assessment_cutoff_at).toLocaleString()} ·{" "}
-                    <strong>Prediction Timestamp:</strong>{" "}
-                    {new Date(researchResult.predicted_at_utc).toLocaleString()}
-                  </div>
-                </div>
+                <PredictionScoreCard prediction={researchResult} />
 
                 <div
                   style={{

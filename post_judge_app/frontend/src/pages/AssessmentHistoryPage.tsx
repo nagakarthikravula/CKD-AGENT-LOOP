@@ -164,9 +164,9 @@ export function AssessmentHistoryPage() {
                       </td>
                       <td>
                         {a.has_research_prediction &&
-                        a.research_gradient_boosting_probability != null &&
-                        a.research_logistic_regression_probability != null
-                          ? `GBDT ${(a.research_gradient_boosting_probability * 100).toFixed(1)}% · LR ${(a.research_logistic_regression_probability * 100).toFixed(1)}% (Research Only)`
+                        a.research_prediction_score_percent != null &&
+                        a.research_risk_category
+                          ? `${a.research_prediction_score_percent.toFixed(2)}% · ${a.research_risk_category}`
                           : formatPredictionStatusLabel(a.prediction_status)}
                       </td>
                       <td>

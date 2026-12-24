@@ -79,6 +79,13 @@ def _to_response(
         research_logistic_regression_probability=(
             research_pred.logistic_regression_probability if research_pred else None
         ),
+        research_prediction_score_percent=(
+            research_pred.prediction_score_percent if research_pred else None
+        ),
+        research_risk_category=(research_pred.risk_category if research_pred else None),
+        research_risk_band_version=(
+            research_pred.risk_band_version if research_pred else None
+        ),
         research_executed_at=research_pred.executed_at if research_pred else None,
     )
 
