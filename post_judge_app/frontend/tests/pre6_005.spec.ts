@@ -20,8 +20,11 @@ test.describe("APP-PRE6-005 Published Research Model Integration", () => {
     await page.getByRole("button", { name: "Sign In" }).click();
     await expect(page).toHaveURL(/\/admin\/dashboard/);
 
-    await expect(page.getByText("Published Research Model")).toBeVisible();
-    await expect(page.getByText("Approved Clinical Model")).toBeVisible();
+    await expect(
+      page.getByText(/Published Research Model — Available \(Research Only\)/)
+    ).toBeVisible();
+    await expect(page.getByText("Published Research Model", { exact: true })).toBeVisible();
+    await expect(page.getByText("Approved Clinical Model", { exact: true })).toBeVisible();
     await expect(
       page.getByText("GradientBoostingClassifier (55 trees) + LogisticRegression")
     ).toBeVisible();

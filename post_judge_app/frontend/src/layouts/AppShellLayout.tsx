@@ -154,7 +154,7 @@ export function AppShellLayout({
 
           <div className="topbar-right">
             <span
-              title="Research prototype mode: predictions disabled"
+              title="Synthetic-only research prototype · Approved clinical predictions disabled"
               style={{
                 display: "inline-flex",
                 alignItems: "center",

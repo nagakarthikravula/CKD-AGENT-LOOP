@@ -63,7 +63,7 @@ export function StaffDashboardPage() {
         </div>
         <StatusBadge tone={researchModel?.available ? "info" : "warning"}>
           {researchModel?.available
-            ? "Synthetic Research Available · Approved Model Unavailable"
+            ? "Published Research Model — Available (Research Only) · Approved Model Unavailable"
             : "Model Unavailable · Predictions Disabled"}
         </StatusBadge>
       </div>

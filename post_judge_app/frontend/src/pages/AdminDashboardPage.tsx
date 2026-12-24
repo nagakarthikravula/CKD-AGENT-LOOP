@@ -149,7 +149,11 @@ export function AdminDashboardPage() {
               <h2>System & Staff Governance</h2>
               <p>Manage clinical staff access requests, monitor audit activity, and verify system readiness.</p>
             </div>
-            <StatusBadge tone="warning">Model Unavailable · Predictions Disabled</StatusBadge>
+            <StatusBadge tone={researchModel?.available ? "info" : "warning"}>
+              {researchModel?.available
+                ? "Published Research Model — Available (Research Only) · Approved Clinical Model — Unavailable"
+                : "Published Research Model — Unavailable · Approved Clinical Model — Unavailable"}
+            </StatusBadge>
           </div>
 
           <div className="stats-grid">
