@@ -20,11 +20,23 @@ test.describe("APP-PRE6-005 Published Research Model Integration", () => {
     await page.getByRole("button", { name: "Sign In" }).click();
     await expect(page).toHaveURL(/\/admin\/dashboard/);
 
+    await expect(page).toHaveTitle("Jatayuu-CKD");
+    const faviconHref = await page.locator('link[rel="icon"]').getAttribute("href");
+    expect(faviconHref).toBe("/favicon.svg");
+
     await expect(
       page.getByRole("heading", { name: /Good (morning|afternoon|evening), Administrator/ })
     ).toBeVisible();
     await expect(page.getByText("Prediction Service")).toBeVisible();
     await expect(page.getByText("Online")).toBeVisible();
+
+    const approvedRes = await page.request.get("http://127.0.0.1:8015/api/v1/models/approved");
+    expect(approvedRes.status()).toBe(503);
+
+    await page.screenshot({
+      path: `${ARTIFACT_DIR}/master_tune_admin_dashboard.png`,
+      fullPage: true,
+    });
 
     await page.goto("/admin/system-status");
     await expect(page.getByText("Prediction Service")).toBeVisible();
@@ -32,11 +44,8 @@ test.describe("APP-PRE6-005 Published Research Model Integration", () => {
     await page.locator("summary").click();
     await expect(page.getByText("simulated_decline_5pct_12m")).toBeVisible();
 
-    const approvedRes = await page.request.get("http://127.0.0.1:8015/api/v1/models/approved");
-    expect(approvedRes.status()).toBe(503);
-
     await page.screenshot({
-      path: `${ARTIFACT_DIR}/pre6_005_admin_dashboard.png`,
+      path: `${ARTIFACT_DIR}/master_tune_system_status.png`,
       fullPage: true,
     });
 

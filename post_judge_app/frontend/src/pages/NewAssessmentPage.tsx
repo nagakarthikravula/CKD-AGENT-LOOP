@@ -78,6 +78,7 @@ export function NewAssessmentPage() {
   const draftIdParam = searchParams.get("draftId") ?? "";
 
   const [patients, setPatients] = useState<PatientRecord[]>([]);
+  const [totalPatients, setTotalPatients] = useState(0);
   const [patientSearch, setPatientSearch] = useState("");
   const [searchingPatients, setSearchingPatients] = useState(false);
   const [selectedPatientId, setSelectedPatientId] = useState(initialPatientId);
@@ -144,6 +145,7 @@ export function NewAssessmentPage() {
       const pRes = await getPatients({ status: "active", limit: 100 });
       if (!active) return;
       setPatients(pRes.items);
+      setTotalPatients(pRes.total);
 
       if (draftIdParam) {
         const draft = await getAssessment(draftIdParam);
@@ -188,7 +190,10 @@ export function NewAssessmentPage() {
         limit: 100,
       })
         .then((res) => {
-          if (active) setPatients(res.items);
+          if (active) {
+            setPatients(res.items);
+            setTotalPatients(res.total);
+          }
         })
         .catch(() => {
           // Keep existing patient options if search fails temporarily.
@@ -565,6 +570,11 @@ export function NewAssessmentPage() {
                       </option>
                     ))}
                   </select>
+                  {totalPatients > patients.length && (
+                    <div className="muted-text" style={{ fontSize: "0.78rem", marginTop: "4px" }}>
+                      Showing {patients.length} of {totalPatients} active patients — use search to filter.
+                    </div>
+                  )}
                 </div>
               </div>
 
