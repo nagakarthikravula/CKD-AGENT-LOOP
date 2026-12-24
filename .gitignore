@@ -1,0 +1,30 @@
+# Virtual environments
+.venv/
+.venv_repro/
+venv/
+
+# Python cache
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# IDE
+.vscode/
+
+# Secrets
+.env
+.env.*
+
+# Generated data and reports
+data/
+outputs/
+reports/
+logs/
+
+# Data-derived metadata
+docs/DATA_DICTIONARY.csv
+docs/DATASET_CATALOG.csv
+
+# Generated packages
+*.zip
+dist/

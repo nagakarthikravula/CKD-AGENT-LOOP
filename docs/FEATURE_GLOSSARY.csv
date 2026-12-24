@@ -1,0 +1,42 @@
+column,description,unit,source,semantic_role
+participant_id,Original NHANES participant identifier,Identifier,NHANES,Identifier
+patient_id,Patient identifier within the dataset,Identifier,Pipeline assigned,Identifier
+age_years,Age of participant or simulated patient,years,NHANES / Simulation,Demographic
+sex,Recorded sex: male or female,Category,NHANES / Gaussian Copula,Demographic
+serum_creatinine_mg_dl,Serum creatinine concentration,mg/dL,Laboratory / Simulation,Clinical measurement
+bun_mg_dl,Blood urea nitrogen concentration,mg/dL,Laboratory / Simulation,Clinical measurement
+serum_albumin_g_dl,Serum albumin concentration,g/dL,Laboratory / Simulation,Clinical measurement
+urine_albumin_ug_ml,Urinary albumin concentration,ug/mL,Laboratory / Simulation,Clinical measurement
+urine_creatinine_mg_dl,Urinary creatinine concentration,mg/dL,Laboratory / Simulation,Clinical measurement
+uacr_mg_g,Urine albumin-to-creatinine ratio,mg/g,Reported NHANES / Derived synthetic,Kidney marker
+egfr_ml_min_1_73m2,Estimated glomerular filtration rate using CKD-EPI 2021 creatinine equation,mL/min/1.73m2,Derived,Kidney marker
+bmi_kg_m2,Body mass index,kg/m2,Examination / Simulation,Clinical measurement
+hba1c_pct,Glycated hemoglobin,%,Laboratory / Simulation,Clinical measurement
+glucose_mg_dl,Serum glucose concentration,mg/dL,Laboratory / Simulation,Clinical measurement
+potassium_mmol_l,Serum potassium concentration,mmol/L,Laboratory / Simulation,Clinical measurement
+sodium_mmol_l,Serum sodium concentration,mmol/L,Laboratory / Simulation,Clinical measurement
+uric_acid_mg_dl,Serum uric acid concentration,mg/dL,Laboratory / Simulation,Clinical measurement
+systolic_bp_mmhg,Systolic blood pressure,mmHg,Examination / Simulation,Clinical measurement
+diastolic_bp_mmhg,Diastolic blood pressure,mmHg,Examination / Simulation,Clinical measurement
+hypertension_history,"Hypertension history: 0=no, 1=yes",Binary,Questionnaire / Simulation,Risk factor
+diabetes_history,"Diabetes history: 0=no, 1=yes",Binary,Questionnaire / Simulation,Risk factor
+pregnancy_status,Original pregnancy status code; may be structurally missing,Category,NHANES,Metadata
+kidney_marker_abnormal,1 if eGFR < 60 or UACR >= 30; otherwise 0. Not confirmed CKD diagnosis.,Binary,Derived,Screening target
+data_source,Dataset provenance,Category,Pipeline,Metadata
+month,Months elapsed since simulated baseline,months,Monte Carlo,Temporal
+egfr_change_from_baseline,Current eGFR minus baseline eGFR,mL/min/1.73m2,Derived,Historical feature
+egfr_decline_pct,Percentage eGFR decline from baseline,%,Derived,Historical feature
+next_visit_egfr,Simulated eGFR six months ahead,mL/min/1.73m2,Future simulation,Regression target
+egfr_12_months_ahead,Simulated eGFR twelve months ahead,mL/min/1.73m2,Future simulation,Regression target
+next_visit_marker_abnormal,Simulated abnormal kidney marker status six months ahead,Binary,Future simulation,Classification target
+marker_12_months_ahead,Simulated abnormal kidney marker status twelve months ahead,Binary,Future simulation,Classification target
+simulated_12m_decline_20pct,At least 20% simulated eGFR decline over twelve months,Binary,Future simulation,Classification target
+future_egfr_change_12m,Future twelve-month eGFR minus current eGFR,mL/min/1.73m2,Future simulation,Regression target
+simulated_decline_20pct_24m,At least 20% simulated eGFR decline over twenty-four months,Binary,Future simulation,Classification target
+is_synthetic,Indicator identifying synthetic data records,Indicator,Pipeline assigned,Provenance metadata
+simulation_type,Identifier describing the simulation type used to generate the record,Category,Simulation pipeline,Provenance metadata
+visit_number,Sequential visit index within a simulated patient trajectory,Visit index,Monte Carlo simulation,Temporal metadata
+simulated_decline_5pct_12m,At least 5% simulated eGFR decline over twelve months,Binary,Future simulation,Experimental classification target
+simulated_decline_10pct_12m,At least 10% simulated eGFR decline over twelve months,Binary,Future simulation,Experimental classification target
+simulated_decline_15pct_12m,At least 15% simulated eGFR decline over twelve months,Binary,Future simulation,Experimental classification target
+simulated_decline_20pct_12m,At least 20% simulated eGFR decline over twelve months,Binary,Future simulation,Experimental classification target
