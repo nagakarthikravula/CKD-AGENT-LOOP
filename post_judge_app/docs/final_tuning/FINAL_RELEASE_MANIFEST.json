@@ -9,5 +9,6 @@
   "backend_pytest": "86 passed, 1 warning",
   "playwright_chromium": "12 passed",
   "frontend_build": "lint + tsc -b + vite build passed",
+  "browser_branding": "Jatayuu-CKD + dual-kidney /favicon.svg (TUNE-131)",
   "disposition": "FINAL_SYNTHETIC_RESEARCH_APPLICATION_COMPLETE_WITH_QUALIFICATIONS"
 }

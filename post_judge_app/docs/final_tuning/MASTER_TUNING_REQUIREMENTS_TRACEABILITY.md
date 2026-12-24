@@ -20,3 +20,8 @@
 | Phase 16 (`TUNE-107`–`TUNE-115`) | Auth, RBAC, CSRF, synthetic guard, approved 503 boundary | `ALREADY_SATISFIED_AND_VERIFIED` | `test_auth_and_admin.py`, `test_pre6_002_integration_boundary.py` |
 | Phase 17 (`TUNE-116`–`TUNE-123`) | Isolated tests, 86 pytest, 12 Playwright, 3-band live checks | `IMPLEMENTED_AND_VERIFIED` | `86 passed`, `12 passed`, 3-band cloned DB check |
 | Phase 18 (`TUNE-124`–`TUNE-130`) | Source hygiene, startup scripts, 15 docs, ZIP, Git parity | `IMPLEMENTED_AND_VERIFIED` | `START_JATAYUU.ps1`, `JATAYUU_CKD_FINAL_DELIVERABLE.zip` |
+| `TUNE-131` | Browser branding (`Jatayuu-CKD` title + dual-kidney SVG favicon) | `IMPLEMENTED_AND_VERIFIED` | `frontend/index.html`, `frontend/public/favicon.svg`, `pre6_005.spec.ts` |
+
+## Outstanding Traceability Notes
+- **`TUNE-019` (`PW Synthetic Staff` contamination):** Existing `pw.staff.*` rows in `data/jatayuu_ckd.db` are preserved intact (not silently deleted); all current Pytest (`tmp_path`) and Playwright (`os.tmpdir()`) suites execute exclusively against isolated disposable databases and report directories.
+- **`TUNE-002` / `AUDIT-001` (Runtime):** `START_JATAYUU.ps1` verified launching `.venv\Scripts\python.exe` (`reportlab 4.5.1`) on `127.0.0.1:8000` and Vite on `127.0.0.1:5173` (`LIVE_TITLE=Jatayuu-CKD`, `FAVICON_STATUS=200`).
