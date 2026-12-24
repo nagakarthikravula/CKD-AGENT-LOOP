@@ -74,3 +74,10 @@ Thumbs.db
 patient_outputs/
 temp/
 tmp/
+
+# Local unified demo package overrides, incoming archives, and private outputs
+evaluation/unified_demo/config/components.local.json
+evaluation/unified_demo/incoming/
+evaluation/unified_demo/components/
+evaluation/unified_demo/results/
+evaluation/unified_demo/logs/
