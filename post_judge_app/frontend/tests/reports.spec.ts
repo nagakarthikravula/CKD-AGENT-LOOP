@@ -45,10 +45,9 @@ test.describe("Jatayuu CKD Package 4 Results, Explainability & PDF Reports", () 
     await page.getByRole("link", { name: "View" }).first().click();
     await expect(page.getByText("51.5")).toBeVisible();
     await expect(page.getByText("mL/min/1.73m2")).toBeVisible();
-    await expect(page.getByText("Prediction & Model Explainability")).toBeVisible();
-    await expect(page.getByText("MODEL_UNAVAILABLE")).toBeVisible();
-    await expect(page.getByText("Unavailable (prediction not executed)")).toBeVisible();
-    await expect(page.getByText("Unavailable (no SHAP values generated)")).toBeVisible();
+    await expect(page.getByText("Kidney Function Decline Prediction")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Generate Research Prediction" })).toBeVisible();
+    await expect(page.getByText("Unavailable (no SHAP values generated)")).toHaveCount(0);
 
     // Workflow C: Generate PDF Report
     await page.getByRole("button", { name: "Generate PDF Report" }).click();

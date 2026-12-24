@@ -30,6 +30,8 @@ class AssessmentAnalyticsSummary(BaseModel):
     draft: int
     validated: int
     submitted_awaiting_model: int
+    completed_with_prediction: int = 0
+    saved_without_prediction: int = 0
     cancelled: int
     trend: list[DateCountPoint]
 

@@ -1,4 +1,4 @@
-import { AlertBanner, StatusBadge } from "./ui/Primitives";
+import { StatusBadge } from "./ui/Primitives";
 import type { ResearchPredictionResultResponse } from "../types/clinical";
 
 function riskTone(code: ResearchPredictionResultResponse["risk_band_code"]): "success" | "warning" | "danger" {
@@ -118,13 +118,17 @@ export function PredictionScoreCard({
         </div>
       </div>
 
-      <AlertBanner tone="warning">
-        <strong>
-          SYNTHETIC RESEARCH INFERENCE ONLY · NOT JUDGE-APPROVED · NOT CLINICALLY VALIDATED · NOT INTENDED FOR DIAGNOSIS OR TREATMENT
-        </strong>
-        <br />
-        Demonstration risk categories are for synthetic research only and are not a CKD diagnosis, CKD stage, or clinical risk threshold.
-      </AlertBanner>
+      <p
+        style={{
+          margin: 0,
+          fontSize: "0.84rem",
+          color: "var(--color-text-muted)",
+          borderTop: "1px solid var(--color-border)",
+          paddingTop: "10px",
+        }}
+      >
+        Research estimate using synthetic data. Not clinically validated or intended for medical decisions.
+      </p>
     </section>
   );
 }

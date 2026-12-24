@@ -276,3 +276,112 @@ def test_final_42_risk_boundaries_and_invalid_probabilities() -> None:
     assert classify_research_risk(evaluate_published_bundle(presets["SYN_002330"])["gradient_boosting_probability"])[1] == "High Risk"
     assert PRIMARY_RESEARCH_MODEL_IDENTITY.startswith("GradientBoostingClassifier")
     assert RISK_BAND_CONFIG_VERSION == "demo-bands-v1"
+
+
+def test_tune_140_analytics_persisted_prediction_counts(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Verify /api/v1/analytics/overview counts persisted ResearchPrediction rows accurately."""
+    db_file = tmp_path / "tune140_analytics.db"
+    db_url = f"sqlite:///{db_file.as_posix()}"
+    monkeypatch.setenv("DATABASE_URL", db_url)
+    monkeypatch.setenv("SECRET_KEY", "tune140-test-secret-key-32-characters")
+    monkeypatch.setattr("app.core.config.settings.database_url", db_url)
+
+    backend_root = Path(__file__).resolve().parents[1]
+    cfg = Config(str(backend_root / "alembic.ini"))
+    cfg.set_main_option("script_location", str(backend_root / "alembic"))
+    cfg.set_main_option("sqlalchemy.url", db_url)
+    command.upgrade(cfg, "head")
+
+    engine = create_db_engine(db_url)
+    factory = create_session_factory(engine)
+    now = datetime.now(timezone.utc).replace(microsecond=0)
+    with session_scope(factory) as db_session:
+        staff = User(
+            email="tune140_staff@jatayuu.local",
+            display_name="Clinical Staff",
+            password_hash=hash_password("StaffPass123!"),
+            role="CLINICAL_STAFF",
+            account_status="APPROVED",
+            approved_at=now,
+        )
+        db_session.add(staff)
+        db_session.flush()
+
+        p = Patient(
+            patient_code="SYN-AN-001",
+            display_name="Analytics Synthetic Patient",
+            synthetic_age_years=61,
+            synthetic_sex="FEMALE",
+            is_synthetic=True,
+            created_by_user_id=staff.id,
+        )
+        db_session.add(p)
+        db_session.flush()
+
+        a_with = Assessment(
+            patient_id=p.id,
+            created_by_user_id=staff.id,
+            submitted_by_user_id=staff.id,
+            assessment_status="SUBMITTED_AWAITING_MODEL",
+            assessment_cutoff_at=now - timedelta(days=1),
+            submitted_at=now - timedelta(days=1),
+            input_snapshot_json='{"patient":{"patient_code":"SYN-AN-001"},"observations":[]}',
+        )
+        a_without = Assessment(
+            patient_id=p.id,
+            created_by_user_id=staff.id,
+            submitted_by_user_id=staff.id,
+            assessment_status="SUBMITTED_AWAITING_MODEL",
+            assessment_cutoff_at=now,
+            submitted_at=now,
+            input_snapshot_json='{"patient":{"patient_code":"SYN-AN-001"},"observations":[]}',
+        )
+        db_session.add_all([a_with, a_without])
+        db_session.flush()
+
+        rp = ResearchPrediction(
+            assessment_id=a_with.id,
+            patient_id=p.id,
+            executed_by_user_id=staff.id,
+            model_bundle_identity="published-gh-pages-4b6c2c9",
+            model_bundle_sha256="c" * 64,
+            model_family="GradientBoostingClassifier",
+            feature_contract_version="v1",
+            feature_snapshot_json="{}",
+            derived_features_json="{}",
+            source_observation_ids_json="[]",
+            source_digest="a" * 64,
+            gradient_boosting_probability=0.8134,
+            gradient_boosting_class=1,
+            logistic_regression_probability=0.72,
+            logistic_regression_class=1,
+            primary_model_identity="GradientBoostingClassifier",
+            primary_model_probability=0.8134,
+            prediction_score_percent=81.34,
+            risk_category="High Risk",
+            risk_band_version="demo-bands-v1",
+            prediction_target="simulated_decline_5pct_12m",
+            prediction_horizon_months=12,
+            classification="SYNTHETIC_RESEARCH_INFERENCE_ONLY",
+            limitations="Synthetic research only",
+            assessment_cutoff_at=now - timedelta(days=1),
+            executed_at=now,
+        )
+        db_session.add(rp)
+
+    with TestClient(app) as client:
+        login_res = client.post(
+            "/api/v1/auth/login",
+            json={"email": "tune140_staff@jatayuu.local", "password": "StaffPass123!"},
+        )
+        assert login_res.status_code == 200
+        res = client.get("/api/v1/analytics/overview?period=all")
+        assert res.status_code == 200
+        data = res.json()
+        assert data["assessments"]["total"] == 2
+        assert data["assessments"]["completed_with_prediction"] == 1
+        assert data["assessments"]["saved_without_prediction"] == 1
+
+    engine.dispose()

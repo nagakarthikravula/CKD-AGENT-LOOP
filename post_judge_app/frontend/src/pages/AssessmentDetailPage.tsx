@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { Download, Eye, FileText } from "lucide-react";
 
-import { ExplainabilityPanel } from "../components/ExplainabilityPanel";
 import { PredictionScoreCard } from "../components/PredictionScoreCard";
 import { AlertBanner, Button, StateNotice, StatusBadge } from "../components/ui/Primitives";
 import { AppShellLayout } from "../layouts/AppShellLayout";
@@ -11,7 +10,6 @@ import {
   cancelAssessment,
   fetchReportPdfBlob,
   generateAssessmentReport,
-  getAssessmentExplanations,
   getAssessmentResearchPrediction,
   getAssessmentResearchReadiness,
   getAssessmentResults,
@@ -20,7 +18,6 @@ import {
 import type {
   AssessmentReportRecord,
   AssessmentResultResponse,
-  ExplanationAvailabilityResponse,
   ResearchPredictionResultResponse,
   ResearchReadinessResponse,
 } from "../types/clinical";
@@ -52,8 +49,6 @@ function readableParameterName(raw: string): string {
 export function AssessmentDetailPage() {
   const { assessmentId = "" } = useParams();
   const [results, setResults] = useState<AssessmentResultResponse | null>(null);
-  const [explanations, setExplanations] =
-    useState<ExplanationAvailabilityResponse | null>(null);
   const [researchReadiness, setResearchReadiness] =
     useState<ResearchReadinessResponse | null>(null);
   const [researchPred, setResearchPred] =
@@ -73,14 +68,12 @@ export function AssessmentDetailPage() {
     let active = true;
     Promise.all([
       getAssessmentResults(assessmentId),
-      getAssessmentExplanations(assessmentId),
       getAssessmentResearchReadiness(assessmentId).catch(() => null),
       getAssessmentResearchPrediction(assessmentId).catch(() => null),
     ])
-      .then(([resData, expData, rrData, rpData]) => {
+      .then(([resData, rrData, rpData]) => {
         if (active) {
           setResults(resData);
-          setExplanations(expData);
           setResearchReadiness(rrData);
           setResearchPred(rpData);
           setError("");
@@ -107,12 +100,8 @@ export function AssessmentDetailPage() {
     setError("");
     try {
       await cancelAssessment(results.assessment_id);
-      const [refreshed, exp] = await Promise.all([
-        getAssessmentResults(results.assessment_id),
-        getAssessmentExplanations(results.assessment_id),
-      ]);
+      const refreshed = await getAssessmentResults(results.assessment_id);
       setResults(refreshed);
-      setExplanations(exp);
     } catch (err) {
       setError(
         err instanceof ApiClientError ? err.message : "Failed to cancel assessment."
@@ -235,11 +224,9 @@ export function AssessmentDetailPage() {
                   </StatusBadge>
                 </div>
 
-                <AlertBanner tone="warning">
-                  <strong>
-                    SYNTHETIC RESEARCH INFERENCE ONLY · NOT JUDGE-APPROVED · NOT CLINICALLY VALIDATED · NOT INTENDED FOR DIAGNOSIS OR TREATMENT
-                  </strong>
-                </AlertBanner>
+                <p className="muted-text" style={{ fontSize: "0.84rem", margin: "4px 0 8px" }}>
+                  Research estimate using synthetic data. Not clinically validated or intended for medical decisions.
+                </p>
 
                 {researchErr && <AlertBanner tone="error">{researchErr}</AlertBanner>}
 
@@ -409,8 +396,6 @@ export function AssessmentDetailPage() {
               )}
             </div>
           </div>
-
-          {explanations && <ExplainabilityPanel explanations={explanations} />}
         </>
       )}
     </AppShellLayout>

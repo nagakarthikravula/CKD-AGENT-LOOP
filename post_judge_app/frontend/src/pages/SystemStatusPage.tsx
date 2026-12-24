@@ -137,7 +137,7 @@ export function SystemStatusPage() {
             <div><strong>Feature Contract:</strong> {researchModel?.feature_count ?? 23} features · <strong>Target:</strong> <code>{researchModel?.target ?? "simulated_decline_5pct_12m"}</code></div>
             <div><strong>Risk-Band Configuration:</strong> <code>{researchModel?.risk_band_version ?? "demo-bands-v1"}</code></div>
             <div><strong>Last Verified:</strong> {researchModel?.last_verified_at_utc ? new Date(researchModel.last_verified_at_utc).toLocaleString() : "—"}</div>
-            <div><strong>Approved Clinical Model Status:</strong> Unavailable (PREDICTION_ENABLED=false; clinical deployment pending independent Judge approval)</div>
+            <div><strong>Clinical deployment:</strong> Not authorized</div>
           </div>
         </details>
       </div>

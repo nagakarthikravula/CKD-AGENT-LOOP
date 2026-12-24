@@ -58,8 +58,8 @@ test.describe("Jatayuu CKD Package 5 Operational Workflows", () => {
     // P5-W03: Operational Analytics
     await page.getByRole("link", { name: "Analytics" }).click();
     await expect(page).toHaveURL(/\/staff\/analytics$/);
-    await expect(page.getByText("Descriptive Operational Analytics Only:")).toBeVisible();
     await expect(page.getByText("Assessment Workflow Distribution")).toBeVisible();
+    await expect(page.getByText("Research Scope & Operational Notes")).toHaveCount(0);
     await expect(page.locator(".recharts-responsive-container").first()).toBeVisible();
     if (process.env.P5_SCREENSHOT_DIR) {
       await page.screenshot({ path: `${process.env.P5_SCREENSHOT_DIR}/p5_v2_desktop_analytics.png` });
@@ -74,7 +74,7 @@ test.describe("Jatayuu CKD Package 5 Operational Workflows", () => {
     await expect(page).toHaveURL(/\/staff\/about$/);
     await expect(page.getByText("Understanding Chronic Kidney Disease (CKD)")).toBeVisible();
     await expect(page.getByText("KDIGO").first()).toBeVisible();
-    await expect(page.getByText(/Synthetic Research Prototype/)).toBeVisible();
+    await expect(page.getByText(/not clinically validated/i)).toBeVisible();
     if (process.env.P5_SCREENSHOT_DIR) {
       await page.screenshot({ path: `${process.env.P5_SCREENSHOT_DIR}/ref_staff_about.png` });
     }

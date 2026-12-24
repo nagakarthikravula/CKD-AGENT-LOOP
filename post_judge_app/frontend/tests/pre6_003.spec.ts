@@ -20,7 +20,7 @@ test.describe("APP-PRE6-003 Automatic Assessment & Standalone UX Verification", 
 
     // Role-specific staff footer
     await expect(page.locator("footer.prototype-footer")).toContainText(
-      "Kidney Health Management · Patient Records · Clinical Monitoring · Assessment Management"
+      "Jatayuu-CKD · Patient Records & Assessment Management"
     );
 
     // Centered About page across viewports + screenshot capture

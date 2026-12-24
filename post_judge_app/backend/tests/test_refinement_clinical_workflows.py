@@ -334,9 +334,10 @@ def test_refinement_pdf_redesign_with_converted_units(ref_env):
     assert dl.status_code == 200
     reader = PdfReader(BytesIO(dl.content))
     txt = " ".join(" ".join((pg.extract_text() or "").split()) for pg in reader.pages)
-    assert "Jatayuu — CKD Assessment Report" in txt
+    assert "Jatayuu-CKD" in txt
+    assert "CKD Assessment Report" in txt
     assert "1.50 (entered: 132.6 µmol/L)" in txt
     assert "Not recorded" in txt
-    assert "Awaiting model" in txt
+    assert "Awaiting model" not in txt
     assert "IST" in txt
-    assert "SYNTHETIC DATA" in txt
+    assert "synthetic research records" in txt

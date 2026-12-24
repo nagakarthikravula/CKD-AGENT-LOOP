@@ -1,4 +1,4 @@
-import { AlertBanner, StatusBadge } from "../components/ui/Primitives";
+import { StatusBadge } from "../components/ui/Primitives";
 import { AppShellLayout } from "../layouts/AppShellLayout";
 
 export function StaffAboutPage() {
@@ -83,9 +83,9 @@ export function StaffAboutPage() {
           </ul>
         </div>
 
-        <AlertBanner tone="warning">
-          <strong>Synthetic Research Prototype — Not For Clinical Use:</strong> Jatayuu – CKD operates solely on synthetic data for research and educational workflows. It is not a medical device and must not be used for clinical diagnosis or patient treatment decisions.
-        </AlertBanner>
+        <p style={{ margin: 0, fontSize: "0.88rem", color: "var(--color-text-muted)" }}>
+          Jatayuu-CKD is a research and educational platform using synthetic patient records. Its prediction estimates are not clinically validated.
+        </p>
       </div>
     </AppShellLayout>
   );

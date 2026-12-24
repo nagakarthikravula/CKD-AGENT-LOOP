@@ -383,6 +383,8 @@ export interface OperationalAnalyticsResponse {
     draft: number;
     validated: number;
     submitted_awaiting_model: number;
+    completed_with_prediction?: number;
+    saved_without_prediction?: number;
     cancelled: number;
     trend: DateCountPoint[];
   };

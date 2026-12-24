@@ -11,6 +11,7 @@ from app.models.entities import (
     AssessmentReport,
     ClinicalObservation,
     Patient,
+    ResearchPrediction,
     User,
 )
 from app.schemas.analytics import (
@@ -110,6 +111,20 @@ def get_operational_analytics(
         )
     assessments = session.scalars(a_stmt).all()
     assess_status = Counter(a.assessment_status for a in assessments)
+    submitted_ids = [
+        a.id for a in assessments if a.assessment_status == "SUBMITTED_AWAITING_MODEL"
+    ]
+    predicted_ids: set[str] = set()
+    if submitted_ids:
+        predicted_ids = set(
+            session.scalars(
+                select(ResearchPrediction.assessment_id).where(
+                    ResearchPrediction.assessment_id.in_(submitted_ids)
+                )
+            ).all()
+        )
+    completed_with_pred = sum(1 for aid in submitted_ids if aid in predicted_ids)
+    saved_without_pred = len(submitted_ids) - completed_with_pred
 
     # 4. Reports (bounded by created_at)
     r_stmt = select(AssessmentReport)
@@ -147,6 +162,8 @@ def get_operational_analytics(
             draft=assess_status.get("DRAFT", 0),
             validated=assess_status.get("VALIDATED", 0),
             submitted_awaiting_model=assess_status.get("SUBMITTED_AWAITING_MODEL", 0),
+            completed_with_prediction=completed_with_pred,
+            saved_without_prediction=saved_without_pred,
             cancelled=assess_status.get("CANCELLED", 0),
             trend=_build_trend([a.created_at for a in assessments]),
         ),

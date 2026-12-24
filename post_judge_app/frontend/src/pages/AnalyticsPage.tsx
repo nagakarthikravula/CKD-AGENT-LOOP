@@ -69,17 +69,26 @@ export function AnalyticsPage() {
   const assessmentBreakdown = data
     ? [
         { status: "Draft", count: data.assessments.draft },
-        { status: "Validated", count: data.assessments.validated },
-        { status: "Submitted", count: data.assessments.submitted_awaiting_model },
+        { status: "Ready to submit", count: data.assessments.validated },
+        {
+          status: "Completed",
+          count:
+            data.assessments.completed_with_prediction ??
+            data.assessments.submitted_awaiting_model,
+        },
+        {
+          status: "Saved without prediction",
+          count: data.assessments.saved_without_prediction ?? 0,
+        },
         { status: "Cancelled", count: data.assessments.cancelled },
       ]
     : [];
 
   return (
     <AppShellLayout title="Operational Analytics">
-      <AlertBanner tone="info">
-        <strong>Descriptive Operational Analytics Only:</strong> Figures reflect synthetic records stored in the application database. No CKD risk distribution, diagnostic staging, or ML model performance metrics are computed.
-      </AlertBanner>
+      <p className="muted-text" style={{ marginTop: 0, marginBottom: "14px" }}>
+        Review patient records, assessment activity and report statistics for the selected period. Figures represent synthetic demonstration records.
+      </p>
 
       <div
         className="card"
@@ -159,7 +168,8 @@ export function AnalyticsPage() {
                 <div className="stat-label">Assessments</div>
                 <div className="stat-value">{data.assessments.total}</div>
                 <div className="muted-text" style={{ fontSize: "0.82rem" }}>
-                  {data.assessments.submitted_awaiting_model} submitted awaiting model
+                  {data.assessments.completed_with_prediction ?? 0} completed ·{" "}
+                  {data.assessments.saved_without_prediction ?? 0} saved without prediction
                 </div>
               </div>
             </div>
@@ -234,16 +244,6 @@ export function AnalyticsPage() {
               )}
             </section>
           </div>
-
-          <section className="card">
-            <div className="card-header">
-              <h3 className="card-title">Research Scope &amp; Operational Notes</h3>
-              <StatusBadge tone="info">Research Prototype</StatusBadge>
-            </div>
-            <p className="muted-text" style={{ margin: 0 }}>
-              {data.notice}
-            </p>
-          </section>
         </>
       ) : null}
     </AppShellLayout>

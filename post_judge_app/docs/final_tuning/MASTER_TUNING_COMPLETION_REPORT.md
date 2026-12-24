@@ -7,3 +7,9 @@
 - **Risk Classification:** `demo-bands-v1` (`Low Risk` `< 30%`, `Moderate Risk` `30%–70%`, `High Risk` `>= 70%`; demonstration-only)
 - **Approved Clinical Model Boundary:** `PREDICTION_ENABLED=false`, `GET /api/v1/models/approved` returns HTTP `503`.
 - **Verification:** `86 passed, 1 warning` (Backend Pytest), `12 passed` (Playwright Chromium), ESLint / `tsc -b` / `vite build` passed.
+
+
+## TUNE-132 through TUNE-146 Closure Update
+- **PDF & UI Cleanup:** Completed `TUNE-132` through `TUNE-146` across `pdf_report_service.py`, `analytics_service.py`, `PredictionScoreCard.tsx`, `AssessmentDetailPage.tsx`, `AnalyticsPage.tsx`, `StaffAboutPage.tsx`, `AppShellLayout.tsx`, and `SystemStatusPage.tsx`.
+- **Verification:** `87 passed, 1 warning` (Backend Pytest), `12 passed` (Playwright Chromium), ESLint / `tsc -b` / `vite build` passed, and rendered multi-band PDFs visually verified.
+- **Preservation:** Existing synthetic data, `GradientBoostingClassifier` primary model (`demo-bands-v1`), `PREDICTION_ENABLED=false` (`GET /api/v1/models/approved` -> `503`), and assessment `7756341a-1322-4559-bc2d-7980cdc01a2b` (`SYN-DEMO-0018`, `81.34%`, `High Risk`) preserved intact.

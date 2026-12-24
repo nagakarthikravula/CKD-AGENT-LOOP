@@ -165,8 +165,8 @@ export function AppShellLayout({
 
         <footer className="prototype-footer">
           {user?.role === "ADMIN"
-            ? "Jatayuu – CKD · Administration Portal · Staff Management · Access Control · Record Integrity"
-            : "Jatayuu – CKD · Kidney Health Management · Patient Records · Clinical Monitoring · Assessment Management"}
+            ? "Jatayuu-CKD · Administration Portal · Staff Management · Access Control · Record Integrity"
+            : "Jatayuu-CKD · Patient Records & Assessment Management"}
         </footer>
       </div>
     </div>

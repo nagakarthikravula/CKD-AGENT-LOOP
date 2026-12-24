@@ -341,19 +341,20 @@ def test_pdf_generation_content_multipage_escaping_and_lifecycle(report_env):
     assert len(reader.pages) >= 2
     for page in reader.pages:
         page_text = page.extract_text() or ""
-        assert "SYNTHETIC DATA" in page_text
-        assert "NOT FOR CLINICAL USE" in page_text
+        assert f"Report {rid}" in page_text
+        assert "SYNTHETIC DATA" not in page_text
     full_text = "\n".join(page.extract_text() or "" for page in reader.pages)
-    assert "Jatayuu - CKD" in full_text
-    assert "Jatayuu — CKD Assessment Report" in full_text
+    assert "Jatayuu-CKD" in full_text
+    assert "CKD Assessment Report" in full_text
     assert rid in full_text
     assert aid in full_text
     assert "SYN-PDF-0001" in full_text
     assert "Not recorded" in full_text
     assert "Prediction not executed" in full_text
-    assert "Model explanation unavailable" in full_text
-    assert "SYNTHETIC DEVELOPMENT DATA" in full_text
-    assert "NOT FOR CLINICAL USE" in full_text
+    assert "Model explanation unavailable" not in full_text
+    assert "SYNTHETIC DEVELOPMENT DATA" not in full_text
+    assert "Workflow Status" not in full_text
+    assert "not clinically validated" in full_text
     assert "Page 1 of" in full_text
 
     # 5. Regenerating creates immutable v2 without overwriting v1.
