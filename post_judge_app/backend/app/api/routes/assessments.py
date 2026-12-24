@@ -34,6 +34,13 @@ from app.services.explanation_availability_service import (
     get_explanation_availability,
 )
 from app.services.report_service import generate_assessment_report
+from app.services.research_inference_service import (
+    ResearchPredictionResultResponse,
+    ResearchPredictRequest,
+    ResearchReadinessResponse,
+    execute_research_prediction,
+    prepare_published_model_inputs,
+)
 
 
 router = APIRouter(prefix="/assessments", tags=["Assessments"])
@@ -246,5 +253,38 @@ def generate_report_route(
         assessment_id=assessment_id,
         staff_user=staff_user,
         report_type=report_type,
+        request_id=getattr(request.state, "request_id", None),
+    )
+
+
+@router.get(
+    "/{assessment_id}/research-readiness",
+    response_model=ResearchReadinessResponse,
+)
+def get_research_readiness_route(
+    assessment_id: str,
+    _staff: User = Depends(require_clinical_staff),
+    db: Session = Depends(get_db),
+) -> ResearchReadinessResponse:
+    return prepare_published_model_inputs(db, assessment_id=assessment_id)
+
+
+@router.post(
+    "/{assessment_id}/research-predict",
+    response_model=ResearchPredictionResultResponse,
+    dependencies=[Depends(require_csrf)],
+)
+def execute_research_prediction_route(
+    assessment_id: str,
+    request: Request,
+    payload: Optional[ResearchPredictRequest] = None,
+    staff_user: User = Depends(require_clinical_staff),
+    db: Session = Depends(get_db),
+) -> ResearchPredictionResultResponse:
+    return execute_research_prediction(
+        db,
+        assessment_id=assessment_id,
+        staff_user=staff_user,
+        payload=payload,
         request_id=getattr(request.state, "request_id", None),
     )

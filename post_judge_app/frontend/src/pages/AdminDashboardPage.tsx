@@ -23,12 +23,15 @@ import {
   approveStaffRequest,
   getAdminDashboard,
   getAdminStaffRequests,
+  getResearchModelStatus,
   rejectStaffRequest,
 } from "../services/api";
 import type { AdminDashboardResponse, StaffAccessRequestItem } from "../types/admin";
+import type { ResearchModelStatusResponse } from "../types/clinical";
 
 export function AdminDashboardPage() {
   const [dashboard, setDashboard] = useState<AdminDashboardResponse | null>(null);
+  const [researchModel, setResearchModel] = useState<ResearchModelStatusResponse | null>(null);
   const [pendingList, setPendingList] = useState<StaffAccessRequestItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -42,12 +45,14 @@ export function AdminDashboardPage() {
   const loadData = useCallback(async () => {
     setError("");
     try {
-      const [dash, reqs] = await Promise.all([
+      const [dash, reqs, resModel] = await Promise.all([
         getAdminDashboard(),
         getAdminStaffRequests("PENDING"),
+        getResearchModelStatus().catch(() => null),
       ]);
       setDashboard(dash);
       setPendingList(reqs.items);
+      setResearchModel(resModel);
     } catch (err) {
       setError(
         err instanceof ApiClientError
@@ -61,11 +66,16 @@ export function AdminDashboardPage() {
 
   useEffect(() => {
     let active = true;
-    Promise.all([getAdminDashboard(), getAdminStaffRequests("PENDING")])
-      .then(([dash, reqs]) => {
+    Promise.all([
+      getAdminDashboard(),
+      getAdminStaffRequests("PENDING"),
+      getResearchModelStatus().catch(() => null),
+    ])
+      .then(([dash, reqs, resModel]) => {
         if (active) {
           setDashboard(dash);
           setPendingList(reqs.items);
+          setResearchModel(resModel);
           setError("");
         }
       })
@@ -261,13 +271,27 @@ export function AdminDashboardPage() {
                   </StatusBadge>
                 </div>
                 <div style={{ display: "flex", justifyContent: "space-between" }}>
-                  <span>Approved Model</span>
+                  <span>Approved Clinical Model</span>
                   <StatusBadge tone="warning">Unavailable</StatusBadge>
                 </div>
                 <div style={{ display: "flex", justifyContent: "space-between" }}>
-                  <span>Prediction Service</span>
+                  <span>Approved Clinical Prediction</span>
                   <StatusBadge tone="danger">Disabled</StatusBadge>
                 </div>
+                <div style={{ display: "flex", justifyContent: "space-between" }}>
+                  <span>Published Research Model</span>
+                  <StatusBadge tone={researchModel?.available ? "success" : "warning"}>
+                    {researchModel?.available ? "Available (Research Only)" : "Unavailable"}
+                  </StatusBadge>
+                </div>
+                {researchModel && (
+                  <div style={{ fontSize: "0.8rem", color: "var(--color-text-muted)", borderTop: "1px solid var(--color-border)", paddingTop: "8px" }}>
+                    <div><strong>Model Family:</strong> {researchModel.model_family}</div>
+                    <div><strong>Target:</strong> <code>{researchModel.target}</code> ({researchModel.feature_count} features)</div>
+                    <div><strong>Connectivity:</strong> {researchModel.connectivity} · <strong>Classification:</strong> {researchModel.classification}</div>
+                    <div><strong>Last Verified:</strong> {new Date(researchModel.last_verified_at_utc).toLocaleString()}</div>
+                  </div>
+                )}
                 <div style={{ display: "flex", justifyContent: "space-between" }}>
                   <span>Rejected / Disabled Staff</span>
                   <strong>{dashboard.rejected_or_disabled_staff}</strong>

@@ -1,0 +1,119 @@
+import { expect, test } from "@playwright/test";
+
+const STAFF_EMAIL = process.env.PW_STAFF_EMAIL!;
+const STAFF_PASSWORD = process.env.PW_STAFF_PASSWORD!;
+const ADMIN_EMAIL = process.env.PW_ADMIN_EMAIL!;
+const ADMIN_PASSWORD = process.env.PW_ADMIN_PASSWORD!;
+const ARTIFACT_DIR =
+  "C:/Users/ASUS/.gemini/antigravity/brain/594e1682-db4a-4a51-9315-879324a6f8ef";
+
+test.describe("APP-PRE6-005 Published Research Model Integration", () => {
+  test("verifies Admin/Staff model separation, approved-model 503 boundary, and live synthetic research prediction", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+
+    // 1. Admin Dashboard: Published Research Model Available vs Approved Clinical Model Unavailable
+    await page.goto("/login");
+    await page.getByLabel("Email Address").fill(ADMIN_EMAIL);
+    await page.getByLabel("Password", { exact: true }).fill(ADMIN_PASSWORD);
+    await page.getByRole("button", { name: "Sign In" }).click();
+    await expect(page).toHaveURL(/\/admin\/dashboard/);
+
+    await expect(page.getByText("Published Research Model")).toBeVisible();
+    await expect(page.getByText("Approved Clinical Model")).toBeVisible();
+    await expect(
+      page.getByText("GradientBoostingClassifier (55 trees) + LogisticRegression")
+    ).toBeVisible();
+    await expect(page.getByText("simulated_decline_5pct_12m")).toBeVisible();
+    await expect(page.getByText("SYNTHETIC_RESEARCH_INFERENCE_ONLY")).toBeVisible();
+
+    const approvedRes = await page.request.get("http://127.0.0.1:8015/api/v1/models/approved");
+    expect(approvedRes.status()).toBe(503);
+
+    await page.screenshot({
+      path: `${ARTIFACT_DIR}/pre6_005_admin_dashboard.png`,
+      fullPage: true,
+    });
+
+    // Logout admin
+    await page.getByRole("button", { name: /Sign out|Logout/i }).click();
+    await expect(page).toHaveURL(/\/login/);
+
+    // 2. Staff Dashboard & Assessment Research Inference Workflow
+    await page.getByLabel("Email Address").fill(STAFF_EMAIL);
+    await page.getByLabel("Password", { exact: true }).fill(STAFF_PASSWORD);
+    await page.getByRole("button", { name: "Sign In" }).click();
+    await expect(page).toHaveURL(/\/staff\/dashboard/);
+
+    await expect(
+      page.getByText(/Published synthetic research predictions/i)
+    ).toBeVisible();
+
+    // Register a synthetic patient with all required clinical parameters for published-model inference
+    await page.goto("/staff/patients/new");
+    await expect(page).toHaveURL(/\/staff\/patients\/new/);
+    await page.locator("#wiz-name").fill("Pre605 Research Patient");
+    await page.locator("#wiz-age").fill("76");
+    await page.getByLabel(/Sex/i).selectOption("FEMALE");
+    await page.getByLabel(/Diabetes/i).selectOption("YES");
+    await page.getByLabel(/Hypertension/i).selectOption("YES");
+    await page.getByRole("button", { name: "Continue to Clinical Information" }).click();
+    await expect(page.getByText("Step 2: Clinical Information")).toBeVisible();
+
+    await page.getByRole("spinbutton", { name: "Serum Creatinine" }).fill("1.05");
+    await page.getByRole("spinbutton", { name: "Blood Urea Nitrogen (BUN)" }).fill("16.3");
+    await page.getByRole("spinbutton", { name: "Uric Acid" }).fill("6.1");
+    await page.getByRole("spinbutton", { name: "Serum Albumin" }).fill("3.4");
+    await page.getByRole("spinbutton", { name: /BMI/i }).fill("28.5");
+    await page.getByRole("spinbutton", { name: "HbA1c" }).fill("7.4");
+    await page.getByRole("spinbutton", { name: "Blood Glucose" }).fill("150");
+    await page.getByRole("spinbutton", { name: "Serum Potassium" }).fill("4.5");
+    await page.getByRole("spinbutton", { name: "Serum Sodium" }).fill("139");
+    await page.getByRole("spinbutton", { name: /Systolic/i }).fill("134");
+    await page.getByRole("spinbutton", { name: /Diastolic/i }).fill("79");
+    await page.getByRole("spinbutton", { name: /UACR/i }).fill("135");
+
+    await page.getByRole("button", { name: "Continue to Review" }).click();
+    await page.getByRole("button", { name: "Register Patient" }).click();
+    await expect(page).toHaveURL(/\/staff\/patients\/.+/);
+
+    // Run Assessment from New Assessment
+    await page.getByRole("link", { name: "New Assessment" }).first().click();
+    await expect(page).toHaveURL(/\/staff\/assessments\/new/);
+    await page.getByLabel("Search Patient by ID or Name").fill("Pre605 Research Patient");
+    const patientSelect = page.getByLabel("Active Patient");
+    const targetOption = await patientSelect
+      .locator("option", { hasText: "Pre605 Research Patient" })
+      .first()
+      .getAttribute("value");
+    expect(targetOption).toBeTruthy();
+    await patientSelect.selectOption(targetOption!);
+
+    await page.getByRole("button", { name: "Validate Inputs" }).click();
+    await expect(page.getByText("Validated", { exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "Save & Submit Assessment" }).click();
+    await expect(page.getByText("Assessment Saved and Submitted")).toBeVisible();
+
+    await page.getByRole("link", { name: "Assessment History" }).last().click();
+    await expect(page).toHaveURL(/\/staff\/assessments$/);
+    await page.getByRole("link", { name: "View" }).first().click();
+    await expect(page).toHaveURL(/\/staff\/assessments\/.+/);
+
+    // Verify Research Inference card & mandatory warning
+    await expect(page.getByText("Synthetic Research Inference (Published Model)")).toBeVisible();
+    await expect(
+      page.getByText(/SYNTHETIC RESEARCH INFERENCE ONLY · NOT JUDGE-APPROVED/i)
+    ).toBeVisible();
+
+    // Execute live published-model prediction
+    await page.getByRole("button", { name: "Generate Research Prediction" }).click();
+    await expect(page.getByText("Gradient Boosting")).toBeVisible();
+    await expect(page.getByText("Logistic Regression")).toBeVisible();
+
+    await page.screenshot({
+      path: `${ARTIFACT_DIR}/pre6_005_assessment_research_predict.png`,
+      fullPage: true,
+    });
+  });
+});

@@ -12,21 +12,26 @@ import {
 import { AlertBanner, StateNotice, StatusBadge } from "../components/ui/Primitives";
 import { useAuth } from "../context/AuthContext";
 import { AppShellLayout } from "../layouts/AppShellLayout";
-import { ApiClientError, getClinicalDashboard } from "../services/api";
-import type { ClinicalDashboardResponse } from "../types/clinical";
+import { ApiClientError, getClinicalDashboard, getResearchModelStatus } from "../services/api";
+import type { ClinicalDashboardResponse, ResearchModelStatusResponse } from "../types/clinical";
 
 export function StaffDashboardPage() {
   const { user } = useAuth();
   const [dashboard, setDashboard] = useState<ClinicalDashboardResponse | null>(null);
+  const [researchModel, setResearchModel] = useState<ResearchModelStatusResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
   useEffect(() => {
     let active = true;
-    getClinicalDashboard()
-      .then((data) => {
+    Promise.all([
+      getClinicalDashboard(),
+      getResearchModelStatus().catch(() => null),
+    ])
+      .then(([data, resModel]) => {
         if (active) {
           setDashboard(data);
+          setResearchModel(resModel);
           setError("");
         }
       })
@@ -56,11 +61,17 @@ export function StaffDashboardPage() {
             Manage synthetic patients, record longitudinal clinical observations, and prepare structured CKD assessments.
           </p>
         </div>
-        <StatusBadge tone="warning">Model Unavailable · Predictions Disabled</StatusBadge>
+        <StatusBadge tone={researchModel?.available ? "info" : "warning"}>
+          {researchModel?.available
+            ? "Synthetic Research Available · Approved Model Unavailable"
+            : "Model Unavailable · Predictions Disabled"}
+        </StatusBadge>
       </div>
 
       <AlertBanner tone="info">
-        Synthetic-data development prototype — not clinically validated and not for clinical use. No CKD risk predictions or diagnoses are generated.
+        {researchModel?.available
+          ? "Published synthetic research predictions (not clinically validated and not Judge-approved) are available on synthetic assessments. Approved clinical predictions remain disabled."
+          : "Synthetic-data development prototype — not clinically validated and not for clinical use. Approved clinical predictions remain disabled."}
       </AlertBanner>
 
       {loading && (

@@ -476,6 +476,62 @@ export interface AssessmentPreparationResponse {
   source_digest: string;
 }
 
+export interface ResearchModelStatusResponse {
+  available: boolean;
+  connectivity: "CONNECTED" | "UNREACHABLE" | "DISABLED" | "HASH_MISMATCH";
+  classification: string;
+  judge_approved: boolean;
+  clinically_validated: boolean;
+  approved_clinical_model_available: boolean;
+  model_family: string;
+  bundle_identity: string | null;
+  bundle_sha256: string | null;
+  target: string;
+  feature_count: number;
+  inference_url: string;
+  last_verified_at_utc: string;
+  notice: string;
+}
+
+export interface ResearchReadinessResponse {
+  assessment_id: string;
+  patient_id: string;
+  patient_code: string;
+  is_synthetic_patient: boolean;
+  eligible_for_research_inference: boolean;
+  research_model_available: boolean;
+  missing_inputs: string[];
+  mapped_inputs: Record<string, unknown>;
+  source_observation_ids: string[];
+  feature_count: number;
+  classification: string;
+  notice: string;
+}
+
+export interface ResearchPredictionResultResponse {
+  prediction_executed: boolean;
+  execution_mode: string;
+  judge_approved: boolean;
+  clinically_validated: boolean;
+  assessment_id: string;
+  patient_id: string;
+  patient_code: string;
+  target: string;
+  horizon_months: number;
+  model_family: string;
+  model_bundle_identity: string;
+  model_bundle_sha256: string;
+  gradient_boosting_probability: number;
+  gradient_boosting_class: number;
+  logistic_regression_probability: number;
+  logistic_regression_class: number;
+  derived_features: Record<string, unknown>;
+  source_observation_ids: string[];
+  assessment_cutoff_at: string;
+  predicted_at_utc: string;
+  limitations: string;
+}
+
 export function formatWorkflowStatus(status: string | null | undefined): string {
   switch (status) {
     case "SUBMITTED_AWAITING_MODEL":

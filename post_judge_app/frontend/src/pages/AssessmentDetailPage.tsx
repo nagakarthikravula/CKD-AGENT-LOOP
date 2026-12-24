@@ -11,12 +11,16 @@ import {
   fetchReportPdfBlob,
   generateAssessmentReport,
   getAssessmentExplanations,
+  getAssessmentResearchReadiness,
   getAssessmentResults,
+  runAssessmentResearchPrediction,
 } from "../services/api";
 import type {
   AssessmentReportRecord,
   AssessmentResultResponse,
   ExplanationAvailabilityResponse,
+  ResearchPredictionResultResponse,
+  ResearchReadinessResponse,
 } from "../types/clinical";
 
 export function AssessmentDetailPage() {
@@ -24,6 +28,12 @@ export function AssessmentDetailPage() {
   const [results, setResults] = useState<AssessmentResultResponse | null>(null);
   const [explanations, setExplanations] =
     useState<ExplanationAvailabilityResponse | null>(null);
+  const [researchReadiness, setResearchReadiness] =
+    useState<ResearchReadinessResponse | null>(null);
+  const [researchPred, setResearchPred] =
+    useState<ResearchPredictionResultResponse | null>(null);
+  const [researchBusy, setResearchBusy] = useState(false);
+  const [researchErr, setResearchErr] = useState("");
   const [generatedReport, setGeneratedReport] =
     useState<AssessmentReportRecord | null>(null);
 
@@ -38,11 +48,13 @@ export function AssessmentDetailPage() {
     Promise.all([
       getAssessmentResults(assessmentId),
       getAssessmentExplanations(assessmentId),
+      getAssessmentResearchReadiness(assessmentId).catch(() => null),
     ])
-      .then(([resData, expData]) => {
+      .then(([resData, expData, rrData]) => {
         if (active) {
           setResults(resData);
           setExplanations(expData);
+          setResearchReadiness(rrData);
           setError("");
         }
       })
@@ -95,6 +107,22 @@ export function AssessmentDetailPage() {
       );
     } finally {
       setGenerating(false);
+    }
+  }
+
+  async function handleRunResearchPrediction() {
+    if (!results) return;
+    setResearchBusy(true);
+    setResearchErr("");
+    try {
+      const res = await runAssessmentResearchPrediction(results.assessment_id);
+      setResearchPred(res);
+    } catch (err) {
+      setResearchErr(
+        err instanceof ApiClientError ? err.message : "Synthetic research prediction failed."
+      );
+    } finally {
+      setResearchBusy(false);
     }
   }
 
@@ -228,6 +256,67 @@ export function AssessmentDetailPage() {
                 </table>
               </div>
             )}
+
+            <section className="card" style={{ marginBottom: "18px" }}>
+              <div className="card-header" style={{ flexWrap: "wrap", gap: "8px" }}>
+                <h3 className="card-title">Synthetic Research Inference (Published Model)</h3>
+                <StatusBadge tone={researchReadiness?.eligible_for_research_inference ? "info" : "warning"}>
+                  {researchReadiness?.eligible_for_research_inference
+                    ? "Ready for Research Inference"
+                    : "Research Inputs / Service Unavailable"}
+                </StatusBadge>
+              </div>
+
+              <AlertBanner tone="warning">
+                <strong>
+                  SYNTHETIC RESEARCH INFERENCE ONLY · NOT JUDGE-APPROVED · NOT CLINICALLY VALIDATED · NOT INTENDED FOR DIAGNOSIS OR TREATMENT
+                </strong>
+                <br />
+                Actual predicted probabilities describe the simulated target (<code>simulated_decline_5pct_12m</code>), not clinically established patient risk.
+              </AlertBanner>
+
+              {researchReadiness && researchReadiness.missing_inputs.length > 0 && (
+                <p style={{ fontSize: "0.88rem", color: "var(--color-text-muted)", margin: "10px 0" }}>
+                  <strong>Missing model inputs:</strong> {researchReadiness.missing_inputs.join(", ")}
+                </p>
+              )}
+
+              {researchErr && <AlertBanner tone="error">{researchErr}</AlertBanner>}
+
+              {researchPred && (
+                <div className="alert alert-info" style={{ marginTop: "10px", display: "block" }}>
+                  <div>
+                    <strong>Gradient Boosting Probability:</strong>{" "}
+                    <strong data-testid="research-gb-prob">
+                      {(researchPred.gradient_boosting_probability * 100).toFixed(2)}%
+                    </strong>{" "}
+                    (Class: {researchPred.gradient_boosting_class})
+                  </div>
+                  <div>
+                    <strong>Logistic Regression Probability:</strong>{" "}
+                    <strong data-testid="research-lr-prob">
+                      {(researchPred.logistic_regression_probability * 100).toFixed(2)}%
+                    </strong>{" "}
+                    (Class: {researchPred.logistic_regression_class})
+                  </div>
+                  <div style={{ fontSize: "0.84rem", marginTop: "6px" }}>
+                    Model: {researchPred.model_family} · Target: <code>{researchPred.target}</code> (12m) · Bundle SHA-256:{" "}
+                    <code>{researchPred.model_bundle_sha256.slice(0, 16)}...</code> · Predicted at:{" "}
+                    {new Date(researchPred.predicted_at_utc).toLocaleString()}
+                  </div>
+                </div>
+              )}
+
+              <div style={{ marginTop: "12px" }}>
+                <Button
+                  size="sm"
+                  onClick={() => void handleRunResearchPrediction()}
+                  disabled={researchBusy || !researchReadiness?.eligible_for_research_inference}
+                >
+                  {researchBusy ? "Generating Prediction..." : "Generate Research Prediction"}
+                </Button>
+              </div>
+            </section>
 
             {reportError && <AlertBanner tone="error">{reportError}</AlertBanner>}
 

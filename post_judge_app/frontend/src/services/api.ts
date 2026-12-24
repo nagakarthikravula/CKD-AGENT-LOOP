@@ -33,6 +33,9 @@ import type {
   PatientSummaryResponse,
   PatientTrendsResponse,
   PreviousObservationsResponse,
+  ResearchModelStatusResponse,
+  ResearchPredictionResultResponse,
+  ResearchReadinessResponse,
   SyntheticSex,
   UserSettingsResponse,
   WorklistCapacity,
@@ -483,6 +486,36 @@ export function getPatientTrends(
   const query = qs.toString();
   return request<PatientTrendsResponse>(
     `/api/v1/patients/${encodeURIComponent(patientId)}/trends${query ? `?${query}` : ""}`
+  );
+}
+
+export function getResearchModelStatus(): Promise<ResearchModelStatusResponse> {
+  return request<ResearchModelStatusResponse>("/api/v1/models/research");
+}
+
+export function getAssessmentResearchReadiness(
+  assessmentId: string
+): Promise<ResearchReadinessResponse> {
+  return request<ResearchReadinessResponse>(
+    `/api/v1/assessments/${encodeURIComponent(assessmentId)}/research-readiness`
+  );
+}
+
+export function runAssessmentResearchPrediction(
+  assessmentId: string,
+  payload?: {
+    urine_albumin_ug_ml?: number;
+    urine_creatinine_mg_dl?: number;
+    month?: 0 | 6 | 12;
+    egfr_change_from_baseline?: number;
+  }
+): Promise<ResearchPredictionResultResponse> {
+  return request<ResearchPredictionResultResponse>(
+    `/api/v1/assessments/${encodeURIComponent(assessmentId)}/research-predict`,
+    {
+      method: "POST",
+      body: JSON.stringify(payload ?? {}),
+    }
   );
 }
 

@@ -43,6 +43,8 @@ class Settings(BaseModel):
     app_version: str = "0.1.0"
     app_env: str = "development"
     prediction_enabled: bool = False
+    research_inference_enabled: bool = True
+    research_inference_url: str = "http://127.0.0.1:8780"
     database_url: str = DEFAULT_DATABASE_URL
     database_echo: bool = False
     secret_key: str = _EPHEMERAL_DEV_SECRET
