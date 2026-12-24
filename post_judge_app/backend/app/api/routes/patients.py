@@ -9,6 +9,7 @@ from app.database.session import get_db
 from app.models.entities import User
 from app.schemas.clinical import (
     AssessmentListResponse,
+    AssessmentPreparationResponse,
     ObservationBulkCreateRequest,
     ObservationCreateRequest,
     ObservationListResponse,
@@ -30,6 +31,7 @@ from app.services.observation_service import (
     get_patient_trends,
     list_patient_observations,
 )
+from app.services.record_quality_service import prepare_patient_assessment
 from app.services.patient_service import (
     archive_patient,
     change_patient_status,
@@ -317,3 +319,13 @@ def patient_assessments(
 ) -> AssessmentListResponse:
     get_patient_or_404(db, patient_id)
     return list_assessments(db, patient_id=patient_id, limit=limit, offset=offset)
+
+
+@router.get("/{patient_id}/assessment-preparation", response_model=AssessmentPreparationResponse)
+def patient_assessment_preparation(
+    patient_id: str,
+    cutoff_at: Optional[datetime] = Query(default=None),
+    _staff: User = Depends(require_clinical_staff),
+    db: Session = Depends(get_db),
+) -> AssessmentPreparationResponse:
+    return prepare_patient_assessment(db, patient_id=patient_id, cutoff_at=cutoff_at)

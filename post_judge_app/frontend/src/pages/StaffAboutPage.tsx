@@ -4,7 +4,7 @@ import { AppShellLayout } from "../layouts/AppShellLayout";
 export function StaffAboutPage() {
   return (
     <AppShellLayout title="About Chronic Kidney Disease">
-      <div className="card" style={{ maxWidth: "960px", width: "100%" }}>
+      <div className="card" style={{ maxWidth: "960px", width: "100%", margin: "0 auto" }}>
         <div className="card-header" style={{ flexWrap: "wrap", gap: "10px" }}>
           <h3 className="card-title">Understanding Chronic Kidney Disease (CKD)</h3>
           <StatusBadge tone="info">Clinical Education</StatusBadge>

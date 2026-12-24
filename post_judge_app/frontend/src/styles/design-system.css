@@ -598,6 +598,13 @@ a:hover {
   padding: 22px;
 }
 
+.modal-panel-wide {
+  max-width: 960px;
+  width: min(960px, 95vw);
+  max-height: 90vh;
+  overflow-y: auto;
+}
+
 .modal-actions {
   display: flex;
   justify-content: flex-end;

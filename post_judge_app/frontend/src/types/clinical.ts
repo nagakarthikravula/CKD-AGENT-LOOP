@@ -386,6 +386,78 @@ export interface UserSettingsResponse {
   updated_at: string;
 }
 
+export type RecordQualityCategory =
+  | "RECORDS_AVAILABLE"
+  | "RECORDS_REQUIRE_REVIEW"
+  | "NO_CLINICAL_RECORDS"
+  | "CLINICAL_INFORMATION_INCOMPLETE";
+
+export interface PatientMedicalHistorySummary {
+  diabetes_status: HistoryResponse;
+  hypertension_status: HistoryResponse;
+  smoking_status: HistoryResponse;
+  cvd_history_status: HistoryResponse;
+  ckd_history_status: HistoryResponse;
+  prior_aki_status: HistoryResponse;
+  family_history_kidney_disease: HistoryResponse;
+}
+
+export interface PreparedParameterMeasurement {
+  observation_type: string;
+  label: string;
+  category: string;
+  canonical_unit: string;
+  observation_id: string | null;
+  numeric_value: number | null;
+  is_missing: boolean;
+  original_value: number | null;
+  original_unit: string | null;
+  observed_at: string | null;
+  record_count_as_of_cutoff: number;
+  has_same_timestamp_conflict: boolean;
+  out_of_range: boolean;
+  is_required_for_registration: boolean;
+}
+
+export interface HistoricalAvailabilitySummary {
+  total_observations_as_of_cutoff: number;
+  total_observations_all_time: number;
+  excluded_future_observations: number;
+  earliest_observed_at: string | null;
+  latest_observed_at: string | null;
+  parameters_with_records: number;
+  parameters_with_repeated_measurements: number;
+  has_longitudinal_records: boolean;
+  parameter_counts: Record<string, number>;
+}
+
+export interface RecordQualityIssue {
+  code: string;
+  severity: "info" | "warning";
+  observation_type: string | null;
+  message: string;
+}
+
+export interface RecordQualitySummary {
+  category: RecordQualityCategory;
+  summary_message: string;
+  model_eligibility_status: string;
+  model_eligibility_notice: string;
+  issues: RecordQualityIssue[];
+}
+
+export interface AssessmentPreparationResponse {
+  patient: PatientRecord;
+  medical_history: PatientMedicalHistorySummary;
+  cutoff_at: string;
+  is_archived_patient: boolean;
+  latest_measurements: PreparedParameterMeasurement[];
+  historical_summary: HistoricalAvailabilitySummary;
+  record_quality: RecordQualitySummary;
+  prepared_observation_ids: string[];
+  source_digest: string;
+}
+
 export function formatWorkflowStatus(status: string | null | undefined): string {
   switch (status) {
     case "SUBMITTED_AWAITING_MODEL":

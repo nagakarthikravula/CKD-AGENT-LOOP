@@ -498,6 +498,7 @@ class AssessmentCreateRequest(BaseModel):
     assessment_cutoff_at: datetime
     clinical_notes: Optional[str] = Field(default=None, max_length=2000)
     selected_observation_ids: list[str] = Field(default_factory=list, max_length=100)
+    expected_source_digest: Optional[str] = Field(default=None, max_length=128)
 
 
 class AssessmentUpdateRequest(BaseModel):
@@ -506,6 +507,7 @@ class AssessmentUpdateRequest(BaseModel):
     assessment_cutoff_at: Optional[datetime] = None
     clinical_notes: Optional[str] = Field(default=None, max_length=2000)
     selected_observation_ids: Optional[list[str]] = Field(default=None, max_length=100)
+    expected_source_digest: Optional[str] = Field(default=None, max_length=128)
 
 
 class AssessmentRecordResponse(BaseModel):
@@ -537,3 +539,74 @@ class AssessmentListResponse(BaseModel):
     total: int
     limit: int
     offset: int
+
+
+class PatientMedicalHistorySummary(BaseModel):
+    diabetes_status: HistoryResponse
+    hypertension_status: HistoryResponse
+    smoking_status: HistoryResponse
+    cvd_history_status: HistoryResponse
+    ckd_history_status: HistoryResponse
+    prior_aki_status: HistoryResponse
+    family_history_kidney_disease: HistoryResponse
+
+
+class PreparedParameterMeasurement(BaseModel):
+    observation_type: str
+    label: str
+    category: str
+    canonical_unit: str
+    observation_id: Optional[str] = None
+    numeric_value: Optional[float] = None
+    is_missing: bool
+    original_value: Optional[float] = None
+    original_unit: Optional[str] = None
+    observed_at: Optional[datetime] = None
+    record_count_as_of_cutoff: int
+    has_same_timestamp_conflict: bool
+    out_of_range: bool
+    is_required_for_registration: bool
+
+
+class HistoricalAvailabilitySummary(BaseModel):
+    total_observations_as_of_cutoff: int
+    total_observations_all_time: int
+    excluded_future_observations: int
+    earliest_observed_at: Optional[datetime] = None
+    latest_observed_at: Optional[datetime] = None
+    parameters_with_records: int
+    parameters_with_repeated_measurements: int
+    has_longitudinal_records: bool
+    parameter_counts: dict[str, int]
+
+
+class RecordQualityIssue(BaseModel):
+    code: str
+    severity: Literal["info", "warning"]
+    observation_type: Optional[str] = None
+    message: str
+
+
+class RecordQualitySummary(BaseModel):
+    category: Literal[
+        "RECORDS_AVAILABLE",
+        "RECORDS_REQUIRE_REVIEW",
+        "NO_CLINICAL_RECORDS",
+        "CLINICAL_INFORMATION_INCOMPLETE",
+    ]
+    summary_message: str
+    model_eligibility_status: str
+    model_eligibility_notice: str
+    issues: list[RecordQualityIssue]
+
+
+class AssessmentPreparationResponse(BaseModel):
+    patient: PatientRecordResponse
+    medical_history: PatientMedicalHistorySummary
+    cutoff_at: datetime
+    is_archived_patient: bool
+    latest_measurements: list[PreparedParameterMeasurement]
+    historical_summary: HistoricalAvailabilitySummary
+    record_quality: RecordQualitySummary
+    prepared_observation_ids: list[str]
+    source_digest: str

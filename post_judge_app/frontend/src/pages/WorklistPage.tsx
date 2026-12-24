@@ -425,7 +425,7 @@ export function WorklistPage() {
               <thead>
                 <tr>
                   <th>Patient</th>
-                  <th>Demographics</th>
+                  <th>Patient Details</th>
                   <th>Operational Status (Manual)</th>
                   <th>Latest Assessment</th>
                   <th>Prediction</th>

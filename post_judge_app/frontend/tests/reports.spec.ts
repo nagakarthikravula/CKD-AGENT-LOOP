@@ -34,17 +34,14 @@ test.describe("Jatayuu CKD Package 4 Results, Explainability & PDF Reports", () 
 
     await page.getByRole("main").getByRole("link", { name: "New Assessment" }).click();
     await expect(page).toHaveURL(/\/staff\/assessments\/new\?patientId=.+/);
-    await page.getByRole("button", { name: "Next: Clinical Information" }).click();
-    await page.locator("tr", { hasText: "egfr" }).locator("input[type='checkbox']").check();
-    await page.getByRole("button", { name: "Next: Assessment Details" }).click();
-    await page.getByRole("button", { name: "Next: Review & Validate" }).click();
+    await expect(page.getByText("Retrieved Latest Clinical Measurements")).toBeVisible();
     await page.getByRole("button", { name: "Validate Inputs" }).click();
     await expect(page.getByText("Validated", { exact: true })).toBeVisible();
     await page.getByRole("button", { name: "Save & Submit Assessment" }).click();
-    await expect(page.getByText("Assessment saved successfully.")).toBeVisible();
+    await expect(page.getByText("Assessment Saved and Submitted")).toBeVisible();
 
     // Workflow A & B: Open Assessment Results & verify snapshot + inactive explainability
-    await page.getByRole("link", { name: "View Assessment History" }).click();
+    await page.getByRole("link", { name: "Assessment History" }).last().click();
     await page.getByRole("link", { name: "View" }).first().click();
     await expect(page.getByText("51.5")).toBeVisible();
     await expect(page.getByText("mL/min/1.73m2")).toBeVisible();

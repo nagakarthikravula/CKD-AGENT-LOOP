@@ -1,6 +1,6 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { CheckCircle2 } from "lucide-react";
+import { CheckCircle2, RefreshCw } from "lucide-react";
 
 import {
   AlertBanner,
@@ -12,9 +12,10 @@ import {
 import { AppShellLayout } from "../layouts/AppShellLayout";
 import {
   ApiClientError,
+  cancelAssessment,
   createAssessment,
   getAssessment,
-  getPatientObservations,
+  getPatientAssessmentPreparation,
   getPatients,
   submitAssessment,
   updateAssessment,
@@ -22,35 +23,111 @@ import {
 } from "../services/api";
 import {
   formatWorkflowStatus,
+  type AssessmentPreparationResponse,
   type AssessmentRecord,
-  type ObservationRecord,
   type PatientRecord,
+  type PreparedParameterMeasurement,
+  type RecordQualityCategory,
 } from "../types/clinical";
+
+function formatLocalDateTimeInput(date: Date): string {
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(
+    date.getHours()
+  )}:${pad(date.getMinutes())}`;
+}
+
+function qualityBadgeTone(category: RecordQualityCategory): "success" | "warning" | "danger" {
+  if (category === "RECORDS_AVAILABLE") return "success";
+  if (category === "RECORDS_REQUIRE_REVIEW") return "warning";
+  return "danger";
+}
+
+function qualityLabel(category: RecordQualityCategory): string {
+  switch (category) {
+    case "RECORDS_AVAILABLE":
+      return "Records Available";
+    case "RECORDS_REQUIRE_REVIEW":
+      return "Records Require Review";
+    case "NO_CLINICAL_RECORDS":
+      return "No Clinical Records";
+    case "CLINICAL_INFORMATION_INCOMPLETE":
+      return "Clinical Information Incomplete";
+  }
+}
+
+function formatHistoryValue(val: string): string {
+  switch (val) {
+    case "YES":
+      return "Yes";
+    case "NO":
+      return "No";
+    default:
+      return "Unknown";
+  }
+}
 
 export function NewAssessmentPage() {
   const [searchParams] = useSearchParams();
   const initialPatientId = searchParams.get("patientId") ?? "";
   const draftIdParam = searchParams.get("draftId") ?? "";
 
-  const [step, setStep] = useState(1);
   const [patients, setPatients] = useState<PatientRecord[]>([]);
   const [patientSearch, setPatientSearch] = useState("");
   const [searchingPatients, setSearchingPatients] = useState(false);
   const [selectedPatientId, setSelectedPatientId] = useState(initialPatientId);
-  const [selectedPatientRecord, setSelectedPatientRecord] = useState<PatientRecord | null>(null);
-  const [observations, setObservations] = useState<ObservationRecord[]>([]);
-  const [selectedObsIds, setSelectedObsIds] = useState<string[]>([]);
-  const [cutoffAt, setCutoffAt] = useState(() =>
-    new Date().toISOString().slice(0, 16)
-  );
+  const [preparation, setPreparation] = useState<AssessmentPreparationResponse | null>(null);
+  const [loadingPrep, setLoadingPrep] = useState(false);
+
+  const [cutoffAt, setCutoffAt] = useState(() => formatLocalDateTimeInput(new Date()));
   const [clinicalNotes, setClinicalNotes] = useState("");
   const [draftId, setDraftId] = useState<string>(draftIdParam);
   const [savedAssessment, setSavedAssessment] = useState<AssessmentRecord | null>(null);
+  const [completed, setCompleted] = useState(false);
 
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+
+  const prepAbortRef = useRef<AbortController | null>(null);
+  const prepSeqRef = useRef(0);
+
+  const fetchPreparation = useCallback(async (patientId: string, cutoffLocal: string) => {
+    if (!patientId) {
+      prepAbortRef.current?.abort();
+      setPreparation(null);
+      return;
+    }
+
+    prepAbortRef.current?.abort();
+    const controller = new AbortController();
+    prepAbortRef.current = controller;
+    const seq = ++prepSeqRef.current;
+
+    setLoadingPrep(true);
+    setError("");
+    try {
+      const isoCutoff = new Date(cutoffLocal).toISOString();
+      const data = await getPatientAssessmentPreparation(patientId, isoCutoff, controller.signal);
+      if (seq !== prepSeqRef.current || controller.signal.aborted) return;
+      setPreparation(data);
+    } catch (err) {
+      if ((err as Error)?.name === "AbortError" || controller.signal.aborted) return;
+      if (seq === prepSeqRef.current) {
+        setPreparation(null);
+        setError(
+          err instanceof ApiClientError
+            ? err.message
+            : "Failed to retrieve patient clinical records."
+        );
+      }
+    } finally {
+      if (seq === prepSeqRef.current) {
+        setLoadingPrep(false);
+      }
+    }
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -58,22 +135,18 @@ export function NewAssessmentPage() {
       const pRes = await getPatients({ status: "active", limit: 50 });
       if (!active) return;
       setPatients(pRes.items);
-      if (initialPatientId) {
-        const match = pRes.items.find((p) => p.id === initialPatientId);
-        if (match) setSelectedPatientRecord(match);
-      }
 
       if (draftIdParam) {
         const draft = await getAssessment(draftIdParam);
         if (!active) return;
         setDraftId(draft.id);
         setSelectedPatientId(draft.patient_id);
-        setSelectedObsIds(draft.selected_observation_ids);
         setClinicalNotes(draft.clinical_notes ?? "");
-        setCutoffAt(new Date(draft.assessment_cutoff_at).toISOString().slice(0, 16));
+        const localCutoff = formatLocalDateTimeInput(new Date(draft.assessment_cutoff_at));
+        setCutoffAt(localCutoff);
         setSavedAssessment(draft);
         if (draft.assessment_status === "SUBMITTED_AWAITING_MODEL") {
-          setStep(5);
+          setCompleted(true);
         }
       }
     };
@@ -82,7 +155,7 @@ export function NewAssessmentPage() {
       .catch((err) => {
         if (active) {
           setError(
-            err instanceof ApiClientError ? err.message : "Failed to initialize wizard."
+            err instanceof ApiClientError ? err.message : "Failed to initialize assessment workflow."
           );
         }
       })
@@ -92,8 +165,9 @@ export function NewAssessmentPage() {
 
     return () => {
       active = false;
+      prepAbortRef.current?.abort();
     };
-  }, [draftIdParam, initialPatientId]);
+  }, [draftIdParam]);
 
   useEffect(() => {
     let active = true;
@@ -108,12 +182,12 @@ export function NewAssessmentPage() {
           if (active) setPatients(res.items);
         })
         .catch(() => {
-          // keep prior list on transient failure
+          // Keep existing patient options if search fails temporarily.
         })
         .finally(() => {
           if (active) setSearchingPatients(false);
         });
-    }, 180);
+    }, 250);
     return () => {
       active = false;
       window.clearTimeout(timer);
@@ -121,192 +195,198 @@ export function NewAssessmentPage() {
   }, [patientSearch]);
 
   useEffect(() => {
-    if (!selectedPatientId) return;
-    let active = true;
-    getPatientObservations(selectedPatientId)
-      .then((res) => {
-        if (active) setObservations(res.items);
-      })
-      .catch(() => {
-        if (active) setObservations([]);
-      });
-    return () => {
-      active = false;
+    if (!selectedPatientId || completed) return;
+    const timer = window.setTimeout(() => {
+      void fetchPreparation(selectedPatientId, cutoffAt);
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [selectedPatientId, cutoffAt, completed, fetchPreparation]);
+
+  const groupedMeasurements = useMemo(() => {
+    const groups = new Map<string, PreparedParameterMeasurement[]>();
+    for (const item of preparation?.latest_measurements ?? []) {
+      const list = groups.get(item.category) ?? [];
+      list.push(item);
+      groups.set(item.category, list);
+    }
+    return Array.from(groups.entries());
+  }, [preparation]);
+
+  const hasPreparedObservations = (preparation?.prepared_observation_ids.length ?? 0) > 0;
+  const isArchivedPatient = Boolean(preparation?.is_archived_patient);
+
+  const ensureDraftSaved = async (): Promise<AssessmentRecord> => {
+    if (!preparation) {
+      throw new Error("Select a patient first.");
+    }
+    const payloadBase = {
+      assessment_cutoff_at: new Date(cutoffAt).toISOString(),
+      clinical_notes: clinicalNotes.trim() || undefined,
+      selected_observation_ids: preparation.prepared_observation_ids,
+      expected_source_digest: preparation.source_digest,
     };
-  }, [selectedPatientId]);
 
-  const selectedPatient =
-    patients.find((p) => p.id === selectedPatientId) ?? selectedPatientRecord;
-  const filteredPatients = patients;
+    const current = draftId
+      ? await updateAssessment(draftId, payloadBase)
+      : await createAssessment({
+          patient_id: preparation.patient.id,
+          ...payloadBase,
+        });
+    setDraftId(current.id);
+    setSavedAssessment(current);
+    return current;
+  };
 
-  function toggleObservation(obsId: string) {
-    setSelectedObsIds((prev) =>
-      prev.includes(obsId) ? prev.filter((id) => id !== obsId) : [...prev, obsId]
-    );
-  }
-
-  async function persistDraft(): Promise<AssessmentRecord> {
-    const cutoffIso = new Date(cutoffAt).toISOString();
-    if (!draftId) {
-      const created = await createAssessment({
-        patient_id: selectedPatientId,
-        assessment_cutoff_at: cutoffIso,
-        clinical_notes: clinicalNotes.trim() || null,
-        selected_observation_ids: selectedObsIds,
-      });
-      setDraftId(created.id);
-      setSavedAssessment(created);
-      return created;
-    }
-    const updated = await updateAssessment(draftId, {
-      assessment_cutoff_at: cutoffIso,
-      clinical_notes: clinicalNotes.trim() || null,
-      selected_observation_ids: selectedObsIds,
-    });
-    setSavedAssessment(updated);
-    return updated;
-  }
-
-  async function handleSaveDraft() {
-    if (!selectedPatientId) {
-      setError("Select an active synthetic patient first.");
-      return;
-    }
+  const handleSaveDraft = async () => {
+    if (!preparation) return;
     setBusy(true);
     setError("");
     setNotice("");
     try {
-      const saved = await persistDraft();
-      setNotice(`Draft assessment saved (${saved.id.slice(0, 8)}).`);
+      const draft = await ensureDraftSaved();
+      setNotice(`Draft assessment ${draft.id.slice(0, 8)} saved with retrieved clinical records.`);
     } catch (err) {
       setError(err instanceof ApiClientError ? err.message : "Failed to save draft.");
     } finally {
       setBusy(false);
     }
-  }
+  };
 
-  async function handleValidateAndReview() {
+  const handleValidate = async () => {
+    if (!preparation) return;
     setBusy(true);
     setError("");
     setNotice("");
     try {
-      const current = await persistDraft();
-      const validated = await validateAssessment(current.id);
+      const draft = await ensureDraftSaved();
+      const validated = await validateAssessment(draft.id);
       setSavedAssessment(validated);
-      setNotice("Assessment inputs validated successfully.");
+      setNotice("Patient clinical record snapshot validated and locked for submission.");
     } catch (err) {
       setError(err instanceof ApiClientError ? err.message : "Validation failed.");
     } finally {
       setBusy(false);
     }
-  }
+  };
 
-  function handleClearSelectedPatient() {
-    const hasUnsaved = selectedObsIds.length > 0 || clinicalNotes.trim().length > 0 || Boolean(draftId);
-    if (hasUnsaved && !window.confirm("Remove the selected patient and clear any unsaved selections?")) {
-      return;
-    }
-    setSelectedPatientId("");
-    setSelectedPatientRecord(null);
-    setObservations([]);
-    setSelectedObsIds([]);
-    setClinicalNotes("");
-    setDraftId("");
-    setSavedAssessment(null);
-    setNotice("");
+  const handleSubmit = async () => {
+    if (!preparation) return;
+    setBusy(true);
     setError("");
-    setStep(1);
-  }
-
-  async function handleCancelDraft() {
-    if (!draftId) return;
-    if (!window.confirm("Cancel this draft assessment? Cancelled drafts remain in history for audit.")) {
-      return;
+    setNotice("");
+    try {
+      let current = savedAssessment;
+      if (!current || current.assessment_status !== "VALIDATED") {
+        const draft = await ensureDraftSaved();
+        current = await validateAssessment(draft.id);
+      }
+      const submitted = await submitAssessment(current.id);
+      setSavedAssessment(submitted);
+      setCompleted(true);
+      setNotice("Assessment submitted and persisted.");
+    } catch (err) {
+      setError(err instanceof ApiClientError ? err.message : "Failed to submit assessment.");
+    } finally {
+      setBusy(false);
     }
+  };
+
+  const handleCancelDraft = async () => {
+    if (!draftId) return;
     setBusy(true);
     setError("");
     try {
-      const { cancelAssessment } = await import("../services/api");
       await cancelAssessment(draftId);
       setDraftId("");
       setSavedAssessment(null);
-      setSelectedObsIds([]);
-      setClinicalNotes("");
-      setStep(1);
       setNotice("Draft assessment cancelled.");
     } catch (err) {
-      setError(err instanceof ApiClientError ? err.message : "Unable to cancel draft.");
+      setError(err instanceof ApiClientError ? err.message : "Failed to cancel draft.");
     } finally {
       setBusy(false);
     }
-  }
+  };
 
-  async function handleSubmit() {
-    if (!savedAssessment) return;
-    setBusy(true);
+  const handleClearPatient = () => {
+    prepAbortRef.current?.abort();
+    setSelectedPatientId("");
+    setPreparation(null);
+    setDraftId("");
+    setSavedAssessment(null);
+    setCompleted(false);
     setError("");
     setNotice("");
-    try {
-      const submitted = await submitAssessment(savedAssessment.id);
-      setSavedAssessment(submitted);
-      setStep(5);
-    } catch (err) {
-      setError(err instanceof ApiClientError ? err.message : "Submission failed.");
-    } finally {
-      setBusy(false);
-    }
-  }
+  };
 
   return (
     <AppShellLayout title="New CKD Assessment">
-      <div className="card" style={{ maxWidth: "880px" }}>
-        <div className="card-header">
-          <h2 className="card-title">
-            Step {step} of 5:{" "}
-            {step === 1
-              ? "Patient Selection"
-              : step === 2
-                ? "Clinical Information"
-                : step === 3
-                  ? "Assessment Details"
-                  : step === 4
-                    ? "Review & Validation"
-                    : "Assessment Saved"}
-          </h2>
-          <StatusBadge tone="warning">Prediction Disabled</StatusBadge>
-        </div>
-
-        <AlertBanner tone="info">
-          Structured application assessment record only. No CKD risk prediction or diagnosis is executed.
-        </AlertBanner>
-
+      <div className="stack">
         {error && <AlertBanner tone="error">{error}</AlertBanner>}
         {notice && <AlertBanner tone="success">{notice}</AlertBanner>}
 
         {loading ? (
-          <StateNotice loading title="Loading assessment wizard" message="Preparing active synthetic patients..." />
+          <div className="panel">
+            <StateNotice title="Loading assessment workspace..." message="Preparing patient directory." />
+          </div>
+        ) : completed && savedAssessment ? (
+          <div className="panel" style={{ textAlign: "center", padding: "28px" }}>
+            <CheckCircle2 size={44} color="var(--color-accent)" style={{ marginBottom: "10px" }} />
+            <h2 style={{ margin: "0 0 8px", color: "var(--color-primary)" }}>
+              Assessment Saved and Submitted
+            </h2>
+            <p style={{ margin: "0 0 16px", color: "var(--color-text-muted)" }}>
+              Assessment ID: <code>{savedAssessment.id}</code> · Status:{" "}
+              <StatusBadge tone="success">{formatWorkflowStatus(savedAssessment.assessment_status)}</StatusBadge>
+            </p>
+
+            <AlertBanner tone="warning">
+              <strong>Assessment results currently unavailable — no approved prediction model is active.</strong>
+              <br />
+              The patient record snapshot has been securely recorded. Synthetic data — not for clinical use.
+            </AlertBanner>
+
+            <div style={{ display: "flex", gap: "10px", justifyContent: "center", flexWrap: "wrap", marginTop: "16px" }}>
+              <Link to={`/staff/assessments/${savedAssessment.id}`} className="btn btn-primary btn-sm">
+                View Assessment Details
+              </Link>
+              <Link to="/staff/assessments" className="btn btn-secondary btn-sm">
+                Assessment History
+              </Link>
+              <Link to={`/staff/patients/${savedAssessment.patient_id}`} className="btn btn-secondary btn-sm">
+                Return to Patient Profile
+              </Link>
+            </div>
+          </div>
         ) : (
           <>
-            {step === 1 && (
-              <div>
-                <div className="toolbar" style={{ justifyContent: "space-between" }}>
-                  <input
-                    type="search"
-                    className="form-input"
-                    style={{ maxWidth: "320px" }}
-                    placeholder="Search active synthetic patient..."
-                    value={patientSearch}
-                    onChange={(e) => setPatientSearch(e.target.value)}
-                    aria-label="Search active synthetic patient"
-                  />
-                  <Link to="/staff/patients/new" className="btn btn-secondary btn-sm">
-                    Register New Patient
-                  </Link>
+            {/* Section A: Patient Selection */}
+            <div className="panel">
+              <div className="panel-header">
+                <div>
+                  <h2 className="panel-title">1. Select Patient</h2>
+                  <p className="panel-subtitle">
+                    Search and select an active patient. Clinical information and latest observations are retrieved automatically from the patient record.
+                  </p>
                 </div>
+                {selectedPatientId && (
+                  <Button type="button" size="sm" variant="secondary" onClick={handleClearPatient}>
+                    Clear / Change Patient
+                  </Button>
+                )}
+              </div>
 
-                  <div className="form-field">
+              <div className="form-grid">
+                <TextField
+                  id="wizard-patient-search"
+                  label="Search Patient by ID or Name"
+                  placeholder="Type patient code or display name..."
+                  value={patientSearch}
+                  onChange={(e) => setPatientSearch(e.target.value)}
+                />
+
+                <div className="form-field">
                   <label className="form-label" htmlFor="wizard-patient-select">
-                    Select Active Synthetic Patient {searchingPatients ? "(Searching...)" : ""}
+                    Active Patient {searchingPatients ? "(Searching...)" : ""}
                   </label>
                   <select
                     id="wizard-patient-select"
@@ -315,241 +395,336 @@ export function NewAssessmentPage() {
                     onChange={(e) => {
                       const nextId = e.target.value;
                       setSelectedPatientId(nextId);
-                      setSelectedPatientRecord(
-                        patients.find((p) => p.id === nextId) ?? null
-                      );
-                      setSelectedObsIds([]);
+                      setDraftId("");
+                      setSavedAssessment(null);
+                      setError("");
+                      setNotice("");
                     }}
                   >
                     <option value="">
-                      {filteredPatients.length === 0
-                        ? "-- No active patients match search --"
-                        : "-- Choose synthetic patient --"}
+                      {patients.length === 0 ? "-- No active patients match search --" : "-- Select patient --"}
                     </option>
-                    {filteredPatients.map((p) => (
+                    {patients.map((p) => (
                       <option key={p.id} value={p.id}>
                         {p.patient_code} — {p.display_name} (Age: {p.synthetic_age_years ?? "?"}, Sex: {p.synthetic_sex ?? "?"})
                       </option>
                     ))}
                   </select>
                 </div>
-
-                {selectedPatient && (
-                  <div className="alert alert-info" style={{ justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "8px" }}>
-                    <div>
-                      <strong>Selected:</strong> {selectedPatient.display_name} ({selectedPatient.patient_code}) · Age:{" "}
-                      {selectedPatient.synthetic_age_years ?? "Missing"} · Sex:{" "}
-                      {selectedPatient.synthetic_sex ?? "Missing"}
-                    </div>
-                    <div style={{ display: "flex", gap: "8px" }}>
-                      <Button type="button" size="sm" variant="secondary" onClick={handleClearSelectedPatient}>
-                        Clear / Change Patient
-                      </Button>
-                      {draftId && (
-                        <Button type="button" size="sm" variant="danger" onClick={() => void handleCancelDraft()} disabled={busy}>
-                          Cancel Draft
-                        </Button>
-                      )}
-                    </div>
-                  </div>
-                )}
-
-                <div className="modal-actions">
-                  <Button
-                    disabled={!selectedPatientId}
-                    onClick={() => {
-                      setError("");
-                      setStep(2);
-                    }}
-                  >
-                    Next: Clinical Information
-                  </Button>
-                </div>
               </div>
-            )}
 
-            {step === 2 && (
-              <div>
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "12px" }}>
-                  <p style={{ margin: 0, fontSize: "0.9rem", color: "var(--color-text-muted)" }}>
-                    Select recorded observations for {selectedPatient?.patient_code}:
-                  </p>
-                  {selectedPatient && (
-                    <Link to={`/staff/patients/${selectedPatient.id}`} className="btn btn-secondary btn-sm">
-                      Open Patient Profile to Record Observation
-                    </Link>
-                  )}
-                </div>
-
-                {observations.length === 0 ? (
-                  <StateNotice
-                    title="No observations recorded"
-                    message="Record at least one clinical observation on the patient profile before validating."
-                  />
-                ) : (
-                  <div className="table-wrap" style={{ maxHeight: "320px", overflowY: "auto" }}>
-                    <table className="data-table">
-                      <thead>
-                        <tr>
-                          <th>Select</th>
-                          <th>Parameter</th>
-                          <th>Value</th>
-                          <th>Unit</th>
-                          <th>Observed At</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {observations.map((obs) => (
-                          <tr key={obs.id}>
-                            <td>
-                              <input
-                                type="checkbox"
-                                checked={selectedObsIds.includes(obs.id)}
-                                onChange={() => toggleObservation(obs.id)}
-                                aria-label={`Select observation ${obs.observation_type} at ${obs.observed_at}`}
-                              />
-                            </td>
-                            <td><code>{obs.observation_type}</code></td>
-                            <td>
-                              {obs.is_missing ? (
-                                <StatusBadge tone="warning">Not recorded</StatusBadge>
-                              ) : (
-                                obs.numeric_value
-                              )}
-                            </td>
-                            <td>{obs.unit ?? "—"}</td>
-                            <td>{new Date(obs.observed_at).toLocaleString()}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
+              {preparation && (
+                <div className="alert alert-info" style={{ marginTop: "12px", justifyContent: "space-between", flexWrap: "wrap", gap: "8px" }}>
+                  <div>
+                    <strong>{preparation.patient.display_name}</strong> ({preparation.patient.patient_code}) · Age:{" "}
+                    {preparation.patient.synthetic_age_years ?? "Not documented"} · Sex:{" "}
+                    {preparation.patient.synthetic_sex ?? "Not documented"} · Registration:{" "}
+                    <StatusBadge tone={preparation.patient.registration_status === "COMPLETE" ? "success" : "warning"}>
+                      {preparation.patient.registration_status === "COMPLETE" ? "Complete" : "Incomplete"}
+                    </StatusBadge>
                   </div>
-                )}
-
-                <div className="modal-actions">
-                  <Button variant="secondary" onClick={() => setStep(1)}>
-                    Back
-                  </Button>
-                  <Button onClick={() => setStep(3)}>Next: Assessment Details</Button>
+                  <Link to={`/staff/patients/${preparation.patient.id}`} className="btn btn-secondary btn-sm">
+                    Open Patient Profile
+                  </Link>
                 </div>
-              </div>
-            )}
+              )}
+            </div>
 
-            {step === 3 && (
-              <div>
-                <TextField
-                  id="assessment-cutoff"
-                  label="Assessment Cutoff Date & Time"
-                  type="datetime-local"
-                  value={cutoffAt}
-                  onChange={(e) => setCutoffAt(e.target.value)}
+            {selectedPatientId && loadingPrep && !preparation && (
+              <div className="panel">
+                <StateNotice
+                  title="Retrieving patient clinical records..."
+                  message="Loading patient details, medical history, and latest clinical measurements."
                 />
-
-                <div className="form-field">
-                  <label className="form-label" htmlFor="assessment-notes">
-                    Clinical Context Notes (optional, synthetic)
-                  </label>
-                  <textarea
-                    id="assessment-notes"
-                    className="form-textarea"
-                    rows={3}
-                    value={clinicalNotes}
-                    onChange={(e) => setClinicalNotes(e.target.value)}
-                    placeholder="Enter synthetic clinical workflow notes..."
-                  />
-                </div>
-
-                <div className="modal-actions">
-                  <Button variant="secondary" onClick={() => setStep(2)}>
-                    Back
-                  </Button>
-                  <Button variant="secondary" onClick={() => void handleSaveDraft()} disabled={busy}>
-                    Save Draft
-                  </Button>
-                  <Button
-                    onClick={() => {
-                      setError("");
-                      setStep(4);
-                    }}
-                  >
-                    Next: Review & Validate
-                  </Button>
-                </div>
               </div>
             )}
 
-            {step === 4 && (
-              <div>
-                <div style={{ display: "grid", gap: "10px", marginBottom: "16px", fontSize: "0.92rem" }}>
-                  <div>
-                    <strong>Patient:</strong> {selectedPatient?.display_name} ({selectedPatient?.patient_code})
+            {preparation && (
+              <>
+                {/* Section B: Cutoff & Notes */}
+                <div className="panel">
+                  <div className="panel-header">
+                    <div>
+                      <h2 className="panel-title">2. Assessment Cutoff & Context</h2>
+                      <p className="panel-subtitle">
+                        Only clinical observations recorded on or before the cutoff timestamp are included.
+                      </p>
+                    </div>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="secondary"
+                      onClick={() => void fetchPreparation(selectedPatientId, cutoffAt)}
+                      disabled={loadingPrep}
+                    >
+                      <RefreshCw size={14} /> Refresh Records
+                    </Button>
                   </div>
-                  <div>
-                    <strong>Selected Observations:</strong> {selectedObsIds.length}
+
+                  <div className="form-grid">
+                    <TextField
+                      id="assessment-cutoff"
+                      label="Assessment Cutoff Date & Time"
+                      type="datetime-local"
+                      value={cutoffAt}
+                      onChange={(e) => {
+                        setCutoffAt(e.target.value);
+                        setSavedAssessment(null);
+                      }}
+                    />
+
+                    <div className="form-field">
+                      <label className="form-label" htmlFor="assessment-notes">
+                        Clinical Context Notes (optional)
+                      </label>
+                      <textarea
+                        id="assessment-notes"
+                        className="form-textarea"
+                        rows={2}
+                        value={clinicalNotes}
+                        onChange={(e) => setClinicalNotes(e.target.value)}
+                        placeholder="Enter optional clinical context notes..."
+                      />
+                    </div>
                   </div>
-                  <div>
-                    <strong>Assessment Cutoff:</strong> {new Date(cutoffAt).toLocaleString()}
+                </div>
+
+                {/* Section C: Record Quality & Historical Availability */}
+                <div className="grid-two-col">
+                  <div className="panel">
+                    <div className="panel-header">
+                      <div>
+                        <h2 className="panel-title">3. Clinical Record Quality</h2>
+                        <p className="panel-subtitle">{preparation.record_quality.summary_message}</p>
+                      </div>
+                      <StatusBadge tone={qualityBadgeTone(preparation.record_quality.category)}>
+                        {qualityLabel(preparation.record_quality.category)}
+                      </StatusBadge>
+                    </div>
+
+                    {preparation.record_quality.issues.length > 0 ? (
+                      <div className="stack" style={{ gap: "8px", marginBottom: "12px" }}>
+                        {preparation.record_quality.issues.map((issue, idx) => (
+                          <AlertBanner key={`${issue.code}-${idx}`} tone={issue.severity === "warning" ? "warning" : "info"}>
+                            {issue.message}
+                          </AlertBanner>
+                        ))}
+                      </div>
+                    ) : (
+                      <AlertBanner tone="success">
+                        All core baseline parameters are present and within expected ranges.
+                      </AlertBanner>
+                    )}
+
+                    <div style={{ fontSize: "0.84rem", color: "var(--color-text-muted)", marginTop: "10px" }}>
+                      {preparation.record_quality.model_eligibility_notice}
+                    </div>
                   </div>
-                  <div>
-                    <strong>Validation Status:</strong>{" "}
+
+                  <div className="panel">
+                    <div className="panel-header">
+                      <div>
+                        <h2 className="panel-title">4. Historical Availability Summary</h2>
+                        <p className="panel-subtitle">Factual observation counts up to the selected cutoff</p>
+                      </div>
+                      <StatusBadge tone={preparation.historical_summary.has_longitudinal_records ? "success" : "info"}>
+                        {preparation.historical_summary.has_longitudinal_records
+                          ? "Repeated Records Available"
+                          : "Single-Point Only"}
+                      </StatusBadge>
+                    </div>
+
+                    <div className="stack" style={{ gap: "8px", fontSize: "0.9rem" }}>
+                      <div>
+                        <strong>Observations as of cutoff:</strong>{" "}
+                        {preparation.historical_summary.total_observations_as_of_cutoff}
+                      </div>
+                      <div>
+                        <strong>Excluded future observations:</strong>{" "}
+                        {preparation.historical_summary.excluded_future_observations}
+                      </div>
+                      <div>
+                        <strong>Parameters with records:</strong>{" "}
+                        {preparation.historical_summary.parameters_with_records}
+                      </div>
+                      <div>
+                        <strong>Parameters with repeated measurements:</strong>{" "}
+                        {preparation.historical_summary.parameters_with_repeated_measurements}
+                      </div>
+                      <div>
+                        <strong>Earliest observation:</strong>{" "}
+                        {preparation.historical_summary.earliest_observed_at
+                          ? new Date(preparation.historical_summary.earliest_observed_at).toLocaleString()
+                          : "None"}
+                      </div>
+                      <div>
+                        <strong>Latest observation:</strong>{" "}
+                        {preparation.historical_summary.latest_observed_at
+                          ? new Date(preparation.historical_summary.latest_observed_at).toLocaleString()
+                          : "None"}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Section D: Medical History */}
+                <div className="panel">
+                  <div className="panel-header">
+                    <h2 className="panel-title">5. Patient Medical History</h2>
+                  </div>
+                  <div className="form-grid" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))" }}>
+                    <div><strong>Diabetes:</strong> {formatHistoryValue(preparation.medical_history.diabetes_status)}</div>
+                    <div><strong>Hypertension:</strong> {formatHistoryValue(preparation.medical_history.hypertension_status)}</div>
+                    <div><strong>Smoking:</strong> {formatHistoryValue(preparation.medical_history.smoking_status)}</div>
+                    <div><strong>CVD History:</strong> {formatHistoryValue(preparation.medical_history.cvd_history_status)}</div>
+                    <div><strong>Prior CKD:</strong> {formatHistoryValue(preparation.medical_history.ckd_history_status)}</div>
+                    <div><strong>Prior AKI:</strong> {formatHistoryValue(preparation.medical_history.prior_aki_status)}</div>
+                    <div><strong>Family Kidney History:</strong> {formatHistoryValue(preparation.medical_history.family_history_kidney_disease)}</div>
+                  </div>
+                </div>
+
+                {/* Section E: Automatically Retrieved Latest Measurements */}
+                <div className="panel">
+                  <div className="panel-header">
+                    <div>
+                      <h2 className="panel-title">6. Retrieved Latest Clinical Measurements</h2>
+                      <p className="panel-subtitle">
+                        Automatically selected latest measurement per parameter on or before the cutoff ({preparation.prepared_observation_ids.length} observations included).
+                      </p>
+                    </div>
+                    <Link to={`/staff/patients/${preparation.patient.id}`} className="btn btn-secondary btn-sm">
+                      Update Observations on Patient Profile
+                    </Link>
+                  </div>
+
+                  <div className="stack" style={{ gap: "18px" }}>
+                    {groupedMeasurements.map(([categoryName, items]) => (
+                      <div key={categoryName}>
+                        <h3 style={{ margin: "0 0 8px", fontSize: "0.95rem", color: "var(--color-primary)" }}>
+                          {categoryName}
+                        </h3>
+                        <div className="table-wrap">
+                          <table className="data-table">
+                            <thead>
+                              <tr>
+                                <th>Parameter</th>
+                                <th>Latest Value</th>
+                                <th>Observed At</th>
+                                <th>History Count</th>
+                                <th>Status</th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {items.map((item) => (
+                                <tr key={item.observation_type}>
+                                  <td>
+                                    <strong>{item.label}</strong>
+                                    {item.is_required_for_registration && (
+                                      <span style={{ marginLeft: "6px", fontSize: "0.75rem", color: "var(--color-text-muted)" }}>
+                                        (Core)
+                                      </span>
+                                    )}
+                                  </td>
+                                  <td>
+                                    {item.observation_id === null || item.is_missing ? (
+                                      <span style={{ color: "var(--color-text-muted)" }}>Not recorded</span>
+                                    ) : (
+                                      <>
+                                        <strong>
+                                          {item.numeric_value} {item.canonical_unit}
+                                        </strong>
+                                        {item.original_unit &&
+                                          item.original_unit !== item.canonical_unit &&
+                                          item.original_value !== null && (
+                                            <span style={{ marginLeft: "6px", fontSize: "0.78rem", color: "var(--color-text-muted)" }}>
+                                              (Entered: {item.original_value} {item.original_unit})
+                                            </span>
+                                          )}
+                                      </>
+                                    )}
+                                  </td>
+                                  <td>
+                                    {item.observed_at
+                                      ? new Date(item.observed_at).toLocaleString()
+                                      : "—"}
+                                  </td>
+                                  <td>{item.record_count_as_of_cutoff}</td>
+                                  <td>
+                                    {item.has_same_timestamp_conflict ? (
+                                      <StatusBadge tone="warning">Timestamp Conflict</StatusBadge>
+                                    ) : item.out_of_range ? (
+                                      <StatusBadge tone="warning">Out of Range</StatusBadge>
+                                    ) : item.observation_id && !item.is_missing ? (
+                                      <StatusBadge tone="success">Ready</StatusBadge>
+                                    ) : (
+                                      <StatusBadge tone="info">Missing</StatusBadge>
+                                    )}
+                                  </td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Section F: Review & Actions */}
+                <div className="panel">
+                  <div className="panel-header">
+                    <div>
+                      <h2 className="panel-title">7. Review & Submit Assessment</h2>
+                      <p className="panel-subtitle">
+                        Validation locks an immutable snapshot of the retrieved patient details and measurements before submission.
+                      </p>
+                    </div>
                     <StatusBadge
                       tone={savedAssessment?.assessment_status === "VALIDATED" ? "success" : "warning"}
                     >
-                      {savedAssessment ? formatWorkflowStatus(savedAssessment.assessment_status) : "Not yet validated"}
+                      {savedAssessment
+                        ? formatWorkflowStatus(savedAssessment.assessment_status)
+                        : "Not Yet Validated"}
                     </StatusBadge>
                   </div>
+
+                  <div className="modal-actions" style={{ justifyContent: "flex-start", flexWrap: "wrap" }}>
+                    {draftId && (
+                      <Button
+                        type="button"
+                        variant="danger"
+                        onClick={() => void handleCancelDraft()}
+                        disabled={busy}
+                      >
+                        Cancel Draft
+                      </Button>
+                    )}
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      onClick={() => void handleSaveDraft()}
+                      disabled={busy || isArchivedPatient}
+                    >
+                      Save Draft
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      onClick={() => void handleValidate()}
+                      disabled={busy || !hasPreparedObservations || isArchivedPatient}
+                    >
+                      {busy ? "Validating..." : "Validate Inputs"}
+                    </Button>
+                    <Button
+                      type="button"
+                      onClick={() => void handleSubmit()}
+                      disabled={busy || !hasPreparedObservations || isArchivedPatient}
+                    >
+                      {busy ? "Submitting..." : "Save & Submit Assessment"}
+                    </Button>
+                  </div>
                 </div>
-
-                <div className="modal-actions">
-                  <Button variant="secondary" onClick={() => setStep(3)} disabled={busy}>
-                    Back
-                  </Button>
-                  <Button
-                    variant="secondary"
-                    onClick={() => void handleValidateAndReview()}
-                    disabled={busy}
-                  >
-                    {busy ? "Validating..." : "Validate Inputs"}
-                  </Button>
-                  <Button
-                    onClick={() => void handleSubmit()}
-                    disabled={busy || savedAssessment?.assessment_status !== "VALIDATED"}
-                  >
-                    {busy ? "Submitting..." : "Save & Submit Assessment"}
-                  </Button>
-                </div>
-              </div>
-            )}
-
-            {step === 5 && savedAssessment && (
-              <div style={{ textAlign: "center", padding: "12px 0" }}>
-                <CheckCircle2 size={42} color="var(--color-accent)" style={{ marginBottom: "8px" }} />
-                <h3 style={{ margin: "0 0 8px", color: "var(--color-primary)" }}>
-                  Assessment saved successfully.
-                </h3>
-                <p style={{ margin: "0 0 14px", color: "var(--color-text-muted)" }}>
-                  Assessment ID: <code>{savedAssessment.id}</code> · Status:{" "}
-                  <StatusBadge tone="success">{formatWorkflowStatus(savedAssessment.assessment_status)}</StatusBadge>
-                </p>
-
-                <AlertBanner tone="warning">
-                  <strong>Prediction not executed — no approved model is available.</strong>
-                  <br />
-                  Synthetic development prototype — not for clinical use.
-                </AlertBanner>
-
-                <div style={{ display: "flex", gap: "10px", justifyContent: "center", flexWrap: "wrap" }}>
-                  <Link to="/staff/assessments" className="btn btn-primary btn-sm">
-                    View Assessment History
-                  </Link>
-                  <Link
-                    to={`/staff/patients/${savedAssessment.patient_id}`}
-                    className="btn btn-secondary btn-sm"
-                  >
-                    Return to Patient Profile
-                  </Link>
-                </div>
-              </div>
+              </>
             )}
           </>
         )}

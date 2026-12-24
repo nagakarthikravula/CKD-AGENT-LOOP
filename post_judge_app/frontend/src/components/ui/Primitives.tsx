@@ -126,16 +126,18 @@ export function ModalDialog({
   title,
   children,
   onClose,
+  wide = false,
 }: {
   open: boolean;
   title: string;
   children: ReactNode;
   onClose: () => void;
+  wide?: boolean;
 }) {
   if (!open) return null;
   return (
     <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label={title}>
-      <div className="modal-panel">
+      <div className={wide ? "modal-panel modal-panel-wide" : "modal-panel"}>
         <div className="card-header" style={{ marginBottom: "12px" }}>
           <h3 className="card-title">{title}</h3>
           <button

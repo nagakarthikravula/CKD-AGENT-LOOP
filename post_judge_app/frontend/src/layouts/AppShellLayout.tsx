@@ -180,7 +180,9 @@ export function AppShellLayout({
         <main className="page-content">{children}</main>
 
         <footer className="prototype-footer">
-          Jatayuu – CKD Synthetic-Data Research Prototype · Not clinically validated · Model predictions remain disabled until independent approval.
+          {user?.role === "ADMIN"
+            ? "Jatayuu – CKD · Administration Portal · Staff Management · Access Control · Record Integrity"
+            : "Jatayuu – CKD · Kidney Health Management · Patient Records · Clinical Monitoring · Assessment Management"}
         </footer>
       </div>
     </div>

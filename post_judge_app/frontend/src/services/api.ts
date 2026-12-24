@@ -16,6 +16,7 @@ import type {
 } from "../types/auth";
 import type {
   AssessmentListResponse,
+  AssessmentPreparationResponse,
   AssessmentRecord,
   AssessmentReportListResponse,
   AssessmentReportRecord,
@@ -470,11 +471,26 @@ export function getPatientTrends(
   );
 }
 
+export function getPatientAssessmentPreparation(
+  patientId: string,
+  cutoffAt?: string,
+  signal?: AbortSignal
+): Promise<AssessmentPreparationResponse> {
+  const qs = new URLSearchParams();
+  if (cutoffAt) qs.set("cutoff_at", cutoffAt);
+  const query = qs.toString();
+  return request<AssessmentPreparationResponse>(
+    `/api/v1/patients/${encodeURIComponent(patientId)}/assessment-preparation${query ? `?${query}` : ""}`,
+    { signal }
+  );
+}
+
 export function createAssessment(payload: {
   patient_id: string;
   assessment_cutoff_at: string;
   clinical_notes?: string | null;
   selected_observation_ids: string[];
+  expected_source_digest?: string;
 }): Promise<AssessmentRecord> {
   return request<AssessmentRecord>("/api/v1/assessments", {
     method: "POST",
@@ -513,6 +529,7 @@ export function updateAssessment(
     assessment_cutoff_at?: string;
     clinical_notes?: string | null;
     selected_observation_ids?: string[];
+    expected_source_digest?: string;
   }
 ): Promise<AssessmentRecord> {
   return request<AssessmentRecord>(

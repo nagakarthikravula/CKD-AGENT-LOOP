@@ -39,7 +39,7 @@ test.describe("Jatayuu CKD Package 3 Clinical Workflows", () => {
     const matchCode = heading?.match(/\((SYN-\d+)\)/);
     const generatedCode = matchCode ? matchCode[1] : patientCode;
 
-    await page.getByRole("button", { name: "Edit Demographics" }).click();
+    await page.getByRole("button", { name: "Edit Patient Details" }).click();
     await page.getByLabel("Synthetic Age (Years)").fill("53");
     await page.getByRole("dialog").getByRole("button", { name: "Save Changes" }).click();
     await expect(page.getByRole("status")).toContainText("updated");
@@ -56,43 +56,30 @@ test.describe("Jatayuu CKD Package 3 Clinical Workflows", () => {
     await expect(page).toHaveURL(/\/staff\/trends/);
     await expect(page.getByText("1.15 mg/dL")).toBeVisible();
 
-    // Workflow D: 5-step Assessment Wizard + REF-10 sidebar highlight check
+    // Workflow D: Automatic Patient-Record Assessment + REF-10 sidebar highlight check
     await page.getByRole("link", { name: "New Assessment" }).click();
     await expect(page).toHaveURL(/\/staff\/assessments\/new/);
     await expect(page.getByRole("link", { name: "New Assessment" })).toHaveClass(/active/);
     await expect(page.getByRole("link", { name: "Assessment History" })).not.toHaveClass(/active/);
-    await page.getByLabel("Search active synthetic patient").fill(generatedCode);
+    await page.getByLabel("Search Patient by ID or Name").fill(generatedCode);
     await expect(page.locator("#wizard-patient-select option", { hasText: generatedCode })).toHaveCount(1);
     const optionValue = await page
       .locator("#wizard-patient-select option", { hasText: generatedCode })
       .getAttribute("value");
     await page.locator("#wizard-patient-select").selectOption(optionValue ?? "");
-    await page.getByRole("button", { name: "Next: Clinical Information" }).click();
-
-    // First proceed without selecting an observation -> verify validation prevents submission
-    await page.getByRole("button", { name: "Next: Assessment Details" }).click();
-    await page.getByRole("button", { name: "Next: Review & Validate" }).click();
-    await page.getByRole("button", { name: "Validate Inputs" }).click();
-    await expect(page.getByRole("alert").last()).toContainText("Select at least one");
-
-    // Go back to Step 2, select the observation, and complete validation + submission
-    await page.getByRole("button", { name: "Back" }).click();
-    await page.getByRole("button", { name: "Back" }).click();
-    await page.locator("input[type='checkbox']").first().check();
-    await page.getByRole("button", { name: "Next: Assessment Details" }).click();
+    await expect(page.getByText("Retrieved Latest Clinical Measurements")).toBeVisible();
     await page.getByLabel(/Clinical Context Notes/).fill("Playwright synthetic intake");
-    await page.getByRole("button", { name: "Next: Review & Validate" }).click();
     await page.getByRole("button", { name: "Validate Inputs" }).click();
-    await expect(page.getByText("VALIDATED")).toBeVisible();
+    await expect(page.getByText("Validated", { exact: true })).toBeVisible();
 
     await page.getByRole("button", { name: "Save & Submit Assessment" }).click();
-    await expect(page.getByText("Assessment saved successfully.")).toBeVisible();
+    await expect(page.getByText("Assessment Saved and Submitted")).toBeVisible();
     await expect(
-      page.getByText("Prediction not executed — no approved model is available.")
+      page.getByText(/Assessment results currently unavailable/i)
     ).toBeVisible();
 
     // Verify in Assessment History & Detail immutability
-    await page.getByRole("link", { name: "View Assessment History" }).click();
+    await page.getByRole("link", { name: "Assessment History" }).last().click();
     await expect(page).toHaveURL(/\/staff\/assessments$/);
     await expect(page.locator("tbody").getByText("Awaiting results").first()).toBeVisible();
     await page.getByRole("link", { name: "View" }).first().click();

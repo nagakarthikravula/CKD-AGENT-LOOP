@@ -152,7 +152,7 @@ export function PatientDetailPage() {
         synthetic_sex: editSex || undefined,
       });
       setEditOpen(false);
-      setNotice("Patient demographics updated.");
+      setNotice("Patient details updated.");
       await loadProfile();
     } catch (err) {
       setEditErr(err instanceof ApiClientError ? err.message : "Update failed.");
@@ -202,7 +202,7 @@ export function PatientDetailPage() {
         <StateNotice
           loading
           title="Loading patient profile"
-          message="Retrieving demographics, longitudinal observations, and assessments..."
+          message="Retrieving patient details, longitudinal observations, and assessments..."
         />
       )}
 
@@ -272,7 +272,7 @@ export function PatientDetailPage() {
               {patient.is_active && (
                 <>
                   <Button size="sm" variant="secondary" onClick={openEditModal}>
-                    <Edit3 size={14} /> Edit Demographics
+                    <Edit3 size={14} /> Edit Patient Details
                   </Button>
                   <Button size="sm" onClick={() => setObsOpen(true)}>
                     <Activity size={14} /> Record Observations
@@ -462,7 +462,7 @@ export function PatientDetailPage() {
 
       <ModalDialog
         open={editOpen}
-        title="Edit Synthetic Patient Demographics"
+        title="Edit Patient Details"
         onClose={() => setEditOpen(false)}
       >
         {editErr && <AlertBanner tone="error">{editErr}</AlertBanner>}
@@ -569,10 +569,11 @@ export function PatientDetailPage() {
 
       <ModalDialog
         open={obsOpen}
-        title="Record Clinical Observations (Bulk Entry)"
+        title="Record Clinical Observations"
         onClose={() => setObsOpen(false)}
+        wide
       >
-        <div style={{ maxHeight: "65vh", overflowY: "auto", paddingRight: "4px" }}>
+        <div style={{ maxHeight: "76vh", overflowY: "auto", paddingRight: "6px" }}>
           <BulkObservationForm
             patientId={patientId}
             catalog={catalog}

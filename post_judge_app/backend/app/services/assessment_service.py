@@ -157,6 +157,21 @@ def create_assessment_draft(
         observation_ids=payload.selected_observation_ids,
     )
 
+    if payload.expected_source_digest:
+        from app.services.record_quality_service import prepare_patient_assessment
+
+        prep = prepare_patient_assessment(
+            session,
+            patient_id=patient.id,
+            cutoff_at=payload.assessment_cutoff_at,
+        )
+        if prep.source_digest != payload.expected_source_digest:
+            raise ApiError(
+                status_code=409,
+                code="ASSESSMENT_SOURCE_STALE",
+                message="Patient clinical records changed since assessment preparation. Refresh patient records before proceeding.",
+            )
+
     assessment = Assessment(
         patient_id=patient.id,
         created_by_user_id=staff_user.id,
@@ -257,6 +272,22 @@ def update_assessment_draft(
             code="ASSESSMENT_IMMUTABLE",
             message="Finalized or cancelled assessments cannot be modified.",
         )
+
+    if payload.expected_source_digest:
+        from app.services.record_quality_service import prepare_patient_assessment
+
+        effective_cutoff = payload.assessment_cutoff_at or assessment.assessment_cutoff_at
+        prep = prepare_patient_assessment(
+            session,
+            patient_id=assessment.patient_id,
+            cutoff_at=effective_cutoff,
+        )
+        if prep.source_digest != payload.expected_source_digest:
+            raise ApiError(
+                status_code=409,
+                code="ASSESSMENT_SOURCE_STALE",
+                message="Patient clinical records changed since assessment preparation. Refresh patient records before proceeding.",
+            )
 
     if payload.assessment_cutoff_at is not None:
         assessment.assessment_cutoff_at = payload.assessment_cutoff_at
