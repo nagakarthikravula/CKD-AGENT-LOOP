@@ -312,15 +312,42 @@ class CampaignRegistry:
             cfg = AgentConfig.model_validate(cfg_raw)
         except Exception as exc:
             raise PersistenceError(f"Corrupted campaign configuration snapshot: {type(exc).__name__}") from exc
-        if (
-            compute_immutable_campaign_policy_sha256(
-                cfg,
-                dataset_fingerprint=camp.dataset_fingerprint,
-                split_manifest_id=camp.split_manifest_id,
-            )
-            != camp.config_sha256
-        ):
-            raise PersistenceError("Persisted campaign configuration snapshot checksum mismatch")
+        expected_sha = compute_immutable_campaign_policy_sha256(
+            cfg,
+            dataset_fingerprint=camp.dataset_fingerprint,
+            split_manifest_id=camp.split_manifest_id,
+        )
+        if expected_sha != camp.config_sha256:
+            # Backward-compatible verification ONLY for authentic pre-Stage-12.1 snapshots
+            # whose serialized 'tracking' object omitted tracking_mode and synthetic_experiment_namespace
+            # while tracking.enabled is strictly False. Any other mismatch remains rejected.
+            raw_tracking = cfg_raw.get("tracking")
+            legacy_match = False
+            if (
+                isinstance(raw_tracking, dict)
+                and "tracking_mode" not in raw_tracking
+                and "synthetic_experiment_namespace" not in raw_tracking
+                and cfg.tracking.enabled is False
+            ):
+                from agent.registry_models import compute_immutable_campaign_policy_payload
+                import hashlib as _hl
+                import json as _js
+
+                legacy_payload = compute_immutable_campaign_policy_payload(
+                    cfg,
+                    dataset_fingerprint=camp.dataset_fingerprint,
+                    split_manifest_id=camp.split_manifest_id,
+                )
+                legacy_payload["tracking"] = {
+                    "mlflow_experiment_name": cfg.tracking.mlflow_experiment_name,
+                    "enabled": False,
+                }
+                legacy_encoded = _js.dumps(
+                    legacy_payload, sort_keys=True, separators=(",", ":"), allow_nan=False
+                ).encode("utf-8")
+                legacy_match = _hl.sha256(legacy_encoded).hexdigest() == camp.config_sha256
+            if not legacy_match:
+                raise PersistenceError("Persisted campaign configuration snapshot checksum mismatch")
         policy = BudgetPolicy.from_agent_config(cfg)
 
         exp_rows = conn.execute(
