@@ -51,10 +51,15 @@ export function StaffDashboardPage() {
     <AppShellLayout title="Clinical Staff Dashboard">
       <div className="welcome-banner">
         <div>
-          <h2>Welcome back, {user?.display_name ?? "Clinician"}</h2>
+          <h2>
+            {(() => {
+              const hr = new Date().getHours();
+              const greet = hr < 12 ? "Good morning" : hr < 17 ? "Good afternoon" : "Good evening";
+              return `${greet}, ${user?.display_name ?? "Clinician"}`;
+            })()}
+          </h2>
           <p>Manage patient records, assessments and follow-up activities.</p>
         </div>
-        <StatusBadge tone="info">Synthetic Research Prototype</StatusBadge>
       </div>
 
       {loading && (

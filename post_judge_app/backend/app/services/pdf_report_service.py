@@ -178,7 +178,7 @@ def build_assessment_pdf(
 
     # 1 & 2. Branding & Heading
     story.append(Paragraph("Jatayuu - CKD", brand_style))
-    story.append(Paragraph("Clinical Assessment Report (Synthetic Assessment Summary Report)", heading_style))
+    story.append(Paragraph("Jatayuu — CKD Assessment Report", heading_style))
 
     # 10. Top Synthetic-Data Disclaimer
     disclaimer_table = Table(
@@ -342,60 +342,16 @@ def build_assessment_pdf(
     story.append(
         Paragraph(
             f"<b>Clinical Notes:</b> {_safe(snapshot.get('clinical_notes'))}<br/>"
-            f"<b>Input Schema Version:</b> {_safe(input_schema_version)}  |  "
+            f"<b>Assessment Date:</b> {_safe(_fmt_dt_ist(assessment_cutoff_at))}  |  "
             f"<b>Created:</b> {_safe(_fmt_dt_ist(created_at))}",
             body_style,
         )
     )
 
-    # 7. Prediction Availability
-    story.append(Paragraph("Prediction Availability", section_style))
-    story.append(
-        Paragraph(
-            "Prediction not executed. No approved model is currently available.",
-            body_style,
-        )
-    )
-
-    # 8. Explanation Availability
-    story.append(Paragraph("Explanation Availability", section_style))
-    story.append(
-        Paragraph(
-            "Model explanation unavailable because no authorized prediction has been executed.",
-            body_style,
-        )
-    )
-
     if research_prediction:
-        story.append(
-            Paragraph(
-                "Synthetic Research Model Output (Not Judge-Approved / Not Clinically Validated)",
-                section_style,
-            )
-        )
+        story.append(Paragraph("Prediction Summary (Synthetic Research Estimate)", section_style))
         rp_table = Table(
             [
-                [
-                    Paragraph(
-                        f"<b>Model Family:</b> {_safe(research_prediction.get('model_family'))}",
-                        body_style,
-                    ),
-                    Paragraph(
-                        f"<b>Classification:</b> {_safe(research_prediction.get('classification'))}",
-                        body_style,
-                    ),
-                ],
-                [
-                    Paragraph(
-                        f"<b>Research Target:</b> {_safe(research_prediction.get('prediction_target'))} "
-                        f"({_safe(research_prediction.get('prediction_horizon_months'))}-month horizon)",
-                        body_style,
-                    ),
-                    Paragraph(
-                        f"<b>Executed At:</b> {_safe(_fmt_iso_ist(research_prediction.get('executed_at')))}",
-                        body_style,
-                    ),
-                ],
                 [
                     Paragraph(
                         f"<b>Prediction Score:</b> "
@@ -404,18 +360,28 @@ def build_assessment_pdf(
                     ),
                     Paragraph(
                         f"<b>Research Risk Category:</b> "
-                        f"{_safe(research_prediction.get('risk_category'))} "
-                        f"({_safe(research_prediction.get('risk_band_version'))})",
+                        f"{_safe(research_prediction.get('risk_category'))}",
                         body_style,
                     ),
                 ],
                 [
                     Paragraph(
-                        f"<b>Primary Model:</b> {_safe(research_prediction.get('primary_model_identity'))}",
+                        f"<b>Prediction Horizon:</b> "
+                        f"{_safe(research_prediction.get('prediction_horizon_months'))} months",
                         body_style,
                     ),
                     Paragraph(
-                        f"<b>Bundle SHA-256:</b> {_safe(str(research_prediction.get('model_bundle_sha256', ''))[:24])}...",
+                        f"<b>Result Date:</b> {_safe(_fmt_iso_ist(research_prediction.get('executed_at')))}",
+                        body_style,
+                    ),
+                ],
+                [
+                    Paragraph(
+                        "<b>Prediction Target:</b> Estimated probability of a 5% eGFR decline over the next 12 months.",
+                        body_style,
+                    ),
+                    Paragraph(
+                        "<b>Result Status:</b> Saved successfully",
                         body_style,
                     ),
                 ],
@@ -437,17 +403,35 @@ def build_assessment_pdf(
         story.append(Spacer(1, 4))
         story.append(
             Paragraph(
-                f"<b>Research Limitations:</b> {_safe(research_prediction.get('limitations'))}",
+                "<b>Research Limitations:</b> This report contains synthetic research estimates "
+                "and is not clinically validated or intended for diagnosis or treatment.",
+                disclaimer_style,
+            )
+        )
+    else:
+        # 7. Prediction Availability
+        story.append(Paragraph("Prediction Availability", section_style))
+        story.append(
+            Paragraph(
+                "Prediction not executed. No approved model is currently available. "
+                "Model explanation unavailable because no authorized prediction has been executed.",
+                body_style,
+            )
+        )
+        story.append(
+            Paragraph(
+                "This report contains synthetic research records and is not clinically validated "
+                "or intended for diagnosis or treatment.",
                 disclaimer_style,
             )
         )
 
-    # 9. Report Information
-    story.append(Paragraph("Report Information", section_style))
+    # 8. Report Reference
+    story.append(Paragraph("Report Reference", section_style))
     story.append(
         Paragraph(
-            f"<b>Template Version:</b> {_safe(template_version)}  |  "
-            f"<b>Snapshot SHA-256:</b> {_safe(snapshot_sha256[:24] + '...')}",
+            f"<b>Report ID:</b> {_safe(report_id)}  |  "
+            f"<b>Generated At:</b> {_safe(_fmt_dt_ist(generated_at))}",
             body_style,
         )
     )

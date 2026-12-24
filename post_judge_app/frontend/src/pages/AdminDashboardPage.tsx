@@ -146,14 +146,15 @@ export function AdminDashboardPage() {
         <>
           <div className="welcome-banner">
             <div>
-              <h2>System & Staff Governance</h2>
-              <p>Manage clinical staff access requests, monitor audit activity, and verify system readiness.</p>
+              <h2>
+                {(() => {
+                  const hr = new Date().getHours();
+                  const greet = hr < 12 ? "Good morning" : hr < 17 ? "Good afternoon" : "Good evening";
+                  return `${greet}, Administrator`;
+                })()}
+              </h2>
+              <p>Here&apos;s what&apos;s happening across your platform today.</p>
             </div>
-            <StatusBadge tone={researchModel?.available ? "info" : "warning"}>
-              {researchModel?.available
-                ? "Published Research Model — Available (Research Only) · Approved Clinical Model — Unavailable"
-                : "Published Research Model — Unavailable · Approved Clinical Model — Unavailable"}
-            </StatusBadge>
           </div>
 
           <div className="stats-grid">
@@ -269,36 +270,31 @@ export function AdminDashboardPage() {
 
               <div style={{ display: "flex", flexDirection: "column", gap: "12px", fontSize: "0.9rem" }}>
                 <div style={{ display: "flex", justifyContent: "space-between" }}>
-                  <span>Database Readiness</span>
+                  <span>Application</span>
+                  <StatusBadge tone="success">Operational</StatusBadge>
+                </div>
+                <div style={{ display: "flex", justifyContent: "space-between" }}>
+                  <span>Server</span>
+                  <StatusBadge tone="success">Connected</StatusBadge>
+                </div>
+                <div style={{ display: "flex", justifyContent: "space-between" }}>
+                  <span>Database</span>
                   <StatusBadge tone={dashboard.database_ready ? "success" : "danger"}>
                     {dashboard.database_ready ? "Ready" : "Unavailable"}
                   </StatusBadge>
                 </div>
                 <div style={{ display: "flex", justifyContent: "space-between" }}>
-                  <span>Approved Clinical Model</span>
-                  <StatusBadge tone="warning">Unavailable</StatusBadge>
-                </div>
-                <div style={{ display: "flex", justifyContent: "space-between" }}>
-                  <span>Approved Clinical Prediction</span>
-                  <StatusBadge tone="danger">Disabled</StatusBadge>
-                </div>
-                <div style={{ display: "flex", justifyContent: "space-between" }}>
-                  <span>Published Research Model</span>
+                  <span>Prediction Service</span>
                   <StatusBadge tone={researchModel?.available ? "success" : "warning"}>
-                    {researchModel?.available ? "Available (Research Only)" : "Unavailable"}
+                    {researchModel?.available ? "Online" : "Offline"}
                   </StatusBadge>
                 </div>
-                {researchModel && (
-                  <div style={{ fontSize: "0.8rem", color: "var(--color-text-muted)", borderTop: "1px solid var(--color-border)", paddingTop: "8px" }}>
-                    <div><strong>Model Family:</strong> {researchModel.model_family}</div>
-                    <div><strong>Target:</strong> <code>{researchModel.target}</code> ({researchModel.feature_count} features)</div>
-                    <div><strong>Connectivity:</strong> {researchModel.connectivity} · <strong>Classification:</strong> {researchModel.classification}</div>
-                    <div><strong>Last Verified:</strong> {new Date(researchModel.last_verified_at_utc).toLocaleString()}</div>
-                  </div>
-                )}
                 <div style={{ display: "flex", justifyContent: "space-between" }}>
                   <span>Rejected / Disabled Staff</span>
                   <strong>{dashboard.rejected_or_disabled_staff}</strong>
+                </div>
+                <div style={{ fontSize: "0.8rem", color: "var(--color-text-muted)", borderTop: "1px solid var(--color-border)", paddingTop: "8px" }}>
+                  Research demonstration mode active. Approved clinical deployment remains disabled pending independent review.
                 </div>
               </div>
             </section>

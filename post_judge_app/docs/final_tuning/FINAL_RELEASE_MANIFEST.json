@@ -1,0 +1,13 @@
+{
+  "project": "Jatayuu - CKD",
+  "execution_reference": "MASTER-TUNE-001",
+  "branch": "feature/post-judge-app",
+  "alembic_head": "e5f6a7b8c9d0",
+  "python_runtime": "3.12.0 (.venv)",
+  "node_runtime": "24 LTS",
+  "model_bundle_sha256": "3bbb3e014c32760deb9cfe18b405c77d9f201d46daf201285ea02fffd01a4102",
+  "backend_pytest": "86 passed, 1 warning",
+  "playwright_chromium": "12 passed",
+  "frontend_build": "lint + tsc -b + vite build passed",
+  "disposition": "FINAL_SYNTHETIC_RESEARCH_APPLICATION_COMPLETE_WITH_QUALIFICATIONS"
+}

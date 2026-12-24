@@ -2,8 +2,6 @@ import { useState, type ReactNode } from "react";
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import {
   Activity,
-  Bell,
-  ClipboardCheck,
   FileBarChart,
   FileText,
   History,
@@ -153,20 +151,6 @@ export function AppShellLayout({
           </div>
 
           <div className="topbar-right">
-            <span
-              title="Synthetic-only research prototype · Approved clinical predictions disabled"
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: "6px",
-                fontSize: "0.8rem",
-                color: "var(--color-text-muted)",
-              }}
-            >
-              <ClipboardCheck size={16} />
-              Synthetic Only
-            </span>
-            <Bell size={18} color="var(--color-text-muted)" aria-hidden="true" />
             <div className="user-chip">
               <FileBarChart size={16} color="var(--color-primary)" />
               <div className="user-chip-meta">

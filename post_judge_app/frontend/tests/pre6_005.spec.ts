@@ -13,7 +13,7 @@ test.describe("APP-PRE6-005 Published Research Model Integration", () => {
   }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
 
-    // 1. Admin Dashboard: Published Research Model Available vs Approved Clinical Model Unavailable
+    // 1. Admin Dashboard: clean welcome greeting & simplified System Summary
     await page.goto("/login");
     await page.getByLabel("Email Address").fill(ADMIN_EMAIL);
     await page.getByLabel("Password", { exact: true }).fill(ADMIN_PASSWORD);
@@ -21,15 +21,16 @@ test.describe("APP-PRE6-005 Published Research Model Integration", () => {
     await expect(page).toHaveURL(/\/admin\/dashboard/);
 
     await expect(
-      page.getByText(/Published Research Model — Available \(Research Only\)/)
+      page.getByRole("heading", { name: /Good (morning|afternoon|evening), Administrator/ })
     ).toBeVisible();
-    await expect(page.getByText("Published Research Model", { exact: true })).toBeVisible();
-    await expect(page.getByText("Approved Clinical Model", { exact: true })).toBeVisible();
-    await expect(
-      page.getByText("GradientBoostingClassifier (55 trees) + LogisticRegression")
-    ).toBeVisible();
+    await expect(page.getByText("Prediction Service")).toBeVisible();
+    await expect(page.getByText("Online")).toBeVisible();
+
+    await page.goto("/admin/system-status");
+    await expect(page.getByText("Prediction Service")).toBeVisible();
+    await expect(page.getByText("Online")).toBeVisible();
+    await page.locator("summary").click();
     await expect(page.getByText("simulated_decline_5pct_12m")).toBeVisible();
-    await expect(page.getByText("SYNTHETIC_RESEARCH_INFERENCE_ONLY")).toBeVisible();
 
     const approvedRes = await page.request.get("http://127.0.0.1:8015/api/v1/models/approved");
     expect(approvedRes.status()).toBe(503);

@@ -64,7 +64,9 @@ test.describe("Jatayuu CKD Package 2 Browser Workflows", () => {
     await page.getByLabel("Password", { exact: true }).fill(staffPassword);
     await page.getByRole("button", { name: "Sign In" }).click();
     await expect(page).toHaveURL(/\/staff\/dashboard$/);
-    await expect(page.getByText("Welcome back, PW Synthetic Staff")).toBeVisible();
+    await expect(
+      page.getByText(/Good (morning|afternoon|evening), PW Synthetic Staff/)
+    ).toBeVisible();
 
     // Unauthorized admin route redirects back to /staff/dashboard.
     await page.goto("/admin/dashboard");

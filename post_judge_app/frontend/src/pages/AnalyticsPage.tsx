@@ -237,8 +237,8 @@ export function AnalyticsPage() {
 
           <section className="card">
             <div className="card-header">
-              <h3 className="card-title">Model &amp; Risk Analytics</h3>
-              <StatusBadge tone="warning">Unavailable</StatusBadge>
+              <h3 className="card-title">Research Scope &amp; Operational Notes</h3>
+              <StatusBadge tone="info">Research Prototype</StatusBadge>
             </div>
             <p className="muted-text" style={{ margin: 0 }}>
               {data.notice}

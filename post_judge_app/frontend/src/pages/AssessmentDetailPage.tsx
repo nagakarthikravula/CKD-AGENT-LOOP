@@ -221,15 +221,6 @@ export function AssessmentDetailPage() {
             {researchPred ? (
               <div style={{ marginBottom: "18px" }}>
                 <PredictionScoreCard prediction={researchPred} />
-                <details style={{ marginTop: "8px", fontSize: "0.82rem", color: "var(--color-text-muted)" }}>
-                  <summary style={{ cursor: "pointer", fontWeight: 600 }}>
-                    Research Methodology &amp; Reference Details
-                  </summary>
-                  <div style={{ marginTop: "6px", display: "grid", gap: "4px" }}>
-                    <div>Assessment Reference: <code>{results.assessment_id}</code> · Primary Model: {researchPred.primary_model_identity}</div>
-                    <div>Risk Band Config: <code>{researchPred.risk_band_version}</code> · Target: <code>{researchPred.target}</code></div>
-                  </div>
-                </details>
               </div>
             ) : (
               <section className="card" style={{ marginBottom: "18px", background: "var(--color-bg)" }}>

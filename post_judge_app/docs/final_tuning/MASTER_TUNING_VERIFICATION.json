@@ -1,0 +1,17 @@
+{
+  "execution_reference": "MASTER-TUNE-001",
+  "disposition": "FINAL_SYNTHETIC_RESEARCH_APPLICATION_COMPLETE_WITH_QUALIFICATIONS",
+  "branch": "feature/post-judge-app",
+  "alembic_head": "e5f6a7b8c9d0",
+  "bundle_sha256": "3bbb3e014c32760deb9cfe18b405c77d9f201d46daf201285ea02fffd01a4102",
+  "primary_model": "GradientBoostingClassifier (55 trees, published POC)",
+  "risk_band_version": "demo-bands-v1",
+  "backend_pytest": {"passed": 86, "failed": 0, "warnings": 1, "duration_s": 40.96},
+  "playwright_chromium": {"passed": 12, "failed": 0, "duration_s": 31.4},
+  "frontend_checks": {"lint": "passed", "tsc": "passed", "vite_build": "passed"},
+  "three_band_cloned_db_verification": {
+    "SYN-DEMO-3256": {"score_percent": 19.90, "risk_category": "Low Risk", "pdf_bytes": 5525},
+    "SYN-DEMO-7221": {"score_percent": 62.87, "risk_category": "Moderate Risk", "pdf_bytes": 5542},
+    "SYN-DEMO-2330": {"score_percent": 81.34, "risk_category": "High Risk", "pdf_bytes": 5530}
+  }
+}

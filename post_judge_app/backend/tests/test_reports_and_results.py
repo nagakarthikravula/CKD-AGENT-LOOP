@@ -345,7 +345,7 @@ def test_pdf_generation_content_multipage_escaping_and_lifecycle(report_env):
         assert "NOT FOR CLINICAL USE" in page_text
     full_text = "\n".join(page.extract_text() or "" for page in reader.pages)
     assert "Jatayuu - CKD" in full_text
-    assert "Synthetic Assessment Summary Report" in full_text
+    assert "Jatayuu — CKD Assessment Report" in full_text
     assert rid in full_text
     assert aid in full_text
     assert "SYN-PDF-0001" in full_text

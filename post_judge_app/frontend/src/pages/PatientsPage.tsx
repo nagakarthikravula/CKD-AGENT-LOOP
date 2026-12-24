@@ -9,11 +9,9 @@ import {
   StatusBadge,
 } from "../components/ui/Primitives";
 import { AppShellLayout } from "../layouts/AppShellLayout";
-import { ApiClientError, getPatients } from "../services/api";
+import { ApiClientError, getMySettings, getPatients } from "../services/api";
 import type { PatientRecord } from "../types/clinical";
 import { formatISTDateTime } from "../utils/datetime";
-
-const PAGE_SIZE = 10;
 
 type PatientStatusFilter = "active" | "inactive" | "review_required" | "incomplete" | "archived" | "all";
 
@@ -21,6 +19,7 @@ export function PatientsPage() {
   const [searchParams] = useSearchParams();
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<PatientStatusFilter>("active");
+  const [pageSize, setPageSize] = useState(20);
   const [offset, setOffset] = useState(0);
   const [items, setItems] = useState<PatientRecord[]>([]);
   const [total, setTotal] = useState(0);
@@ -30,10 +29,22 @@ export function PatientsPage() {
 
   useEffect(() => {
     let active = true;
+    getMySettings()
+      .then((s) => {
+        if (active && s.default_page_size) setPageSize(s.default_page_size);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    let active = true;
     getPatients({
       search: search.trim() || undefined,
       status: statusFilter,
-      limit: PAGE_SIZE,
+      limit: pageSize,
       offset,
     })
       .then((res) => {
@@ -56,10 +67,10 @@ export function PatientsPage() {
     return () => {
       active = false;
     };
-  }, [search, statusFilter, offset]);
+  }, [search, statusFilter, offset, pageSize]);
 
-  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
-  const currentPage = Math.floor(offset / PAGE_SIZE) + 1;
+  const totalPages = Math.max(1, Math.ceil(total / pageSize));
+  const currentPage = Math.floor(offset / pageSize) + 1;
 
   if (searchParams.get("register") === "1") {
     return <Navigate to="/staff/patients/new" replace />;
@@ -207,15 +218,15 @@ export function PatientsPage() {
                   size="sm"
                   variant="secondary"
                   disabled={offset === 0}
-                  onClick={() => setOffset(Math.max(0, offset - PAGE_SIZE))}
+                  onClick={() => setOffset(Math.max(0, offset - pageSize))}
                 >
                   Previous
                 </Button>
                 <Button
                   size="sm"
                   variant="secondary"
-                  disabled={offset + PAGE_SIZE >= total}
-                  onClick={() => setOffset(offset + PAGE_SIZE)}
+                  disabled={offset + pageSize >= total}
+                  onClick={() => setOffset(offset + pageSize)}
                 >
                   Next
                 </Button>

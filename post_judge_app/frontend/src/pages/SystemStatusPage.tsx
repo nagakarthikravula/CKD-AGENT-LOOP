@@ -84,7 +84,7 @@ export function SystemStatusPage() {
               <Activity size={20} />
             </div>
             <div>
-              <div className="stat-label">Frontend</div>
+              <div className="stat-label">Application</div>
               <StatusBadge tone="success">Operational</StatusBadge>
             </div>
           </div>
@@ -94,7 +94,7 @@ export function SystemStatusPage() {
               <Server size={20} />
             </div>
             <div>
-              <div className="stat-label">Backend API ({health?.version ?? "—"})</div>
+              <div className="stat-label">Server</div>
               <StatusBadge tone={health ? "success" : "danger"}>
                 {health ? "Connected" : "Disconnected"}
               </StatusBadge>
@@ -106,7 +106,7 @@ export function SystemStatusPage() {
               <Database size={20} />
             </div>
             <div>
-              <div className="stat-label">SQLite Database</div>
+              <div className="stat-label">Database</div>
               <StatusBadge tone={dbStatus?.schema_ready ? "success" : "warning"}>
                 {dbStatus?.schema_ready ? "Ready" : "Unavailable"}
               </StatusBadge>
@@ -118,29 +118,28 @@ export function SystemStatusPage() {
               <ShieldCheck size={20} />
             </div>
             <div>
-              <div className="stat-label">Published Research Model</div>
-              <StatusBadge tone={researchModel?.available ? "success" : "warning"}>
-                {researchModel?.available ? "Available (Research Only)" : "Unavailable"}
+              <div className="stat-label">Prediction Service</div>
+              <StatusBadge tone={loading ? "info" : researchModel?.available ? "success" : "warning"}>
+                {loading ? "Checking" : researchModel?.available ? "Online" : "Offline"}
               </StatusBadge>
-              {researchModel && (
-                <div className="muted-text" style={{ fontSize: "0.78rem", marginTop: "6px" }}>
-                  Primary: {researchModel.primary_model_identity ?? "GradientBoostingClassifier"} · Risk Bands:{" "}
-                  <code>{researchModel.risk_band_version ?? "demo-bands-v1"}</code>
-                </div>
-              )}
-            </div>
-          </div>
-
-          <div className="card stat-card">
-            <div className="stat-icon">
-              <ShieldCheck size={20} />
-            </div>
-            <div>
-              <div className="stat-label">Approved Clinical Model</div>
-              <StatusBadge tone="warning">Unavailable (Disabled)</StatusBadge>
             </div>
           </div>
         </div>
+
+        <details style={{ marginTop: "18px", fontSize: "0.86rem", color: "var(--color-text-muted)" }}>
+          <summary style={{ cursor: "pointer", fontWeight: 600, color: "var(--color-primary)" }}>
+            Advanced Technical Details (Administrator Only)
+          </summary>
+          <div style={{ marginTop: "10px", display: "grid", gap: "6px" }}>
+            <div><strong>Runtime Version:</strong> {health?.version ?? "—"} · <strong>Mode:</strong> {health?.mode ?? "development"}</div>
+            <div><strong>Primary Research Model:</strong> {researchModel?.primary_model_identity ?? "GradientBoostingClassifier (55 trees, published POC)"}</div>
+            <div><strong>Bundle Identity:</strong> {researchModel?.bundle_identity ?? "—"} · <strong>Bundle SHA-256:</strong> <code>{researchModel?.bundle_sha256 ?? "—"}</code></div>
+            <div><strong>Feature Contract:</strong> {researchModel?.feature_count ?? 23} features · <strong>Target:</strong> <code>{researchModel?.target ?? "simulated_decline_5pct_12m"}</code></div>
+            <div><strong>Risk-Band Configuration:</strong> <code>{researchModel?.risk_band_version ?? "demo-bands-v1"}</code></div>
+            <div><strong>Last Verified:</strong> {researchModel?.last_verified_at_utc ? new Date(researchModel.last_verified_at_utc).toLocaleString() : "—"}</div>
+            <div><strong>Approved Clinical Model Status:</strong> Unavailable (PREDICTION_ENABLED=false; clinical deployment pending independent Judge approval)</div>
+          </div>
+        </details>
       </div>
     </AppShellLayout>
   );
