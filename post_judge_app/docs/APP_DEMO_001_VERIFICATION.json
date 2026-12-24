@@ -1,0 +1,32 @@
+{
+  "assignment_id": "APP-DEMO-001",
+  "disposition": "UNIFIED_DEMONSTRATION_PARTIALLY_VERIFIED",
+  "pinned_commits": {
+    "data_engineering": "8384a37ab6d4065dc012155e59cf35a584fd1d39",
+    "ml_pipeline": "e2987eea19b7919166dffcc4f99e6de9fe1b7e71",
+    "agent_loop": "ec18868b164367fbf41395f89ec8058829b94ff4",
+    "judge": "caa246bd0612f02bca21432c2761366661803d41",
+    "clinical_app": "943ab9cfcbfd167324ea6b1811ab548389ac0942"
+  },
+  "component_statuses": {
+    "data_engineering": "DOCUMENTATION_ONLY",
+    "ml_pipeline": "VERIFIED",
+    "autonomous_agent": "PACKAGE_REQUIRED",
+    "independent_judge_archive": "TRANSFER_APPROVAL_REQUIRED",
+    "independent_judge_synthetic_foundation": "VERIFIED",
+    "clinical_application": "VERIFIED"
+  },
+  "endpoints": {
+    "backend_health": "http://127.0.0.1:8000/api/v1/health",
+    "database_readiness": "http://127.0.0.1:8000/api/v1/health/db",
+    "approved_model": "http://127.0.0.1:8000/api/v1/models/approved",
+    "clinical_frontend": "http://127.0.0.1:5173",
+    "unified_launcher": "http://127.0.0.1:8765"
+  },
+  "governance": {
+    "prediction_enabled": false,
+    "approved_model_http_status": 503,
+    "predictions_created": 0,
+    "explanations_created": 0
+  }
+}
