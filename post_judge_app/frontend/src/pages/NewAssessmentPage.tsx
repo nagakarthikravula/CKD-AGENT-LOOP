@@ -140,7 +140,7 @@ export function NewAssessmentPage() {
   useEffect(() => {
     let active = true;
     const loadInit = async () => {
-      const pRes = await getPatients({ status: "active", limit: 50 });
+      const pRes = await getPatients({ status: "active", limit: 100 });
       if (!active) return;
       setPatients(pRes.items);
 
@@ -184,7 +184,7 @@ export function NewAssessmentPage() {
       getPatients({
         status: "active",
         search: patientSearch.trim() || undefined,
-        limit: 50,
+        limit: 100,
       })
         .then((res) => {
           if (active) setPatients(res.items);

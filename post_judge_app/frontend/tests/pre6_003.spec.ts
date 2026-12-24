@@ -26,6 +26,8 @@ test.describe("APP-PRE6-003 Automatic Assessment & Standalone UX Verification", 
     // Centered About page across viewports + screenshot capture
     await page.getByRole("link", { name: "About" }).click();
     await expect(page).toHaveURL(/\/staff\/about/);
+    await expect(page.getByRole("heading", { name: /About/i }).first()).toBeVisible();
+    await expect(page.locator("main .card").first()).toBeVisible();
     const aboutBox = await page.locator("main .card").first().boundingBox();
     expect(aboutBox).not.toBeNull();
     await page.screenshot({
