@@ -1,0 +1,38 @@
+{
+  "assignment_id": "APP-PRE6-004",
+  "disposition": "APP_PRE6_004_COMPLETE_READY_FOR_STANDALONE_ACCEPTANCE",
+  "branch": "feature/post-judge-app",
+  "starting_commit": "56bcd1a884637ce3c51ec484fbbbacb1dd219b87",
+  "alembic_head": "c3d4e5f6a7b8",
+  "schema_changes": 0,
+  "governance": {
+    "prediction_enabled": false,
+    "approved_model_http_status": 503,
+    "predictions_created": 0,
+    "explanations_created": 0,
+    "upstream_branches_modified": false,
+    "package_6_authorized": false
+  },
+  "verification": {
+    "pip_check": "No broken requirements found.",
+    "backend_pytest": {
+      "passed": 82,
+      "failed": 0,
+      "warnings": 1
+    },
+    "frontend_lint": "passed",
+    "frontend_tsc": "passed",
+    "frontend_build": "passed",
+    "playwright_chromium": {
+      "passed": 11,
+      "failed": 0
+    }
+  },
+  "deferred_package_6_dependencies": [
+    "Final selected model identity and fitted pipeline artifact",
+    "Authoritative 37/42 feature contract and longitudinal slope formulas",
+    "Clinical encounter / visit definition and single-visit eligibility policy",
+    "kidney_marker_abnormal derivation and golden inference vectors",
+    "Explicit Package 6 prediction activation authorization"
+  ]
+}

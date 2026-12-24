@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import {
   CartesianGrid,
   Line,
@@ -91,6 +91,20 @@ export function HealthTrendsPage() {
   }, [patientId, obsType, dateFrom, dateTo]);
 
   const series = trends?.series[0] ?? null;
+  const nonMissingPoints =
+    series?.points.filter((pt) => !pt.is_missing && pt.numeric_value !== null) ?? [];
+  const firstRecorded = nonMissingPoints.length > 0 ? nonMissingPoints[0] : null;
+  const latestRecorded =
+    nonMissingPoints.length > 0 ? nonMissingPoints[nonMissingPoints.length - 1] : null;
+  const observedChange =
+    firstRecorded &&
+    latestRecorded &&
+    nonMissingPoints.length >= 2 &&
+    firstRecorded.numeric_value !== null &&
+    latestRecorded.numeric_value !== null
+      ? Number((latestRecorded.numeric_value - firstRecorded.numeric_value).toFixed(3))
+      : null;
+
   const chartData =
     series?.points.map((pt) => ({
       dateLabel: new Date(pt.observed_at).toLocaleDateString(),
@@ -105,7 +119,7 @@ export function HealthTrendsPage() {
         <div className="toolbar" style={{ marginBottom: 0 }}>
           <div>
             <label className="form-label" htmlFor="trend-patient">
-              Synthetic Patient
+              Patient
             </label>
             <select
               id="trend-patient"
@@ -178,79 +192,131 @@ export function HealthTrendsPage() {
         <StateNotice loading title="Loading trends" message="Preparing longitudinal measurements..." />
       ) : !series || series.points.length === 0 ? (
         <StateNotice
-          title="No longitudinal measurements"
-          message="No observations match the selected synthetic patient, parameter, and date range."
+          title="No recorded measurements"
+          message="No observations match the selected patient, parameter, and date range."
+          action={
+            patientId ? (
+              <Link to={`/staff/patients/${patientId}`} className="btn btn-primary btn-sm">
+                Record Clinical Observations
+              </Link>
+            ) : undefined
+          }
         />
       ) : (
-        <div className="grid-two-col">
-          <section className="card">
-            <div className="card-header">
-              <h3 className="card-title">
-                {series.label} ({series.unit})
-              </h3>
-              <span style={{ fontSize: "0.86rem", color: "var(--color-text-muted)" }}>
-                Latest:{" "}
-                <strong>
-                  {series.latest_value !== null
-                    ? `${series.latest_value} ${series.unit}`
-                    : "None"}
-                </strong>
-              </span>
-            </div>
+        <div className="stack" style={{ gap: "16px" }}>
+          {nonMissingPoints.length === 1 && (
+            <AlertBanner tone="info">
+              Only one recorded measurement is available for this parameter. A longitudinal trend has not yet been established.
+            </AlertBanner>
+          )}
 
-            <div style={{ width: "100%", height: "300px" }} aria-label={`${series.label} longitudinal chart`}>
-              <ResponsiveContainer>
-                <LineChart data={chartData}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#d9e6dd" />
-                  <XAxis dataKey="dateLabel" stroke="#4e6b5d" fontSize={12} />
-                  <YAxis stroke="#4e6b5d" fontSize={12} />
-                  <Tooltip />
-                  <Line
-                    type="monotone"
-                    dataKey="value"
-                    name={`${series.label} (${series.unit})`}
-                    stroke="#2f7d62"
-                    strokeWidth={2.5}
-                    connectNulls={false}
-                    dot={{ r: 4, fill: "#0f4d3a" }}
-                  />
-                </LineChart>
-              </ResponsiveContainer>
-            </div>
-            <p style={{ margin: "10px 0 0", fontSize: "0.8rem", color: "var(--color-text-muted)" }}>
-              Missing measurements are left unplotted rather than interpolated or replaced with zero.
-            </p>
-          </section>
+          <div className="grid-two-col">
+            <section className="card">
+              <div className="card-header" style={{ flexWrap: "wrap", gap: "8px" }}>
+                <h3 className="card-title">
+                  {series.label} ({series.unit})
+                </h3>
+                <span style={{ fontSize: "0.86rem", color: "var(--color-text-muted)" }}>
+                  Latest:{" "}
+                  <strong>
+                    {series.latest_value !== null
+                      ? `${series.latest_value} ${series.unit}`
+                      : "None"}
+                  </strong>
+                </span>
+              </div>
 
-          <section className="card">
-            <div className="card-header">
-              <h3 className="card-title">Tabular Values</h3>
-            </div>
-            <div className="table-wrap">
-              <table className="data-table">
-                <thead>
-                  <tr>
-                    <th>Observed At</th>
-                    <th>Value ({series.unit})</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {series.points.map((pt) => (
-                    <tr key={pt.observation_id}>
-                      <td>{new Date(pt.observed_at).toLocaleString()}</td>
-                      <td>
-                        {pt.is_missing ? (
-                          <StatusBadge tone="warning">Missing</StatusBadge>
-                        ) : (
-                          pt.numeric_value
-                        )}
-                      </td>
+              {nonMissingPoints.length > 0 && (
+                <div
+                  className="form-grid-equal"
+                  style={{ marginBottom: "14px", fontSize: "0.86rem", color: "var(--color-text-muted)" }}
+                >
+                  <div>
+                    <strong>Measurements:</strong> {nonMissingPoints.length}
+                  </div>
+                  <div>
+                    <strong>First Recorded:</strong>{" "}
+                    {firstRecorded ? `${firstRecorded.numeric_value} ${series.unit}` : "—"}
+                  </div>
+                  <div>
+                    <strong>Latest Date:</strong>{" "}
+                    {latestRecorded
+                      ? new Date(latestRecorded.observed_at).toLocaleDateString()
+                      : "—"}
+                  </div>
+                  <div>
+                    <strong>Observed Change:</strong>{" "}
+                    {observedChange !== null
+                      ? `${observedChange > 0 ? "+" : ""}${observedChange} ${series.unit}`
+                      : "Requires >= 2 measurements"}
+                  </div>
+                </div>
+              )}
+
+              <div style={{ width: "100%", height: "300px" }} aria-label={`${series.label} longitudinal chart`}>
+                <ResponsiveContainer>
+                  <LineChart data={chartData}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#d9e6dd" />
+                    <XAxis dataKey="dateLabel" stroke="#4e6b5d" fontSize={12} />
+                    <YAxis stroke="#4e6b5d" fontSize={12} />
+                    <Tooltip />
+                    <Line
+                      type="monotone"
+                      dataKey="value"
+                      name={`${series.label} (${series.unit})`}
+                      stroke="#2f7d62"
+                      strokeWidth={2.5}
+                      connectNulls={false}
+                      dot={{ r: 4, fill: "#0f4d3a" }}
+                    />
+                  </LineChart>
+                </ResponsiveContainer>
+              </div>
+              <p style={{ margin: "10px 0 0", fontSize: "0.8rem", color: "var(--color-text-muted)" }}>
+                Descriptive plot of actual recorded measurements only. Missing measurements are left unplotted rather than interpolated or replaced with zero.
+              </p>
+            </section>
+
+            <section className="card">
+              <div className="card-header">
+                <h3 className="card-title">Measurement History</h3>
+              </div>
+              <div className="table-wrap">
+                <table className="data-table">
+                  <thead>
+                    <tr>
+                      <th>Observed At</th>
+                      <th>Value ({series.unit})</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </section>
+                  </thead>
+                  <tbody>
+                    {series.points.map((pt) => (
+                      <tr key={pt.observation_id}>
+                        <td>{new Date(pt.observed_at).toLocaleString()}</td>
+                        <td>
+                          {pt.is_missing ? (
+                            <StatusBadge tone="warning">Missing</StatusBadge>
+                          ) : (
+                            <>
+                              {pt.numeric_value}
+                              {pt.original_unit &&
+                                pt.original_unit !== series.unit &&
+                                pt.original_value !== null &&
+                                pt.original_value !== undefined && (
+                                  <span style={{ marginLeft: "6px", fontSize: "0.78rem", color: "var(--color-text-muted)" }}>
+                                    (Entered: {pt.original_value} {pt.original_unit})
+                                  </span>
+                                )}
+                            </>
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          </div>
         </div>
       )}
     </AppShellLayout>

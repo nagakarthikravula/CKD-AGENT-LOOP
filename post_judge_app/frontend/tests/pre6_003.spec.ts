@@ -57,7 +57,7 @@ test.describe("APP-PRE6-003 Automatic Assessment & Standalone UX Verification", 
     // Verify PatientDetailPage terminology & spacious observation modal
     await page.getByRole("link", { name: "Patients" }).click();
     await page.getByRole("link", { name: "View" }).first().click();
-    await expect(page.getByRole("button", { name: "Edit Patient Details" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Edit Patient Details" }).first()).toBeVisible();
     await expect(page.getByText("Bulk Entry")).toHaveCount(0);
 
     await page.getByRole("button", { name: "Record Observations" }).click();

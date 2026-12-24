@@ -1,6 +1,7 @@
 from datetime import datetime, timedelta, timezone
 import math
 import re
+import unicodedata
 from typing import Any, Literal, Optional
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
@@ -39,6 +40,23 @@ def _to_utc(dt: datetime) -> datetime:
     return dt.astimezone(timezone.utc)
 
 PATIENT_CODE_PATTERN = re.compile(r"^[A-Z0-9][A-Z0-9-]{2,63}$")
+
+
+def validate_and_normalize_patient_name(value: str) -> str:
+    if any(unicodedata.category(ch).startswith("C") for ch in value):
+        raise ValueError("Enter a valid patient name.")
+    cleaned = re.sub(r"\s+", " ", value.strip())
+    if not cleaned:
+        raise ValueError("Enter the patient's name.")
+    if len(cleaned) > 120:
+        raise ValueError("The patient name exceeds the permitted length.")
+    non_space = [ch for ch in cleaned if not ch.isspace()]
+    if non_space and all(ch.isdigit() for ch in non_space):
+        raise ValueError("Patient names cannot contain only numbers.")
+    letter_count = sum(1 for ch in cleaned if unicodedata.category(ch).startswith("L"))
+    if letter_count < 2:
+        raise ValueError("Enter a patient name containing at least two letters.")
+    return cleaned
 
 
 # --- APP-A08: Clinical Dashboard ---
@@ -126,10 +144,7 @@ class PatientCreateRequest(BaseModel):
     @field_validator("display_name")
     @classmethod
     def clean_display_name(cls, value: str) -> str:
-        cleaned = value.strip()
-        if len(cleaned) < 2:
-            raise ValueError("Display name must be at least 2 characters.")
-        return cleaned
+        return validate_and_normalize_patient_name(value)
 
     @field_validator("observed_at")
     @classmethod
@@ -188,10 +203,7 @@ class PatientCompleteRegistrationRequest(BaseModel):
     def clean_display_name(cls, value: Optional[str]) -> Optional[str]:
         if value is None:
             return None
-        cleaned = value.strip()
-        if len(cleaned) < 2:
-            raise ValueError("Display name must be at least 2 characters.")
-        return cleaned
+        return validate_and_normalize_patient_name(value)
 
     @field_validator("observed_at")
     @classmethod
@@ -234,10 +246,7 @@ class PatientUpdateRequest(BaseModel):
     def clean_display_name(cls, value: Optional[str]) -> Optional[str]:
         if value is None:
             return None
-        cleaned = value.strip()
-        if len(cleaned) < 2:
-            raise ValueError("Display name must be at least 2 characters.")
-        return cleaned
+        return validate_and_normalize_patient_name(value)
 
     @model_validator(mode="after")
     def require_at_least_one_field(self) -> "PatientUpdateRequest":
@@ -246,7 +255,7 @@ class PatientUpdateRequest(BaseModel):
             and self.synthetic_age_years is None
             and self.synthetic_sex is None
         ):
-            raise ValueError("At least one demographic field must be provided.")
+            raise ValueError("At least one patient detail field must be provided.")
         return self
 
 
@@ -449,6 +458,24 @@ class TrendPoint(BaseModel):
     observed_at: datetime
     numeric_value: Optional[float] = None
     is_missing: bool
+    original_value: Optional[float] = None
+    original_unit: Optional[str] = None
+
+
+class PreviousObservationItem(BaseModel):
+    observation_id: str
+    observation_type: str
+    numeric_value: Optional[float] = None
+    unit: Optional[str] = None
+    original_value: Optional[float] = None
+    original_unit: Optional[str] = None
+    observed_at: datetime
+
+
+class PreviousObservationsResponse(BaseModel):
+    patient_id: str
+    as_of: datetime
+    items: dict[str, PreviousObservationItem]
 
 
 class ObservationTrendSeries(BaseModel):

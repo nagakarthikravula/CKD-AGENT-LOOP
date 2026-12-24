@@ -32,7 +32,7 @@ test.describe("Jatayuu CKD Package 4 Results, Explainability & PDF Reports", () 
     const heading = await page.locator("h2").textContent();
     const generatedCode = heading?.match(/\((SYN-\d+)\)/)?.[1] ?? "";
 
-    await page.getByRole("main").getByRole("link", { name: "New Assessment" }).click();
+    await page.getByRole("main").getByRole("link", { name: "New Assessment", exact: true }).click();
     await expect(page).toHaveURL(/\/staff\/assessments\/new\?patientId=.+/);
     await expect(page.getByText("Retrieved Latest Clinical Measurements")).toBeVisible();
     await page.getByRole("button", { name: "Validate Inputs" }).click();

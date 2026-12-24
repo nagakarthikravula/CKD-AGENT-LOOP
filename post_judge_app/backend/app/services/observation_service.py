@@ -19,6 +19,8 @@ from app.schemas.clinical import (
     ObservationRecordResponse,
     ObservationTrendSeries,
     PatientTrendsResponse,
+    PreviousObservationItem,
+    PreviousObservationsResponse,
     TrendPoint,
 )
 from app.schemas.persistence import AuditEventCreate
@@ -302,6 +304,8 @@ def get_patient_trends(
                 observed_at=item.observed_at,
                 numeric_value=None if item.is_missing else item.numeric_value,
                 is_missing=item.is_missing,
+                original_value=item.original_value,
+                original_unit=item.original_unit,
             )
             for item in items
         ]
@@ -365,4 +369,57 @@ def list_patient_observations_as_of(
         total=len(rows),
         limit=limit,
         offset=0,
+    )
+
+
+def get_previous_observations(
+    session: Session,
+    *,
+    patient_id: str,
+    as_of: Optional[datetime] = None,
+) -> PreviousObservationsResponse:
+    """Retrieve the latest non-missing observation per type recorded on or before `as_of`."""
+    patient = get_patient_or_404(session, patient_id)
+    as_of_utc = (
+        datetime.now(timezone.utc)
+        if as_of is None
+        else (
+            as_of.replace(tzinfo=timezone.utc)
+            if as_of.tzinfo is None
+            else as_of.astimezone(timezone.utc)
+        )
+    )
+    rows = list(
+        session.scalars(
+            select(ClinicalObservation)
+            .where(
+                ClinicalObservation.patient_id == patient.id,
+                ClinicalObservation.observed_at <= as_of_utc,
+                ClinicalObservation.is_missing.is_(False),
+                ClinicalObservation.numeric_value.is_not(None),
+            )
+            .order_by(
+                ClinicalObservation.observed_at.desc(),
+                ClinicalObservation.created_at.desc(),
+                ClinicalObservation.id.desc(),
+            )
+        ).all()
+    )
+    latest_by_type: dict[str, PreviousObservationItem] = {}
+    for row in rows:
+        if row.observation_type in latest_by_type:
+            continue
+        latest_by_type[row.observation_type] = PreviousObservationItem(
+            observation_id=row.id,
+            observation_type=row.observation_type,
+            numeric_value=row.numeric_value,
+            unit=row.unit,
+            original_value=row.original_value,
+            original_unit=row.original_unit,
+            observed_at=row.observed_at,
+        )
+    return PreviousObservationsResponse(
+        patient_id=patient.id,
+        as_of=as_of_utc,
+        items=latest_by_type,
     )

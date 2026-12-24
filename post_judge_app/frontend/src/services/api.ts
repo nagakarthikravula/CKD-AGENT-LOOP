@@ -32,6 +32,7 @@ import type {
   PatientRecord,
   PatientSummaryResponse,
   PatientTrendsResponse,
+  PreviousObservationsResponse,
   SyntheticSex,
   UserSettingsResponse,
   WorklistCapacity,
@@ -450,6 +451,20 @@ export function createPatientObservationsBulk(
       method: "POST",
       body: JSON.stringify(payload),
     }
+  );
+}
+
+export function getPatientPreviousObservations(
+  patientId: string,
+  asOf?: string,
+  signal?: AbortSignal
+): Promise<PreviousObservationsResponse> {
+  const qs = new URLSearchParams();
+  if (asOf) qs.set("as_of", asOf);
+  const query = qs.toString();
+  return request<PreviousObservationsResponse>(
+    `/api/v1/patients/${encodeURIComponent(patientId)}/previous-observations${query ? `?${query}` : ""}`,
+    { signal }
   );
 }
 

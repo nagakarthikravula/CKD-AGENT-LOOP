@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 
+import { ClinicalMeasurementForm } from "../components/ClinicalMeasurementForm";
 import { AlertBanner, Button, StateNotice, StatusBadge } from "../components/ui/Primitives";
 import { AppShellLayout } from "../layouts/AppShellLayout";
 import {
@@ -17,17 +18,10 @@ import type {
   SyntheticSex,
 } from "../types/clinical";
 import { localInputToUtcIso, toLocalDateTimeInputValue } from "../utils/datetime";
-import { convertMeasurementValue, validateObservationInput } from "../utils/observationValidation";
+import { validateObservationInput } from "../utils/observationValidation";
+import { validatePatientAge, validatePatientName } from "../utils/patientValidation";
 
 const REQUIRED_BASELINE_TYPES = ["serum_creatinine", "systolic_bp", "diastolic_bp"];
-const CATEGORY_ORDER = [
-  "Kidney Function",
-  "Urine Measurements",
-  "Metabolic Measurements",
-  "Electrolytes",
-  "Blood Pressure",
-  "Other Clinical Parameters",
-];
 
 export function RegisterPatientPage() {
   const navigate = useNavigate();
@@ -100,19 +94,6 @@ export function RegisterPatientPage() {
     };
   }, [resumePatientId]);
 
-  const grouped = useMemo(() => {
-    const groups: Record<string, ObservationCatalogItem[]> = {};
-    for (const item of catalog) {
-      const cat = item.category || "Other Clinical Parameters";
-      if (!groups[cat]) groups[cat] = [];
-      groups[cat].push(item);
-    }
-    return CATEGORY_ORDER.filter((c) => groups[c]?.length).map((c) => ({
-      category: c,
-      items: groups[c],
-    }));
-  }, [catalog]);
-
   const enteredObservations = useMemo(() => {
     const out: Array<{
       observation_type: string;
@@ -146,15 +127,18 @@ export function RegisterPatientPage() {
 
   function validateStep1(): boolean {
     const errs: Record<string, string> = {};
-    if (displayName.trim().length < 2) {
-      errs.displayName = "Patient name must be at least 2 characters.";
-    }
-    const parsedAge = Number(age);
-    if (!age.trim() || !Number.isInteger(parsedAge) || parsedAge < 0 || parsedAge > 120) {
-      errs.age = "Enter a valid age between 0 and 120.";
-    }
+    const nameErr = validatePatientName(displayName);
+    if (nameErr) errs.displayName = nameErr;
+    const ageErr = validatePatientAge(age);
+    if (ageErr) errs.age = ageErr;
     setFieldErrors(errs);
-    return Object.keys(errs).length === 0;
+    if (Object.keys(errs).length > 0) {
+      setError("Please correct the highlighted patient details before continuing.");
+      const firstId = errs.displayName ? "wiz-name" : "wiz-age";
+      document.getElementById(firstId)?.focus();
+      return false;
+    }
+    return true;
   }
 
   function validateStep2(): boolean {
@@ -186,42 +170,6 @@ export function RegisterPatientPage() {
     }
     setError("");
     return true;
-  }
-
-  function handleValueChange(item: ObservationCatalogItem, nextVal: string) {
-    setValues((prev) => ({ ...prev, [item.observation_type]: nextVal }));
-    const chosenUnit = units[item.observation_type] || item.canonical_unit || item.unit;
-    const msg = validateObservationInput(item, nextVal, chosenUnit);
-    setFieldErrors((prev) => {
-      const next = { ...prev };
-      if (msg) next[item.observation_type] = msg;
-      else delete next[item.observation_type];
-      return next;
-    });
-    if (!msg) setError("");
-  }
-
-  function handleUnitChange(item: ObservationCatalogItem, nextUnit: string) {
-    const prevUnit = units[item.observation_type] || item.canonical_unit || item.unit;
-    setUnits((prev) => ({ ...prev, [item.observation_type]: nextUnit }));
-    const raw = (values[item.observation_type] ?? "").trim();
-    if (!raw) return;
-    const num = Number(raw);
-    if (!Number.isFinite(num)) return;
-    const converted = convertMeasurementValue(item.observation_type, num, prevUnit, nextUnit);
-    const precision = item.display_precision ?? 2;
-    const convertedStr = Number(converted.toFixed(Math.max(precision, 2))).toString();
-    setValues((prev) => ({
-      ...prev,
-      [item.observation_type]: convertedStr,
-    }));
-    const msg = validateObservationInput(item, convertedStr, nextUnit);
-    setFieldErrors((prev) => {
-      const next = { ...prev };
-      if (msg) next[item.observation_type] = msg;
-      else delete next[item.observation_type];
-      return next;
-    });
   }
 
   async function handleSubmit(mode: "COMPLETE" | "INCOMPLETE") {
@@ -326,28 +274,55 @@ export function RegisterPatientPage() {
           <>
             {step === 1 && (
               <div>
-                <h4 style={{ marginTop: 0 }}>Step 1: Patient Details</h4>
-                <div className="grid-two-col">
+                <h4 style={{ marginTop: 0, marginBottom: "6px" }}>Step 1: Patient Details</h4>
+                <p className="muted-text" style={{ marginTop: 0, marginBottom: "14px", fontSize: "0.88rem" }}>
+                  Fields marked with * are required.
+                </p>
+                <div className="form-grid-equal">
                   <div className="form-field">
                     <label htmlFor="wiz-name" className="form-label">
-                      Patient Name <strong style={{ color: "#b91c1c" }}>*</strong>
+                      Patient Name <span aria-hidden="true" style={{ color: "#b91c1c" }}>*</span>
                     </label>
                     <input
                       id="wiz-name"
                       className="form-input"
                       value={displayName}
-                      onChange={(e) => setDisplayName(e.target.value)}
-                      placeholder="Full synthetic name"
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setDisplayName(val);
+                        const msg = validatePatientName(val);
+                        setFieldErrors((prev) => {
+                          const next = { ...prev };
+                          if (msg) next.displayName = msg;
+                          else delete next.displayName;
+                          return next;
+                        });
+                      }}
+                      onBlur={() => {
+                        const msg = validatePatientName(displayName);
+                        setFieldErrors((prev) => {
+                          const next = { ...prev };
+                          if (msg) next.displayName = msg;
+                          else delete next.displayName;
+                          return next;
+                        });
+                      }}
+                      placeholder="Full patient name"
+                      aria-required="true"
+                      aria-invalid={Boolean(fieldErrors.displayName)}
+                      aria-describedby={fieldErrors.displayName ? "wiz-name-err" : undefined}
                       required
                     />
                     {fieldErrors.displayName && (
-                      <div className="form-error">{fieldErrors.displayName}</div>
+                      <div id="wiz-name-err" className="form-error" role="alert">
+                        {fieldErrors.displayName}
+                      </div>
                     )}
                   </div>
 
                   <div className="form-field">
                     <label htmlFor="wiz-age" className="form-label">
-                      Age (Years) <strong style={{ color: "#b91c1c" }}>*</strong>
+                      Age (Years) <span aria-hidden="true" style={{ color: "#b91c1c" }}>*</span>
                     </label>
                     <input
                       id="wiz-age"
@@ -356,22 +331,49 @@ export function RegisterPatientPage() {
                       max={120}
                       className="form-input"
                       value={age}
-                      onChange={(e) => setAge(e.target.value)}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setAge(val);
+                        const msg = validatePatientAge(val);
+                        setFieldErrors((prev) => {
+                          const next = { ...prev };
+                          if (msg) next.age = msg;
+                          else delete next.age;
+                          return next;
+                        });
+                      }}
+                      onBlur={() => {
+                        const msg = validatePatientAge(age);
+                        setFieldErrors((prev) => {
+                          const next = { ...prev };
+                          if (msg) next.age = msg;
+                          else delete next.age;
+                          return next;
+                        });
+                      }}
                       placeholder="0–120"
+                      aria-required="true"
+                      aria-invalid={Boolean(fieldErrors.age)}
+                      aria-describedby={fieldErrors.age ? "wiz-age-err" : undefined}
                       required
                     />
-                    {fieldErrors.age && <div className="form-error">{fieldErrors.age}</div>}
+                    {fieldErrors.age && (
+                      <div id="wiz-age-err" className="form-error" role="alert">
+                        {fieldErrors.age}
+                      </div>
+                    )}
                   </div>
 
                   <div className="form-field">
                     <label htmlFor="wiz-sex" className="form-label">
-                      Sex <strong style={{ color: "#b91c1c" }}>*</strong>
+                      Sex <span aria-hidden="true" style={{ color: "#b91c1c" }}>*</span>
                     </label>
                     <select
                       id="wiz-sex"
                       className="form-select"
                       value={sex}
                       onChange={(e) => setSex(e.target.value as SyntheticSex)}
+                      aria-required="true"
                     >
                       <option value="FEMALE">Female</option>
                       <option value="MALE">Male</option>
@@ -382,13 +384,14 @@ export function RegisterPatientPage() {
 
                   <div className="form-field">
                     <label htmlFor="wiz-dm" className="form-label">
-                      Diabetes History <strong style={{ color: "#b91c1c" }}>*</strong>
+                      Diabetes History <span aria-hidden="true" style={{ color: "#b91c1c" }}>*</span>
                     </label>
                     <select
                       id="wiz-dm"
                       className="form-select"
                       value={diabetesHistory}
                       onChange={(e) => setDiabetesHistory(e.target.value as HistoryResponse)}
+                      aria-required="true"
                     >
                       <option value="YES">Yes</option>
                       <option value="NO">No</option>
@@ -398,13 +401,14 @@ export function RegisterPatientPage() {
 
                   <div className="form-field">
                     <label htmlFor="wiz-htn" className="form-label">
-                      Hypertension History <strong style={{ color: "#b91c1c" }}>*</strong>
+                      Hypertension History <span aria-hidden="true" style={{ color: "#b91c1c" }}>*</span>
                     </label>
                     <select
                       id="wiz-htn"
                       className="form-select"
                       value={hypertensionHistory}
                       onChange={(e) => setHypertensionHistory(e.target.value as HistoryResponse)}
+                      aria-required="true"
                     >
                       <option value="YES">Yes</option>
                       <option value="NO">No</option>
@@ -434,15 +438,11 @@ export function RegisterPatientPage() {
 
             {step === 2 && (
               <div>
-                <h4 style={{ marginTop: 0 }}>Step 2: Clinical Information</h4>
-                <p className="muted-text" style={{ marginTop: 0 }}>
-                  Baseline measurements required for complete registration: <strong>Serum Creatinine</strong>,{" "}
-                  <strong>Systolic Blood Pressure</strong>, and <strong>Diastolic Blood Pressure</strong>. Leave unavailable optional fields blank.
-                </p>
+                <h4 style={{ marginTop: 0, marginBottom: "6px" }}>Step 2: Clinical Information</h4>
 
-                <div className="form-field" style={{ maxWidth: "320px", marginBottom: "18px" }}>
+                <div className="form-field" style={{ maxWidth: "320px", marginBottom: "14px" }}>
                   <label htmlFor="wiz-observed-at" className="form-label">
-                    Observation Date &amp; Time (Local IST)
+                    Observation Date &amp; Time (Local)
                   </label>
                   <input
                     id="wiz-observed-at"
@@ -456,102 +456,34 @@ export function RegisterPatientPage() {
                   )}
                 </div>
 
-                {grouped.map((group) => (
-                  <div key={group.category} className="card" style={{ marginBottom: "14px", padding: "14px" }}>
-                    <h5 style={{ margin: "0 0 10px", color: "var(--color-primary)" }}>
-                      {group.category}
-                    </h5>
-                    <div className="grid-two-col" style={{ gap: "12px" }}>
-                      {group.items.map((item) => {
-                        const unitList = item.supported_units?.length
-                          ? item.supported_units
-                          : [item.canonical_unit ?? item.unit];
-                        const currentUnit =
-                          units[item.observation_type] || item.canonical_unit || item.unit;
-                        const isReq = REQUIRED_BASELINE_TYPES.includes(item.observation_type);
-                        const alreadyRecorded = existingObsTypes.includes(item.observation_type);
-                        return (
-                          <div key={item.observation_type} className="form-field" style={{ marginBottom: 0 }}>
-                            <label
-                              htmlFor={`wiz-obs-${item.observation_type}`}
-                              className="form-label"
-                              style={{ display: "flex", justifyContent: "space-between", fontSize: "0.85rem" }}
-                            >
-                              <span>
-                                {item.label}{" "}
-                                {isReq ? (
-                                  alreadyRecorded ? (
-                                    <span className="muted-text">(Recorded)</span>
-                                  ) : (
-                                    <strong style={{ color: "#b91c1c" }}>* (Required)</strong>
-                                  )
-                                ) : (
-                                  <span className="muted-text">(Optional)</span>
-                                )}
-                              </span>
-                            </label>
-                            <div style={{ display: "flex", gap: "6px" }}>
-                              <input
-                                id={`wiz-obs-${item.observation_type}`}
-                                type="number"
-                                step="any"
-                                className="form-input"
-                                placeholder="Blank if unavailable"
-                                aria-invalid={Boolean(fieldErrors[item.observation_type])}
-                                aria-describedby={
-                                  fieldErrors[item.observation_type]
-                                    ? `wiz-err-${item.observation_type}`
-                                    : undefined
-                                }
-                                value={values[item.observation_type] ?? ""}
-                                onChange={(e) => handleValueChange(item, e.target.value)}
-                              />
-                              {unitList.length > 1 ? (
-                                <select
-                                  aria-label={`Unit for ${item.label}`}
-                                  className="form-select"
-                                  style={{ width: "110px", flexShrink: 0 }}
-                                  value={currentUnit}
-                                  onChange={(e) => handleUnitChange(item, e.target.value)}
-                                >
-                                  {unitList.map((u) => (
-                                    <option key={u} value={u}>
-                                      {u}
-                                    </option>
-                                  ))}
-                                </select>
-                              ) : (
-                                <span
-                                  className="form-input"
-                                  style={{
-                                    width: "110px",
-                                    flexShrink: 0,
-                                    background: "var(--color-bg-soft)",
-                                    color: "var(--color-text-muted)",
-                                    fontSize: "0.82rem",
-                                    display: "flex",
-                                    alignItems: "center",
-                                  }}
-                                >
-                                  {currentUnit}
-                                </span>
-                              )}
-                            </div>
-                            {fieldErrors[item.observation_type] && (
-                              <div
-                                id={`wiz-err-${item.observation_type}`}
-                                className="form-error"
-                                role="alert"
-                              >
-                                {fieldErrors[item.observation_type]}
-                              </div>
-                            )}
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </div>
-                ))}
+                <ClinicalMeasurementForm
+                  catalog={catalog}
+                  values={values}
+                  units={units}
+                  fieldErrors={fieldErrors}
+                  requiredTypes={REQUIRED_BASELINE_TYPES.filter(
+                    (t) => !existingObsTypes.includes(t)
+                  )}
+                  idPrefix="wiz-obs"
+                  instruction="Fields marked with * are required for complete registration. Leave unavailable optional measurements blank."
+                  onValueChange={(obsType, nextVal) => {
+                    setValues((prev) => ({ ...prev, [obsType]: nextVal }));
+                  }}
+                  onUnitChange={(obsType, nextUnit, convertedValue) => {
+                    setUnits((prev) => ({ ...prev, [obsType]: nextUnit }));
+                    if (convertedValue !== undefined) {
+                      setValues((prev) => ({ ...prev, [obsType]: convertedValue }));
+                    }
+                  }}
+                  onErrorChange={(obsType, errMsg) => {
+                    setFieldErrors((prev) => {
+                      const next = { ...prev };
+                      if (errMsg) next[obsType] = errMsg;
+                      else delete next[obsType];
+                      return next;
+                    });
+                  }}
+                />
 
                 <div className="toolbar" style={{ justifyContent: "space-between", marginTop: "16px" }}>
                   <Button type="button" variant="secondary" onClick={() => setStep(1)}>

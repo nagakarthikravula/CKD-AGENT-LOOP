@@ -1,23 +1,20 @@
 import { useEffect, useState, type FormEvent } from "react";
 
+import { ClinicalMeasurementForm } from "./ClinicalMeasurementForm";
 import { AlertBanner, Button, StatusBadge } from "./ui/Primitives";
 import {
   ApiClientError,
   createPatientObservationsBulk,
   getObservationCatalog,
+  getPatientPreviousObservations,
 } from "../services/api";
-import type { ObservationCatalogItem, ObservationRecord } from "../types/clinical";
+import type {
+  ObservationCatalogItem,
+  ObservationRecord,
+  PreviousObservationItem,
+} from "../types/clinical";
 import { localInputToUtcIso, toLocalDateTimeInputValue } from "../utils/datetime";
-import { convertMeasurementValue, validateObservationInput } from "../utils/observationValidation";
-
-const CATEGORY_ORDER = [
-  "Kidney Function",
-  "Urine Measurements",
-  "Metabolic Measurements",
-  "Electrolytes",
-  "Blood Pressure",
-  "Other Clinical Parameters",
-];
+import { validateObservationInput } from "../utils/observationValidation";
 
 export function BulkObservationForm({
   patientId,
@@ -36,9 +33,11 @@ export function BulkObservationForm({
   const catalog =
     initialCatalog && initialCatalog.length > 0 ? initialCatalog : fetchedCatalog;
   const [observedAt, setObservedAt] = useState(() => toLocalDateTimeInputValue());
+  const [mountTimeMs] = useState(() => Date.now());
   const [values, setValues] = useState<Record<string, string>>({});
   const [units, setUnits] = useState<Record<string, string>>({});
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const [previousObs, setPreviousObs] = useState<Record<string, PreviousObservationItem>>({});
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
@@ -58,39 +57,39 @@ export function BulkObservationForm({
     };
   }, [initialCatalog]);
 
+  useEffect(() => {
+    if (!patientId) return;
+    let asOfIso: string | undefined;
+    try {
+      asOfIso = localInputToUtcIso(observedAt);
+    } catch {
+      asOfIso = undefined;
+    }
+    const controller = new AbortController();
+    getPatientPreviousObservations(patientId, asOfIso, controller.signal)
+      .then((res) => {
+        if (!controller.signal.aborted) {
+          setPreviousObs(res.items);
+        }
+      })
+      .catch(() => {
+        // Previous reference is informational; keep form usable if unavailable.
+      });
+    return () => controller.abort();
+  }, [patientId, observedAt]);
+
   function getUnit(item: ObservationCatalogItem): string {
     return units[item.observation_type] ?? item.canonical_unit ?? item.unit;
   }
 
-  function handleUnitChange(item: ObservationCatalogItem, nextUnit: string) {
-    const prevUnit = getUnit(item);
-    const raw = values[item.observation_type]?.trim() ?? "";
-    setUnits((prev) => ({ ...prev, [item.observation_type]: nextUnit }));
-    if (raw !== "") {
-      const parsed = Number(raw);
-      if (Number.isFinite(parsed)) {
-        const converted = convertMeasurementValue(
-          item.observation_type,
-          parsed,
-          prevUnit,
-          nextUnit
-        );
-        const prec = item.display_precision ?? 2;
-        const convertedStr = converted.toFixed(prec);
-        setValues((prev) => ({
-          ...prev,
-          [item.observation_type]: convertedStr,
-        }));
-        const msg = validateObservationInput(item, convertedStr, nextUnit);
-        setFieldErrors((prev) => {
-          const next = { ...prev };
-          if (msg) next[item.observation_type] = msg;
-          else delete next[item.observation_type];
-          return next;
-        });
-      }
+  const isHistoricalEntry = (() => {
+    try {
+      const chosen = new Date(localInputToUtcIso(observedAt)).getTime();
+      return mountTimeMs - chosen > 24 * 60 * 60 * 1000;
+    } catch {
+      return false;
     }
-  }
+  })();
 
   const enteredEntries = catalog.filter(
     (item) => (values[item.observation_type] ?? "").trim() !== ""
@@ -171,22 +170,17 @@ export function BulkObservationForm({
     }
   }
 
-  const grouped = CATEGORY_ORDER.map((cat) => ({
-    category: cat,
-    items: catalog.filter((c) => (c.category ?? "Other Clinical Parameters") === cat),
-  })).filter((g) => g.items.length > 0);
-
   return (
     <form onSubmit={(e) => void handleSubmit(e)} noValidate>
       {error && <AlertBanner tone="error">{error}</AlertBanner>}
       {success && <AlertBanner tone="success">{success}</AlertBanner>}
 
-      <div
-        className="form-field"
-        style={{ maxWidth: "320px", marginBottom: "14px" }}
-      >
+      <div className="form-field" style={{ maxWidth: "340px", marginBottom: "10px" }}>
         <label className="form-label" htmlFor="bulk-observed-at">
           Observation Date &amp; Time (Local)
+          <span aria-hidden="true" style={{ color: "#b91c1c", marginLeft: "4px" }}>
+            *
+          </span>
         </label>
         <input
           id="bulk-observed-at"
@@ -196,121 +190,46 @@ export function BulkObservationForm({
           onChange={(e) => setObservedAt(e.target.value)}
           required
         />
+        <div className="muted-text" style={{ fontSize: "0.78rem", marginTop: "4px" }}>
+          Choose when these measurements were originally observed.
+        </div>
       </div>
 
-      {grouped.map((group) => (
-        <div
-          key={group.category}
-          style={{
-            marginBottom: "14px",
-            border: "1px solid var(--color-border)",
-            borderRadius: "8px",
-            padding: "12px",
-            background: "#fafdfb",
-          }}
-        >
-          <h4 style={{ margin: "0 0 10px", color: "var(--color-primary)", fontSize: "0.95rem" }}>
-            {group.category}
-          </h4>
-          <div className="grid-two-col" style={{ gap: "10px" }}>
-            {group.items.map((item) => {
-              const unitList = item.supported_units ?? [item.unit];
-              const currentUnit = getUnit(item);
-              const fieldErr = fieldErrors[item.observation_type];
-              return (
-                <div key={item.observation_type} className="form-field" style={{ marginBottom: 0 }}>
-                  <label
-                    className="form-label"
-                    htmlFor={`bulk-obs-${item.observation_type}`}
-                    style={{ display: "flex", justifyContent: "space-between", fontSize: "0.84rem" }}
-                  >
-                    <span>
-                      {item.label}{" "}
-                      {requiredTypes.includes(item.observation_type) ? (
-                        <strong style={{ color: "var(--color-danger, #b91c1c)" }}>* (Required)</strong>
-                      ) : (
-                        <span className="muted-text">(Optional)</span>
-                      )}
-                    </span>
-                    {item.min_value !== undefined && item.max_value !== undefined && (
-                      <span className="muted-text">
-                        {item.min_value}–{item.max_value} {item.canonical_unit ?? item.unit}
-                      </span>
-                    )}
-                  </label>
-                  <div style={{ display: "flex", gap: "6px" }}>
-                    <input
-                      id={`bulk-obs-${item.observation_type}`}
-                      type="number"
-                      step="any"
-                      className="form-input"
-                      placeholder="Blank if unavailable"
-                      aria-invalid={Boolean(fieldErr)}
-                      aria-describedby={
-                        fieldErr ? `bulk-err-${item.observation_type}` : undefined
-                      }
-                      value={values[item.observation_type] ?? ""}
-                      onChange={(e) => {
-                        const nextVal = e.target.value;
-                        setValues((prev) => ({
-                          ...prev,
-                          [item.observation_type]: nextVal,
-                        }));
-                        const msg = validateObservationInput(item, nextVal, currentUnit);
-                        setFieldErrors((prev) => {
-                          const next = { ...prev };
-                          if (msg) next[item.observation_type] = msg;
-                          else delete next[item.observation_type];
-                          return next;
-                        });
-                        if (!msg) setError("");
-                      }}
-                    />
-                    {unitList.length > 1 ? (
-                      <select
-                        aria-label={`Unit for ${item.label}`}
-                        className="form-select"
-                        style={{ width: "110px", flexShrink: 0 }}
-                        value={currentUnit}
-                        onChange={(e) => handleUnitChange(item, e.target.value)}
-                      >
-                        {unitList.map((u) => (
-                          <option key={u} value={u}>
-                            {u}
-                          </option>
-                        ))}
-                      </select>
-                    ) : (
-                      <span
-                        className="form-input"
-                        style={{
-                          width: "110px",
-                          flexShrink: 0,
-                          background: "#f1f5f9",
-                          display: "inline-flex",
-                          alignItems: "center",
-                          fontSize: "0.82rem",
-                        }}
-                      >
-                        {currentUnit}
-                      </span>
-                    )}
-                  </div>
-                  {fieldErr && (
-                    <div
-                      id={`bulk-err-${item.observation_type}`}
-                      role="alert"
-                      style={{ color: "#b91c1c", fontSize: "0.78rem", marginTop: "3px" }}
-                    >
-                      {fieldErr}
-                    </div>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      ))}
+      {isHistoricalEntry && (
+        <AlertBanner tone="info">
+          Historical entry: measurements will be saved under the selected past observation date while preserving today&apos;s server recording timestamp.
+        </AlertBanner>
+      )}
+
+      <ClinicalMeasurementForm
+        catalog={catalog}
+        values={values}
+        units={units}
+        fieldErrors={fieldErrors}
+        requiredTypes={requiredTypes}
+        previousObservations={previousObs}
+        idPrefix="bulk-obs"
+        instruction="Enter available clinical measurements. Leave unavailable measurements blank."
+        disabled={saving}
+        onValueChange={(obsType, nextVal) => {
+          setValues((prev) => ({ ...prev, [obsType]: nextVal }));
+        }}
+        onUnitChange={(obsType, nextUnit, convertedValue) => {
+          setUnits((prev) => ({ ...prev, [obsType]: nextUnit }));
+          if (convertedValue !== undefined) {
+            setValues((prev) => ({ ...prev, [obsType]: convertedValue }));
+          }
+        }}
+        onErrorChange={(obsType, errMsg) => {
+          setFieldErrors((prev) => {
+            const next = { ...prev };
+            if (errMsg) next[obsType] = errMsg;
+            else delete next[obsType];
+            return next;
+          });
+          if (!errMsg) setError("");
+        }}
+      />
 
       <div
         style={{
@@ -319,6 +238,7 @@ export function BulkObservationForm({
           alignItems: "center",
           flexWrap: "wrap",
           gap: "10px",
+          marginTop: "6px",
         }}
       >
         <StatusBadge tone={enteredEntries.length > 0 ? "info" : "warning"}>

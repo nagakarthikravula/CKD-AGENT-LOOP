@@ -22,6 +22,7 @@ from app.schemas.clinical import (
     PatientSummaryResponse,
     PatientTrendsResponse,
     PatientUpdateRequest,
+    PreviousObservationsResponse,
 )
 from app.services.assessment_service import list_assessments
 from app.services.observation_service import (
@@ -29,6 +30,7 @@ from app.services.observation_service import (
     create_patient_observations_bulk,
     get_patient_observation,
     get_patient_trends,
+    get_previous_observations,
     list_patient_observations,
 )
 from app.services.record_quality_service import prepare_patient_assessment
@@ -319,6 +321,16 @@ def patient_assessments(
 ) -> AssessmentListResponse:
     get_patient_or_404(db, patient_id)
     return list_assessments(db, patient_id=patient_id, limit=limit, offset=offset)
+
+
+@router.get("/{patient_id}/previous-observations", response_model=PreviousObservationsResponse)
+def patient_previous_observations(
+    patient_id: str,
+    as_of: Optional[datetime] = Query(default=None),
+    _staff: User = Depends(require_clinical_staff),
+    db: Session = Depends(get_db),
+) -> PreviousObservationsResponse:
+    return get_previous_observations(db, patient_id=patient_id, as_of=as_of)
 
 
 @router.get("/{patient_id}/assessment-preparation", response_model=AssessmentPreparationResponse)

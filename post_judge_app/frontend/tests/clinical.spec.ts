@@ -39,10 +39,10 @@ test.describe("Jatayuu CKD Package 3 Clinical Workflows", () => {
     const matchCode = heading?.match(/\((SYN-\d+)\)/);
     const generatedCode = matchCode ? matchCode[1] : patientCode;
 
-    await page.getByRole("button", { name: "Edit Patient Details" }).click();
-    await page.getByLabel("Synthetic Age (Years)").fill("53");
+    await page.getByRole("button", { name: "Edit Patient Details" }).first().click();
+    await page.getByLabel("Age (Years)").fill("53");
     await page.getByRole("dialog").getByRole("button", { name: "Save Changes" }).click();
-    await expect(page.getByRole("status")).toContainText("updated");
+    await expect(page.getByText("Patient details updated.")).toBeVisible();
     await expect(page.getByText(/Age: 53/)).toBeVisible();
 
     // Workflow C: Bulk clinical observation entry -> Verify history & Health Trends
@@ -54,7 +54,7 @@ test.describe("Jatayuu CKD Package 3 Clinical Workflows", () => {
 
     await page.getByRole("link", { name: "Health Trends" }).first().click();
     await expect(page).toHaveURL(/\/staff\/trends/);
-    await expect(page.getByText("1.15 mg/dL")).toBeVisible();
+    await expect(page.getByText("1.15 mg/dL", { exact: true })).toBeVisible();
 
     // Workflow D: Automatic Patient-Record Assessment + REF-10 sidebar highlight check
     await page.getByRole("link", { name: "New Assessment" }).click();

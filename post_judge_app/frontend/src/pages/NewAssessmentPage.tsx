@@ -386,7 +386,8 @@ export function NewAssessmentPage() {
 
                 <div className="form-field">
                   <label className="form-label" htmlFor="wizard-patient-select">
-                    Active Patient {searchingPatients ? "(Searching...)" : ""}
+                    Active Patient <span aria-hidden="true" style={{ color: "#b91c1c" }}>*</span>{" "}
+                    {searchingPatients ? "(Searching...)" : ""}
                   </label>
                   <select
                     id="wizard-patient-select"
@@ -464,7 +465,7 @@ export function NewAssessmentPage() {
                   <div className="form-grid">
                     <TextField
                       id="assessment-cutoff"
-                      label="Assessment Cutoff Date & Time"
+                      label="Assessment Cutoff Date & Time *"
                       type="datetime-local"
                       value={cutoffAt}
                       onChange={(e) => {

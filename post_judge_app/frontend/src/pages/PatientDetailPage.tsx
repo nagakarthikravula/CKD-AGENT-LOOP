@@ -3,6 +3,7 @@ import { Link, useParams } from "react-router-dom";
 import { Activity, Archive, Edit3, FilePlus2, RotateCcw, TrendingUp } from "lucide-react";
 
 import { BulkObservationForm } from "../components/BulkObservationForm";
+import { PatientReadinessPanel } from "../components/PatientReadinessPanel";
 import {
   AlertBanner,
   Button,
@@ -16,13 +17,16 @@ import {
   ApiClientError,
   getAssessments,
   getObservationCatalog,
+  getPatientAssessmentPreparation,
   getPatientObservations,
   getPatientSummary,
   updatePatient,
   updatePatientStatus,
 } from "../services/api";
 import { formatISTDateTime } from "../utils/datetime";
+import { validatePatientAge, validatePatientName } from "../utils/patientValidation";
 import type {
+  AssessmentPreparationResponse,
   AssessmentRecord,
   ObservationCatalogItem,
   ObservationRecord,
@@ -33,6 +37,7 @@ import type {
 export function PatientDetailPage() {
   const { patientId = "" } = useParams();
   const [summary, setSummary] = useState<PatientSummaryResponse | null>(null);
+  const [preparation, setPreparation] = useState<AssessmentPreparationResponse | null>(null);
   const [observations, setObservations] = useState<ObservationRecord[]>([]);
   const [assessments, setAssessments] = useState<AssessmentRecord[]>([]);
   const [catalog, setCatalog] = useState<ObservationCatalogItem[]>([]);
@@ -63,13 +68,15 @@ export function PatientDetailPage() {
   const loadProfile = useCallback(async () => {
     setError("");
     try {
-      const [sum, obsRes, asmRes, cat] = await Promise.all([
+      const [sum, prep, obsRes, asmRes, cat] = await Promise.all([
         getPatientSummary(patientId),
+        getPatientAssessmentPreparation(patientId),
         getPatientObservations(patientId),
         getAssessments({ patient_id: patientId, limit: 20 }),
         getObservationCatalog(),
       ]);
       setSummary(sum);
+      setPreparation(prep);
       setObservations(obsRes.items);
       setAssessments(asmRes.items);
       setCatalog(cat);
@@ -86,13 +93,15 @@ export function PatientDetailPage() {
     let active = true;
     Promise.all([
       getPatientSummary(patientId),
+      getPatientAssessmentPreparation(patientId),
       getPatientObservations(patientId),
       getAssessments({ patient_id: patientId, limit: 20 }),
       getObservationCatalog(),
     ])
-      .then(([sum, obsRes, asmRes, cat]) => {
+      .then(([sum, prep, obsRes, asmRes, cat]) => {
         if (active) {
           setSummary(sum);
+          setPreparation(prep);
           setObservations(obsRes.items);
           setAssessments(asmRes.items);
           setCatalog(cat);
@@ -130,18 +139,22 @@ export function PatientDetailPage() {
   async function handleSaveEdit(event: FormEvent) {
     event.preventDefault();
     setEditErr("");
-    const cleaned = editName.trim();
-    if (cleaned.length < 2) {
-      setEditErr("Display name must be at least 2 characters.");
+    const nameErr = validatePatientName(editName);
+    if (nameErr) {
+      setEditErr(nameErr);
+      document.getElementById("edit-patient-name")?.focus();
       return;
     }
+    const cleaned = editName.trim().replace(/\s+/g, " ");
     let parsedAge: number | undefined;
     if (editAge.trim() !== "") {
-      parsedAge = Number(editAge);
-      if (!Number.isInteger(parsedAge) || parsedAge < 0 || parsedAge > 120) {
-        setEditErr("Age must be a whole number between 0 and 120.");
+      const ageErr = validatePatientAge(editAge);
+      if (ageErr) {
+        setEditErr(ageErr);
+        document.getElementById("edit-patient-age")?.focus();
         return;
       }
+      parsedAge = Number(editAge);
     }
 
     setEditBusy(true);
@@ -197,7 +210,7 @@ export function PatientDetailPage() {
   const patient = summary?.patient;
 
   return (
-    <AppShellLayout title="Synthetic Patient Profile">
+    <AppShellLayout title="Patient Profile">
       {loading && (
         <StateNotice
           loading
@@ -356,6 +369,13 @@ export function PatientDetailPage() {
             </div>
           </div>
 
+          <PatientReadinessPanel
+            preparation={preparation}
+            isActive={patient.is_active}
+            onEditDetails={openEditModal}
+            onRecordObservations={() => setObsOpen(true)}
+          />
+
           <div className="grid-two-col">
             <section className="card">
               <div className="card-header">
@@ -469,14 +489,14 @@ export function PatientDetailPage() {
         <form onSubmit={(e) => void handleSaveEdit(e)} noValidate>
           <TextField
             id="edit-patient-name"
-            label="Synthetic Display Name"
+            label="Patient Name"
             value={editName}
             onChange={(e) => setEditName(e.target.value)}
             disabled={editBusy}
           />
           <TextField
             id="edit-patient-age"
-            label="Synthetic Age (Years)"
+            label="Age (Years)"
             type="number"
             min={0}
             max={120}
@@ -486,7 +506,7 @@ export function PatientDetailPage() {
           />
           <div className="form-field">
             <label className="form-label" htmlFor="edit-patient-sex">
-              Synthetic Sex
+              Sex
             </label>
             <select
               id="edit-patient-sex"

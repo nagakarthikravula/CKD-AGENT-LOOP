@@ -143,6 +143,24 @@ export interface TrendPoint {
   observed_at: string;
   numeric_value: number | null;
   is_missing: boolean;
+  original_value?: number | null;
+  original_unit?: string | null;
+}
+
+export interface PreviousObservationItem {
+  observation_id: string;
+  observation_type: string;
+  numeric_value: number | null;
+  unit: string | null;
+  original_value: number | null;
+  original_unit: string | null;
+  observed_at: string;
+}
+
+export interface PreviousObservationsResponse {
+  patient_id: string;
+  as_of: string;
+  items: Record<string, PreviousObservationItem>;
 }
 
 export interface ObservationTrendSeries {
